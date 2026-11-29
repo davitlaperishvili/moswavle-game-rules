@@ -2536,10 +2536,14 @@ export declare function resolveLetterTraceMove(config: Pick<LetterTraceConfig, "
 /** Proportions of the board. Units are the letters' (a line is OUTLINE_EM tall). */
 export declare const LETTER_TRACE_LAYOUT: {
     /** The lines the letters stand on, in units from the baseline: up to the tallest, down to the deepest. */
-    readonly top: -800;
-    readonly bottom: 260;
-    /** The lines drawn: the top of a tall letter, the middle line, the baseline, the bottom of a deep one. */
-    readonly lines: readonly [-760, -533, 0, 230];
+    readonly top: -805;
+    readonly bottom: 285;
+    /**
+     * The lines drawn: the top of a tall letter, the middle line, the baseline, the bottom of a deep one —
+     * Noto Sans Georgian Bold's (owner, 2026-11-29): tall letters reach -760…-770, the small ones' flat tops
+     * -546 (round ones -556), the deep ones 250.
+     */
+    readonly lines: readonly [-765, -546, 0, 250];
     /** Room round the letters on the panel, in units. */
     readonly padX: 140;
     readonly padY: 60;
@@ -2548,6 +2552,13 @@ export declare const LETTER_TRACE_LAYOUT: {
     readonly pictureGap: 90;
     /** A unit is never bigger than this, in px. */
     readonly maxScale: 0.62;
+    /**
+     * The ink, in units: a stroke this broad along the pen's path, clipped to the letter's outline, so the
+     * letter itself fills with colour behind the finger, not a line through it (owner, 2026-11-29). The ink of
+     * Noto Sans Georgian Bold reaches 85–105 units from the paths; what lies further (the stem in ო's valley,
+     * the inner bars of ლ) fills as the letter is done — `letterTraceLettersDone`.
+     */
+    readonly ink: 200;
 };
 export type LetterTraceLayout = {
     /** The sheet the letters stand on. */
@@ -2568,6 +2579,11 @@ export declare function letterTraceFromStage(layout: Pick<LetterTraceLayout, "sc
  */
 export declare function layoutLetterTrace(stageWidth: number, stageHeight: number, config: Pick<LetterTraceConfig, "width" | "questionImage" | "letters">, insets?: SceneInsets): LetterTraceLayout | null;
 /** A path of points as an SVG path's text, in the line's units. */
+/**
+ * Which letters are traced whole — each of their strokes before the one traced now, or the game done — to be
+ * drawn whole and in their colours, as a letter of every other game is.
+ */
+export declare function letterTraceLettersDone(config: Pick<LetterTraceConfig, "letters" | "strokes">, progress: LetterTraceProgress, traced?: boolean): boolean[];
 export declare function letterTracePathData(points: readonly LetterTracePoint[]): string;
 /** Where along a stroke a running dot is, `t` from 0 to 1, by length: the dot that shows the way. */
 export declare function letterTracePointAt(points: readonly LetterTracePoint[], t: number): LetterTracePoint;

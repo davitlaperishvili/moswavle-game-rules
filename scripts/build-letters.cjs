@@ -2,13 +2,18 @@
 
 /**
  * Writes src/letterOutlines.ts: the outline of every letter the players draw,
- * taken once from FiraGO ExtraBold, so no client carries or loads a font.
+ * taken once from two fonts, so no client carries or loads a font: the Georgian
+ * letters from Noto Sans Georgian Bold (owner, 2026-11-29: FiraGO's Georgian
+ * letters looked crooked to him; he chose Noto's from seven samples), everything
+ * else — Russian, English, digits, marks — from FiraGO ExtraBold.
  *
- * The font is not in this repository. It is FiraGO 1.001 (SIL Open Font
- * License 1.1, licenses/FiraGO-OFL.txt):
- * https://github.com/bBoxType/FiraGO → Fonts/FiraGO_TTF_1001/Roman/FiraGO-ExtraBold.ttf
+ * Neither font is in this repository. Both are under the SIL Open Font License 1.1:
+ * - FiraGO 1.001 (licenses/FiraGO-OFL.txt):
+ *   https://github.com/bBoxType/FiraGO → Fonts/FiraGO_TTF_1001/Roman/FiraGO-ExtraBold.ttf
+ * - Noto Sans Georgian 2.005 (licenses/NotoSansGeorgian-OFL.txt):
+ *   https://github.com/notofonts/notofonts.github.io → fonts/NotoSansGeorgian/hinted/ttf/NotoSansGeorgian-Bold.ttf
  *
- * Usage: node scripts/build-letters.cjs <path to FiraGO-ExtraBold.ttf>
+ * Usage: node scripts/build-letters.cjs <FiraGO-ExtraBold.ttf> <NotoSansGeorgian-Bold.ttf>
  */
 
 const fs = require('fs');
@@ -30,14 +35,20 @@ const SETS = {
 // on a card, "…ოთოლი" (owner, 2026-11-27: every word a child reads is drawn).
 const MARKS = ' 0123456789.,!?:;\'’"«»„“”()-–—+−×÷=<>/%№…';
 
-const fontFile = process.argv[2];
-if (!fontFile) {
-  console.error('Usage: node scripts/build-letters.cjs <path to FiraGO-ExtraBold.ttf>');
+const [fontFile, georgianFile] = process.argv.slice(2);
+if (!fontFile || !georgianFile) {
+  console.error('Usage: node scripts/build-letters.cjs <FiraGO-ExtraBold.ttf> <NotoSansGeorgian-Bold.ttf>');
   process.exit(1);
 }
 
-const data = fs.readFileSync(fontFile);
-const font = opentype.parse(data.buffer.slice(data.byteOffset, data.byteOffset + data.length));
+function load(file) {
+  const data = fs.readFileSync(file);
+  return opentype.parse(data.buffer.slice(data.byteOffset, data.byteOffset + data.length));
+}
+
+const font = load(fontFile);
+const georgian = load(georgianFile);
+const georgianLetters = new Set(SETS.ka);
 
 /** A number as short as it can be written after another one. */
 function join(numbers) {
@@ -90,14 +101,15 @@ const missing = [];
 const rows = [];
 
 for (const char of new Set([...Object.values(SETS).join(''), ...MARKS])) {
-  const index = font.charToGlyphIndex(char);
+  const from = georgianLetters.has(char) ? georgian : font;
+  const index = from.charToGlyphIndex(char);
   if (!index) {
     missing.push(char);
     continue;
   }
 
-  const glyph = font.glyphs.get(index);
-  const scale = EM / font.unitsPerEm;
+  const glyph = from.glyphs.get(index);
+  const scale = EM / from.unitsPerEm;
   const outline = glyph.getPath(0, 0, EM);
   const box = outline.commands.length > 0 ? outline.getBoundingBox() : { x1: 0, y1: 0, x2: 0, y2: 0 };
 
@@ -111,14 +123,18 @@ if (missing.length > 0) {
   process.exit(1);
 }
 
-const names = font.names;
-const fontName = `${names.fontFamily.en} ${names.fontSubfamily.en}`;
+const fontNameOf = (f) => `${f.names.fontFamily.en} ${f.names.fontSubfamily.en}`.replace(/ Regular$/, '');
+const fontName = fontNameOf(font);
+const georgianName = fontNameOf(georgian);
 
 const source = `// Written by scripts/build-letters.cjs — do not edit by hand.
 //
-// The outlines below are taken from ${fontName} (${names.version.en}).
+// The Georgian letters below are taken from ${georgianName} (${georgian.names.version.en.split(';')[0]}),
+// everything else from ${fontName} (${font.names.version.en.split(';')[0]}).
+// Copyright 2022 The Noto Project Authors (https://github.com/notofonts/georgian).
 // Digitized data copyright 2012-2018 for FiraGO: Carrois Corporate GbR and HERE Europe B.V.
-// Licensed under the SIL Open Font License, Version 1.1 — licenses/FiraGO-OFL.txt.
+// Both licensed under the SIL Open Font License, Version 1.1 — licenses/NotoSansGeorgian-OFL.txt,
+// licenses/FiraGO-OFL.txt.
 
 /** The size the outlines are drawn at: this many units to the em. */
 export const OUTLINE_EM = ${EM};
@@ -139,4 +155,4 @@ ${rows.join('\n')}
 `;
 
 fs.writeFileSync(path.join(__dirname, '..', 'src', 'letterOutlines.ts'), source);
-console.log(`${rows.length} outlines from ${fontName}, ${source.length} bytes`);
+console.log(`${rows.length} outlines, the Georgian from ${georgianName}, the rest from ${fontName}, ${source.length} bytes`);

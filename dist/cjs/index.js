@@ -165,6 +165,7 @@ exports.resolveLetterTraceMove = resolveLetterTraceMove;
 exports.letterTraceToStage = letterTraceToStage;
 exports.letterTraceFromStage = letterTraceFromStage;
 exports.layoutLetterTrace = layoutLetterTrace;
+exports.letterTraceLettersDone = letterTraceLettersDone;
 exports.letterTracePathData = letterTracePathData;
 exports.letterTracePointAt = letterTracePointAt;
 exports.normalizeTextOrderConfig = normalizeTextOrderConfig;
@@ -5920,10 +5921,14 @@ function resolveLetterTraceMove(config, progress, p) {
 /** Proportions of the board. Units are the letters' (a line is OUTLINE_EM tall). */
 exports.LETTER_TRACE_LAYOUT = {
     /** The lines the letters stand on, in units from the baseline: up to the tallest, down to the deepest. */
-    top: -800,
-    bottom: 260,
-    /** The lines drawn: the top of a tall letter, the middle line, the baseline, the bottom of a deep one. */
-    lines: [-760, -533, 0, 230],
+    top: -805,
+    bottom: 285,
+    /**
+     * The lines drawn: the top of a tall letter, the middle line, the baseline, the bottom of a deep one —
+     * Noto Sans Georgian Bold's (owner, 2026-11-29): tall letters reach -760…-770, the small ones' flat tops
+     * -546 (round ones -556), the deep ones 250.
+     */
+    lines: [-765, -546, 0, 250],
     /** Room round the letters on the panel, in units. */
     padX: 140,
     padY: 60,
@@ -5932,6 +5937,13 @@ exports.LETTER_TRACE_LAYOUT = {
     pictureGap: 90,
     /** A unit is never bigger than this, in px. */
     maxScale: 0.62,
+    /**
+     * The ink, in units: a stroke this broad along the pen's path, clipped to the letter's outline, so the
+     * letter itself fills with colour behind the finger, not a line through it (owner, 2026-11-29). The ink of
+     * Noto Sans Georgian Bold reaches 85–105 units from the paths; what lies further (the stem in ო's valley,
+     * the inner bars of ლ) fills as the letter is done — `letterTraceLettersDone`.
+     */
+    ink: 200,
 };
 /** Where a point of the line (in units) stands on the stage, and back. */
 function letterTraceToStage(layout, p) {
@@ -5978,6 +5990,22 @@ function layoutLetterTrace(stageWidth, stageHeight, config, insets = {}) {
     };
 }
 /** A path of points as an SVG path's text, in the line's units. */
+/**
+ * Which letters are traced whole — each of their strokes before the one traced now, or the game done — to be
+ * drawn whole and in their colours, as a letter of every other game is.
+ */
+function letterTraceLettersDone(config, progress, traced = false) {
+    return config.letters.map((_letter, index) => {
+        if (traced)
+            return true;
+        let last = -1;
+        config.strokes.forEach((stroke, strokeIndex) => {
+            if (stroke.letter === index)
+                last = strokeIndex;
+        });
+        return last >= 0 && last < progress.stroke;
+    });
+}
 function letterTracePathData(points) {
     return points.map((p, index) => `${index === 0 ? "M" : "L"}${Math.round(p.x)} ${Math.round(p.y)}`).join(" ");
 }

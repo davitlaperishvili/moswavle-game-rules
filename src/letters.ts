@@ -5,7 +5,8 @@ export { LETTER_SETS, OUTLINE_EM };
 // --- Letters drawn in code ---------------------------------------------------
 //
 // A letter is not a picture to fetch. Its outline is here (letterOutlines.ts,
-// taken once from FiraGO ExtraBold), and the players paint it bright and light
+// taken once: the Georgian letters from Noto Sans Georgian Bold — owner, 2026-11-29 —, the rest from
+// FiraGO ExtraBold), and the players paint it bright and light
 // (owner, 2026-10-25: look C of five, after he tried D): a body in the
 // letter's own saturated colours inside a thin outline of its own darker
 // colour — no thickness under it, no shine, no shadow. The geometry is decided

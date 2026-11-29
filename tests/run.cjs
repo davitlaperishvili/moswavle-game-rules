@@ -2830,6 +2830,20 @@ section('letter_trace: a letter traced with a finger');
   check('a loop that closes on itself is not cut short where it passes its own end', early > 0 && early < bowl.length - 20
     && move({ strokes: [{ letter: 0, points: bowl }] }, { stroke: 0, point: early }, end).point < early + 12);
 
+  const lettersDone = (progress, traced) => rules.letterTraceLettersDone(word, progress, traced).map((value) => (value ? 1 : 0)).join('');
+  check('a letter is drawn whole once each of its strokes is traced: დ of two strokes, then ე, then all at the end',
+    lettersDone({ stroke: 0, point: 5 }) === "0000" && lettersDone({ stroke: 1, point: 0 }) === "0000" && lettersDone({ stroke: 2, point: 0 }) === "1000"
+      && lettersDone({ stroke: 3, point: 0 }) === "1100" && lettersDone({ stroke: 0, point: 0 }, true) === "1111");
+  const tall = Math.min(...[...ka].map((char) => rules.glyphShape(char).box.y));
+  const deep = Math.max(...[...ka].map((char) => rules.glyphShape(char).box.y + rules.glyphShape(char).box.height));
+  const smallTop = -rules.glyphShape('ა').box.y;
+  const lines = rules.LETTER_TRACE_LAYOUT.lines;
+  check("the copybook's lines are the letters' own: the tall ones' top, the small ones' (ა), the line, the deep ones' foot",
+    Math.abs(tall - lines[0]) <= 10 && Math.abs(-smallTop - lines[1]) <= 6 && lines[2] === 0 && Math.abs(deep - lines[3]) <= 6
+      && rules.LETTER_TRACE_LAYOUT.top < tall && rules.LETTER_TRACE_LAYOUT.bottom > deep,
+    `tall ${tall}, small ${-smallTop}, deep ${deep}`);
+  check('the ink is broad enough to fill a letter behind the finger, not draw a line through it', rules.LETTER_TRACE_LAYOUT.ink >= 180);
+
   const at = rules.letterTracePointAt;
   check('the dot that shows the way starts at the start and ends at the end', Math.hypot(at(pts, 0).x - pts[0].x, at(pts, 0).y - pts[0].y) < 1e-6
     && Math.hypot(at(pts, 1).x - pts[pts.length - 1].x, at(pts, 1).y - pts[pts.length - 1].y) < 1e-6);
@@ -2929,9 +2943,12 @@ section('text_order: strips of writing put in their order');
       && (config.questionImage ? inside(layout.picture, stage) && layout.rows.every((rect) => !overlap(rect, layout.picture)) : layout.picture === null)
       && inside(layout.bounds, stage);
     if (!ok && whole) { whole = false; detail = `${w}x${h} config ${index}: ${JSON.stringify(layout)}`; }
-    // A phone on its side writes the longest strips at a book's size at least, the stories of the course bigger.
-    const least = index === 0 || index === 3 ? 20 : 17;
-    if (layout && w >= 560 && h < 450 && layout.line < least && readable) { readable = false; detail = `${w}x${h} config ${index}: line ${layout.line}`; }
+    // A phone on its side writes the longest strips at a book's size at least, the stories of the course bigger:
+    // judged by how tall the small letters stand (ა's height), so that a new face is judged fairly — FiraGO's
+    // were 9.06 and 10.66 px at 17 and 20 px, before the Georgian letters became Noto's (owner, 2026-11-29).
+    const small = -rules.glyphShape('ა').box.y / rules.OUTLINE_EM;
+    const least = index === 0 || index === 3 ? 10.5 : 9;
+    if (layout && w >= 560 && h < 450 && layout.line * small < least && readable) { readable = false; detail = `${w}x${h} config ${index}: small letters ${layout.line * small} px`; }
   }));
   check('on every stage the strips stand in one column of equal rows, apart, inside the safe area, big enough to hit, the picture beside them', whole, detail);
   check('on the smallest phone on its side five strips of sixty characters are read, a story of four bigger', readable, detail);
