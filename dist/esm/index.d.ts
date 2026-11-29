@@ -43,7 +43,7 @@ export type SuccessState = {
     pointsBase: number;
     isFirstAttemptBonus: boolean;
 };
-export type RuntimeGameKind = "catch-correct" | "shadow-match" | "memory-cards" | "images_order" | "drag-drop-match" | "select-option" | "answer-choice" | "svg-assemble" | "jigsaw" | "count-pick" | "pattern-next" | "sort-bins" | "size-order" | "connect-pairs" | "math-equation" | "text-choice" | "math-input" | "word-build" | "label-diagram" | "reading-text" | "word-problem" | "money-pay" | "clock-set" | "fraction-pick" | "sentence-build" | "syllable-build" | "word-dictation" | "letter-trace" | "word-sort" | "number-line" | "true-false" | "grid-route" | "chart-read" | "find-in-scene" | "map-place" | "story-scene" | "hidden-light" | "sound-match" | "generic";
+export type RuntimeGameKind = "catch-correct" | "shadow-match" | "memory-cards" | "images_order" | "drag-drop-match" | "select-option" | "answer-choice" | "svg-assemble" | "jigsaw" | "count-pick" | "pattern-next" | "sort-bins" | "size-order" | "connect-pairs" | "math-equation" | "text-choice" | "math-input" | "word-build" | "label-diagram" | "reading-text" | "word-problem" | "money-pay" | "clock-set" | "fraction-pick" | "sentence-build" | "syllable-build" | "word-dictation" | "letter-trace" | "text-order" | "word-sort" | "number-line" | "true-false" | "grid-route" | "chart-read" | "find-in-scene" | "map-place" | "story-scene" | "hidden-light" | "sound-match" | "generic";
 export type AnswerChoiceOption = {
     id: string;
     image: string;
@@ -1503,6 +1503,16 @@ export declare const GAME_TIMINGS: {
         readonly successSettleMs: 1200;
     };
     /**
+     * text_order: a strip out of its turn shakes for `wrongFeedbackMs`; a right one rises to its row
+     * over `flyMs` as the rest slide down. The column stays `successSettleMs` once in order, read whole.
+     */
+    readonly textOrder: {
+        readonly wrongFeedbackMs: 520;
+        readonly flyMs: 480;
+        readonly successSettleMs: 1400;
+        readonly livesOutDelayMs: 320;
+    };
+    /**
      * A right word flies into its basket over `flyMs` and the next comes;
      * a wrong tap shakes the card for `wrongFeedbackMs`. After the last word
      * the baskets are seen `successSettleMs`.
@@ -2561,6 +2571,124 @@ export declare function layoutLetterTrace(stageWidth: number, stageHeight: numbe
 export declare function letterTracePathData(points: readonly LetterTracePoint[]): string;
 /** Where along a stroke a running dot is, `t` from 0 to 1, by length: the dot that shows the way. */
 export declare function letterTracePointAt(points: readonly LetterTracePoint[], t: number): LetterTracePoint;
+/** Strips a game has, and the most characters a strip holds (the Check refuses more). */
+export declare const TEXT_ORDER_STRIPS_MIN = 3;
+export declare const TEXT_ORDER_STRIPS_MAX = 5;
+export declare const TEXT_ORDER_CHARS_MAX = 60;
+export type TextOrderStrip = {
+    id: string;
+    text: string;
+};
+export type TextOrderConfig = {
+    /** The strips' writing in the order that is right. */
+    order: string[];
+    /** The strips as they stand at the start, top to bottom: the example first, the rest mixed. */
+    strips: TextOrderStrip[];
+    /** Strips standing in place from the start: 1 with an example, else 0. */
+    example: number;
+    /** A picture at the column's left; null when it has none. */
+    questionImage: string | null;
+    bg_image: string | null;
+    time_limit: number | null;
+    lives: number;
+    /** The background and the picture: preload before the clock. */
+    imageUris: string[];
+};
+/**
+ * The game as the players draw it. `strips` (a list, or a text a strip a
+ * line) arrive in the language of the game, in the order that is right;
+ * `show_example` stands the first in place from the start. The others are
+ * mixed so that they neither stand in their order already nor have the one
+ * that comes next on top, where a child tapping down the column finds it.
+ * Fewer than two strips are no game.
+ */
+export declare function normalizeTextOrderConfig(config: Record<string, unknown>): TextOrderConfig;
+/** The strips in place as the game starts: the example, when there is one. */
+export declare function textOrderStartPlaced(config: Pick<TextOrderConfig, "strips" | "example">): string[];
+/** The strips top to bottom: those placed, in their order, then the rest as they stood. */
+export declare function textOrderRows(config: Pick<TextOrderConfig, "strips">, placed: readonly string[]): string[];
+export type TextOrderTapResult = 
+/** The strips are all in place, the strip is placed already, or the game does not have it. */
+{
+    type: "ignored";
+}
+/** The strip that comes next: it goes to row `slot`; `complete` when that was the last. */
+ | {
+    type: "place";
+    slot: number;
+    complete: boolean;
+}
+/** Not the strip that comes next: a mistake. */
+ | {
+    type: "wrong";
+    slot: number;
+};
+/**
+ * What a tap on a strip does: the whole play rule, so both players follow it
+ * tap for tap. The strips are put in order from the first; `placed` are the
+ * strips in place so far, in order (the example among them). Any strip that
+ * reads as the one that comes next is right.
+ */
+export declare function resolveTextOrderTap(config: Pick<TextOrderConfig, "order" | "strips">, placed: readonly string[], stripId: string): TextOrderTapResult;
+/** Proportions of the column. Shares in lines are of a line of writing's height. */
+export declare const TEXT_ORDER_LAYOUT: {
+    /** A line of writing is never taller than this, in px. */
+    readonly maxLine: 42;
+    /** A strip is never lower than this, in px: a small finger hits it. Given up only on a stage too short for it. */
+    readonly minRow: 44;
+    /** The lowest a strip is made on such a stage, in px. */
+    readonly leastRow: 30;
+    /** A strip's writing takes this many lines at most. */
+    readonly maxLines: 3;
+    /** A strip's air round its writing, in lines: at either end, above and below. */
+    readonly padX: 0.5;
+    readonly padY: 0.3;
+    /** The number's circle, in lines, and the air between it and the writing. */
+    readonly badge: 1.3;
+    readonly badgeGap: 0.4;
+    /** Between strips, in lines, never under `minGap` px. */
+    readonly gap: 0.3;
+    readonly minGap: 6;
+    /** The column is never narrower than this share of its room: a strip, not a button. */
+    readonly minColumnShare: 0.4;
+    /** The picture's side is tried at these shares of the width, never over this share of the height. */
+    readonly pictureShares: readonly [0.3, 0.24, 0.18];
+    readonly pictureMaxHeight: 0.8;
+    /**
+     * One line reads best, and a picture is better big: a layout of more lines,
+     * or with a smaller picture, is taken only when it writes this much bigger,
+     * a share for each line more and each step smaller.
+     */
+    readonly linesBias: 0.1;
+    readonly pictureBias: 0.05;
+};
+export type TextOrderLayout = {
+    /** The rows of the column, top to bottom, all of one size: a strip stands in each. */
+    rows: BoardRect[];
+    /** Inside a strip, from its top left: the number's circle. */
+    badge: BoardRect;
+    /** Inside a strip, from its left: where its writing starts. */
+    textLeft: number;
+    /** Each strip's lines, in `strips` order, and the top of its first line inside the strip. */
+    lines: string[][];
+    textTops: number[];
+    /** The height of a line of writing; a strip's lines follow one another at it. */
+    line: number;
+    /** The picture at the column's left, or null. */
+    picture: BoardRect | null;
+    /** Around the column and the picture. */
+    bounds: BoardRect;
+};
+/**
+ * Where the column goes. The background covers the stage; the strips stand in
+ * one column of equal rows in the middle of what `insets` leave, the picture
+ * at its left a gap apart when there is one. Every strip is broken into the
+ * fewest lines that let the column write biggest — one line, two, or three —
+ * at one size of writing for all, and the column is as wide as its widest
+ * strip needs. The rows are the places: the client stands the strip of
+ * `textOrderRows(...)[i]` in `rows[i]`.
+ */
+export declare function layoutTextOrder(stageWidth: number, stageHeight: number, config: Pick<TextOrderConfig, "strips" | "questionImage">, insets?: SceneInsets): TextOrderLayout | null;
 export declare const LABEL_DIAGRAM_PARTS_MIN = 2;
 /** More pins than this and their names do not fit a phone at a size a child reads. */
 export declare const LABEL_DIAGRAM_PARTS_MAX = 6;
@@ -4815,6 +4943,12 @@ export type LetterTraceMetrics = BaseGameMetrics & {
     rounds: number;
     offLine: number;
 };
+export type TextOrderMetrics = BaseGameMetrics & {
+    /** Strips the game has, and how many stand in place (the example among them). */
+    strips: number;
+    placed: number;
+    livesRemaining: number;
+};
 export type WordSortMetrics = BaseGameMetrics & {
     /** Words the game has, and how many of them were put away. */
     words: number;
@@ -4951,6 +5085,7 @@ export declare const GAME_KIND_KEYS: {
     readonly "syllable-build": "syllableBuild";
     readonly "word-dictation": "wordDictation";
     readonly "letter-trace": "letterTrace";
+    readonly "text-order": "textOrder";
     readonly "word-sort": "wordSort";
     readonly "number-line": "numberLine";
     readonly "true-false": "trueFalse";
@@ -5012,6 +5147,7 @@ export declare const GAME_GESTURES: {
     readonly "syllable-build": "tap";
     readonly "word-dictation": "pick";
     readonly "letter-trace": "drag";
+    readonly "text-order": "tap";
     readonly "word-sort": "tap";
     readonly "number-line": "tap";
     readonly "true-false": "pick";
@@ -5097,6 +5233,7 @@ export type GameMetricsByKind = {
     "syllable-build": SyllableBuildMetrics;
     "word-dictation": WordDictationMetrics;
     "letter-trace": LetterTraceMetrics;
+    "text-order": TextOrderMetrics;
     "word-sort": WordSortMetrics;
     "number-line": NumberLineMetrics;
     "true-false": TrueFalseMetrics;

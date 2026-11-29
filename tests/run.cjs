@@ -2856,6 +2856,94 @@ section('letter_trace: a letter traced with a finger');
   check('the timings and the gesture are there', rules.GAME_TIMINGS.letterTrace.demoMs > 0 && rules.GAME_TIMINGS_BY_KIND['letter-trace'] === rules.GAME_TIMINGS.letterTrace && rules.GAME_GESTURES['letter-trace'] === 'drag');
 }
 
+section('text_order: strips of writing put in their order');
+
+{
+  ['text_order', 'story_order', 'Text Order'].forEach((type) => {
+    check(`${type} resolves to text-order`, rules.resolveGameKind(type, {}) === 'text-order');
+  });
+  check('a sentence of words and a row of pictures are still their own games', rules.resolveGameKind('sentence_order', {}) === 'sentence-build' && rules.resolveGameKind('images_order', {}) === 'images_order');
+
+  const story = ['ირაკლი სკოლაში წავიდა.', 'ბიჭებმა ზაფხულის ამბები მოუყვნენ.', 'ზარი დაირეკა.', 'მასწავლებელმა წიგნები დაურიგა.'];
+  const ka = rules.normalizeTextOrderConfig({ strips: story, bg_image: 'https://x/bg.webp', question_image: 'https://x/school.webp', time_limit: 120 });
+  check('the order is the strips as written; every strip is there once', ka.order.join('|') === story.join('|') && ka.strips.length === 4 && ka.strips.map((strip) => strip.text).sort().join('|') === [...story].sort().join('|'));
+  check('defaults: no example, lives 3, the background and the picture to preload', ka.example === 0 && ka.lives === 3 && ka.time_limit === 120 && ka.imageUris.join() === 'https://x/bg.webp,https://x/school.webp');
+  let mixed = true;
+  for (let round = 0; round < 200; round += 1) {
+    const config = rules.normalizeTextOrderConfig({ strips: story });
+    if (config.strips[0].text === story[0] || config.strips.every((strip, index) => strip.text === story[index])) mixed = false;
+    const three = rules.normalizeTextOrderConfig({ strips: story.slice(0, 3), show_example: 1 });
+    if (three.strips[0].text !== story[0] || three.strips[1].text !== story[2]) mixed = false;
+  }
+  check('mixed, never in order already, and the one that comes first never on top (with an example: the next)', mixed);
+  check('a text of a strip a line is read too, its spaces made one', rules.normalizeTextOrderConfig({ strips: ' ა  ბ \n\n გ\r\nდ ' }).order.join('|') === 'ა ბ|გ|დ');
+  check('five strips at most; one strip is no game', rules.normalizeTextOrderConfig({ strips: ['1', '2', '3', '4', '5', '6', '7'] }).strips.length === 5
+    && rules.normalizeTextOrderConfig({ strips: ['ერთი'] }).strips.length === 0 && rules.normalizeTextOrderConfig({}).order.length === 0);
+  const shown = rules.normalizeTextOrderConfig({ strips: story, show_example: '1' });
+  check('show_example stands the first in place from the start, on top', shown.example === 1 && shown.strips[0].text === story[0]
+    && rules.textOrderStartPlaced(shown).join() === shown.strips[0].id && rules.textOrderStartPlaced(ka).length === 0);
+  check('show_example is read as true, 1, or "yes", and never with two strips', rules.normalizeTextOrderConfig({ strips: story, show_example: true }).example === 1
+    && rules.normalizeTextOrderConfig({ strips: story, show_example: 'yes' }).example === 1
+    && rules.normalizeTextOrderConfig({ strips: story, show_example: 0 }).example === 0
+    && rules.normalizeTextOrderConfig({ strips: ['ა', 'ბ'], show_example: 1 }).example === 0);
+
+  const tap = rules.resolveTextOrderTap;
+  const game = { order: ['ა', 'ბ', 'გ'], strips: [{ id: 'c', text: 'გ' }, { id: 'a', text: 'ა' }, { id: 'b', text: 'ბ' }] };
+  check('the strip that comes next goes to the next row', JSON.stringify(tap(game, [], 'a')) === '{"type":"place","slot":0,"complete":false}' && tap(game, ['a'], 'b').type === 'place');
+  check('another strip is a mistake', JSON.stringify(tap(game, ['a'], 'c')) === '{"type":"wrong","slot":1}');
+  check('the last strip completes it', JSON.stringify(tap(game, ['a', 'b'], 'c')) === '{"type":"place","slot":2,"complete":true}');
+  check('a strip placed already, all in place, or a strip the game has not, takes nothing', tap(game, ['a'], 'a').type === 'ignored' && tap(game, ['a', 'b', 'c'], 'c').type === 'ignored' && tap(game, [], 'zz').type === 'ignored');
+  check('two strips that read the same are either of them', tap({ order: ['ა', 'ა', 'ბ'], strips: [{ id: 'x', text: 'ბ' }, { id: 'y', text: 'ა' }, { id: 'z', text: 'ა' }] }, ['z'], 'y').type === 'place');
+  check('the rows: those placed in their order, then the rest as they stood', rules.textOrderRows(game, ['a', 'b']).join() === 'a,b,c' && rules.textOrderRows(game, ['a']).join() === 'a,c,b' && rules.textOrderRows(game, []).join() === 'c,a,b');
+
+  const overlap = (a, b) => Math.min(a.left + a.width, b.left + b.width) > Math.max(a.left, b.left) + 1e-6
+    && Math.min(a.top + a.height, b.top + b.height) > Math.max(a.top, b.top) + 1e-6;
+  const inside = (inner, outer) => inner.left >= outer.left - 1e-6 && inner.top >= outer.top - 1e-6
+    && inner.left + inner.width <= outer.left + outer.width + 1e-6 && inner.top + inner.height <= outer.top + outer.height + 1e-6;
+  // Five strips of sixty characters, the most a game has, on the smallest phones on their side.
+  const longest = ['თეკლე დილით ადრე ადგა და სკოლაში ფეხით წავიდა მეგობართან.', 'სალომემ ბროწეული ბებიასთან ერთად შეჭამა ბაღში, ხის ქვეშ.', 'ბიჭებმა ზაფხულის ამბები მოუყვნენ მასწავლებელს და ერთმანეთს.', 'მასწავლებელმა ახალი წიგნები დაურიგა ყველა ბავშვს კლასში.', 'ზარი დაირეკა და ბავშვები ეზოში გაიქცნენ სათამაშოდ ერთად.'];
+  check('the longest strips are of the most characters a game takes', longest.every((text) => text.length <= rules.TEXT_ORDER_CHARS_MAX && text.length >= 55));
+  const configs = [
+    ka,
+    rules.normalizeTextOrderConfig({ strips: longest }),
+    rules.normalizeTextOrderConfig({ strips: longest, question_image: 'https://x/p.webp' }),
+    rules.normalizeTextOrderConfig({ strips: ['ბატი', 'გედი', 'თევზი', 'კატა', 'ლომი'] }),
+    rules.normalizeTextOrderConfig({ strips: ['Помой руки.', 'Почисти банан.', 'Нарежь банан кружочками.'], show_example: 1, question_image: 'https://x/p.webp' }),
+  ];
+  const stages = [[852, 393, { top: 56, left: 115, right: 59, bottom: 21 }], [667, 375, { top: 56, left: 64 }], [640, 360, { top: 52, left: 60 }], [568, 320, { top: 52, left: 56 }], [1250, 750, {}], [1024, 768, { top: 70 }], [390, 700, { top: 60 }]];
+  let whole = true;
+  let readable = true;
+  let detail = '';
+  stages.forEach(([w, h, insets]) => configs.forEach((config, index) => {
+    const layout = rules.layoutTextOrder(w, h, config, insets);
+    const stage = { left: insets.left || 0, top: insets.top || 0, width: w - (insets.left || 0) - (insets.right || 0), height: h - (insets.top || 0) - (insets.bottom || 0) };
+    const row = layout && layout.rows[0];
+    const ok = layout && layout.rows.length === config.strips.length
+      && layout.rows.every((rect) => inside(rect, stage) && Math.abs(rect.height - row.height) < 1e-6 && Math.abs(rect.width - row.width) < 1e-6 && rect.height >= 44)
+      && layout.rows.every((a, i) => layout.rows.every((b, j) => i === j || !overlap(a, b)))
+      && inside({ left: row.left + layout.badge.left, top: row.top + layout.badge.top, width: layout.badge.width, height: layout.badge.height }, row)
+      && layout.lines.length === config.strips.length
+      && layout.lines.every((parts, i) => parts.join(' ') === config.strips[i].text
+        && layout.textTops[i] >= 0 && layout.textTops[i] + parts.length * layout.line <= row.height + 1e-6
+        && parts.every((part) => layout.textLeft + rules.textLineUnits(part) * layout.line <= row.width + 1e-6))
+      && (config.questionImage ? inside(layout.picture, stage) && layout.rows.every((rect) => !overlap(rect, layout.picture)) : layout.picture === null)
+      && inside(layout.bounds, stage);
+    if (!ok && whole) { whole = false; detail = `${w}x${h} config ${index}: ${JSON.stringify(layout)}`; }
+    // A phone on its side writes the longest strips at a book's size at least, the stories of the course bigger.
+    const least = index === 0 || index === 3 ? 20 : 17;
+    if (layout && w >= 560 && h < 450 && layout.line < least && readable) { readable = false; detail = `${w}x${h} config ${index}: line ${layout.line}`; }
+  }));
+  check('on every stage the strips stand in one column of equal rows, apart, inside the safe area, big enough to hit, the picture beside them', whole, detail);
+  check('on the smallest phone on its side five strips of sixty characters are read, a story of four bigger', readable, detail);
+  const short = rules.layoutTextOrder(1024, 768, configs[3], {});
+  check('a word a strip makes a narrower column than a sentence, its writing at its biggest', short.rows[0].width < rules.layoutTextOrder(1024, 768, configs[1], {}).rows[0].width && short.line > rules.TEXT_ORDER_LAYOUT.maxLine - 0.01);
+  check('a strip too long for one line beside a picture takes two rather than tiny letters', Math.max(...rules.layoutTextOrder(667, 375, configs[2], { top: 56, left: 64 }).lines.map((parts) => parts.length)) === 2);
+  const squat = rules.layoutTextOrder(568, 240, configs[1], { top: 40 });
+  check('a stage too short for five strips a finger high takes them lower, never none', squat !== null && squat.rows.every((rect) => rect.height >= rules.TEXT_ORDER_LAYOUT.leastRow - 1e-6));
+  check('no strips, no layout', rules.layoutTextOrder(852, 393, { strips: [], questionImage: null }, {}) === null);
+  check('the timings and the gesture are there', rules.GAME_TIMINGS.textOrder.flyMs > 0 && rules.GAME_TIMINGS_BY_KIND['text-order'] === rules.GAME_TIMINGS.textOrder && rules.GAME_GESTURES['text-order'] === 'tap');
+}
+
 section('word_sort: words sorted into baskets');
 
 {

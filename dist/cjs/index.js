@@ -48,8 +48,8 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.WORD_DICTATION_LAYOUT = exports.WORD_DICTATION_ENTER = exports.WORD_DICTATION_ERASE = exports.WORD_DICTATION_LETTERS = exports.WORD_BUILD_LAYOUT = exports.WORD_BUILD_LETTER_UNITS = exports.WORD_BUILD_EXTRA_MAX = exports.WORD_BUILD_LETTERS_MAX = exports.WORD_BUILD_LETTERS_MIN = exports.MATH_INPUT_LAYOUT = exports.MATH_INPUT_DIGITS_MIN = exports.MATH_INPUT_KEYS = exports.TEXT_CHOICE_LAYOUT = exports.TEXT_CHOICE_ANSWERS_MAX = exports.TEXT_CHOICE_ANSWERS_MIN = exports.MEMORY_CARD_FACE = exports.TEXT_ART = exports.LETTER_ALPHABETS = exports.LETTER_TONE_COUNT = exports.MATH_EQUATION_LAYOUT = exports.MATH_NUMBER_SPACE = exports.MATH_EQUATION_TERMS_MAX = exports.MATH_EQUATION_NUMBER_MAX = exports.MATH_EQUATION_PICTURES_MAX = exports.MATH_EQUATION_CHOICES_MAX = exports.MATH_EQUATION_CHOICES_MIN = exports.MATH_EQUATION_BLANKS_MAX = exports.CONNECT_PAIRS_CARD = exports.CONNECT_PAIRS_LAYOUT = exports.CONNECT_PAIRS_MAX = exports.GAME_TIMINGS = exports.SHADOW_MATCH_MISS_TOLERANCE = exports.SHADOW_MATCH_DROP_TOLERANCE = exports.MEMORY_CARD_COLORS = exports.MEMORY_CARD_MAX_SIDE = exports.IMAGE_ORDER_TILE_MAX = exports.SORT_BINS_TILE_MAX = exports.DEFAULT_CATCH_CORRECT_ITEMS = exports.CATCH_CORRECT_MAX_FALL_MS = exports.CATCH_CORRECT_MIN_FALL_MS = exports.CATCH_CORRECT_MIN_FREQUENCY_MS = exports.FAILURE_REASON = exports.SVG_ASSEMBLE_CARD = exports.SCENE_SAFE_AREA = exports.fitCountPickBoard = exports.ANSWER_CHAIN = exports.ANSWER_CHOICE_STACK = exports.PICTURE_COPIES_GAP = exports.CATCH_CORRECT_COPIES_MAX = exports.PICTURE_COPIES_MAX = void 0;
-exports.STORY_SCENE_PIECES = exports.MAP_PLACE_LAYOUT = exports.MAP_PLACE_ITEMS = exports.FIND_IN_SCENE_LAYOUT = exports.FIND_IN_SCENE_TARGETS = exports.CHART_READ_LAYOUT = exports.CHART_KEY_WORDS = exports.CHART_WORDS = exports.CHART_BAR_COLORS = exports.CHART_READ_SIZE = exports.GRID_ROUTE_LAYOUT = exports.GRID_DIRECTIONS = exports.GRID_ROUTE_SIZE = exports.TRUE_FALSE_LAYOUT = exports.TRUE_FALSE_STATEMENTS = exports.NUMBER_LINE_LAYOUT = exports.NUMBER_LINE_TICKS_MAX = exports.WORD_SORT_LAYOUT = exports.WORD_SORT_WORDS = exports.WORD_SORT_BINS = exports.SYLLABLE_BUILD_LAYOUT = exports.SYLLABLE_BUILD_EXTRA_MAX = exports.SYLLABLE_BUILD_SYLLABLES = exports.SENTENCE_BUILD_LAYOUT = exports.SENTENCE_BUILD_EXTRA_MAX = exports.SENTENCE_BUILD_WORDS_MAX = exports.FRACTION_PICK_LAYOUT = exports.FRACTION_PICK_OPTIONS = exports.FRACTION_PARTS = exports.CLOCK_SET_LAYOUT = exports.CLOCK_READ_OPTIONS = exports.CLOCK_MINUTE_STEP = exports.MONEY_PAY_LAYOUT = exports.MONEY_WORDS = exports.MONEY_PAY_PIECES_MAX = exports.MONEY_DENOMINATIONS = exports.WORD_PROBLEM_LAYOUT = exports.READING_TEXT_LAYOUT = exports.READING_TEXT_ANSWERS_MAX = exports.READING_TEXT_ANSWERS_MIN = exports.READING_TEXT_QUESTIONS_MAX = exports.LABEL_DIAGRAM_LAYOUT = exports.LABEL_DIAGRAM_LABELS_MAX = exports.LABEL_DIAGRAM_PARTS_MAX = exports.LABEL_DIAGRAM_PARTS_MIN = exports.LETTER_TRACE_LAYOUT = exports.LETTER_TRACE = exports.LETTER_TRACE_GUIDES = exports.LETTER_TRACE_LETTERS_MAX = exports.LETTER_TRACE_ROUNDS = void 0;
-exports.panorama = exports.GESTURE_HINT = exports.GAME_GESTURES = exports.GAME_TIMINGS_BY_KIND = exports.GAME_KIND_KEYS = exports.SOUND_MATCH_LAYOUT = exports.SOUND_MATCH_RIGHT = exports.SOUND_MATCH_ANSWERS = exports.HIDDEN_LIGHT_LAYOUT = exports.HIDDEN_LIGHT_ANSWERS = exports.HIDDEN_LIGHT_QUESTIONS = exports.STORY_SCENE_LAYOUT = void 0;
+exports.FIND_IN_SCENE_TARGETS = exports.CHART_READ_LAYOUT = exports.CHART_KEY_WORDS = exports.CHART_WORDS = exports.CHART_BAR_COLORS = exports.CHART_READ_SIZE = exports.GRID_ROUTE_LAYOUT = exports.GRID_DIRECTIONS = exports.GRID_ROUTE_SIZE = exports.TRUE_FALSE_LAYOUT = exports.TRUE_FALSE_STATEMENTS = exports.NUMBER_LINE_LAYOUT = exports.NUMBER_LINE_TICKS_MAX = exports.WORD_SORT_LAYOUT = exports.WORD_SORT_WORDS = exports.WORD_SORT_BINS = exports.SYLLABLE_BUILD_LAYOUT = exports.SYLLABLE_BUILD_EXTRA_MAX = exports.SYLLABLE_BUILD_SYLLABLES = exports.SENTENCE_BUILD_LAYOUT = exports.SENTENCE_BUILD_EXTRA_MAX = exports.SENTENCE_BUILD_WORDS_MAX = exports.FRACTION_PICK_LAYOUT = exports.FRACTION_PICK_OPTIONS = exports.FRACTION_PARTS = exports.CLOCK_SET_LAYOUT = exports.CLOCK_READ_OPTIONS = exports.CLOCK_MINUTE_STEP = exports.MONEY_PAY_LAYOUT = exports.MONEY_WORDS = exports.MONEY_PAY_PIECES_MAX = exports.MONEY_DENOMINATIONS = exports.WORD_PROBLEM_LAYOUT = exports.READING_TEXT_LAYOUT = exports.READING_TEXT_ANSWERS_MAX = exports.READING_TEXT_ANSWERS_MIN = exports.READING_TEXT_QUESTIONS_MAX = exports.LABEL_DIAGRAM_LAYOUT = exports.LABEL_DIAGRAM_LABELS_MAX = exports.LABEL_DIAGRAM_PARTS_MAX = exports.LABEL_DIAGRAM_PARTS_MIN = exports.TEXT_ORDER_LAYOUT = exports.TEXT_ORDER_CHARS_MAX = exports.TEXT_ORDER_STRIPS_MAX = exports.TEXT_ORDER_STRIPS_MIN = exports.LETTER_TRACE_LAYOUT = exports.LETTER_TRACE = exports.LETTER_TRACE_GUIDES = exports.LETTER_TRACE_LETTERS_MAX = exports.LETTER_TRACE_ROUNDS = void 0;
+exports.panorama = exports.GESTURE_HINT = exports.GAME_GESTURES = exports.GAME_TIMINGS_BY_KIND = exports.GAME_KIND_KEYS = exports.SOUND_MATCH_LAYOUT = exports.SOUND_MATCH_RIGHT = exports.SOUND_MATCH_ANSWERS = exports.HIDDEN_LIGHT_LAYOUT = exports.HIDDEN_LIGHT_ANSWERS = exports.HIDDEN_LIGHT_QUESTIONS = exports.STORY_SCENE_LAYOUT = exports.STORY_SCENE_PIECES = exports.MAP_PLACE_LAYOUT = exports.MAP_PLACE_ITEMS = exports.FIND_IN_SCENE_LAYOUT = void 0;
 exports.normalizePictureCopies = normalizePictureCopies;
 exports.layoutPictureCopies = layoutPictureCopies;
 exports.getRuntimeConfig = getRuntimeConfig;
@@ -167,6 +167,11 @@ exports.letterTraceFromStage = letterTraceFromStage;
 exports.layoutLetterTrace = layoutLetterTrace;
 exports.letterTracePathData = letterTracePathData;
 exports.letterTracePointAt = letterTracePointAt;
+exports.normalizeTextOrderConfig = normalizeTextOrderConfig;
+exports.textOrderStartPlaced = textOrderStartPlaced;
+exports.textOrderRows = textOrderRows;
+exports.resolveTextOrderTap = resolveTextOrderTap;
+exports.layoutTextOrder = layoutTextOrder;
 exports.normalizeLabelDiagramConfig = normalizeLabelDiagramConfig;
 exports.resolveLabelDiagramTap = resolveLabelDiagramTap;
 exports.layoutLabelDiagram = layoutLabelDiagram;
@@ -1154,6 +1159,16 @@ function resolveGameKind(type, config) {
         "copybook",
     ].includes(normalizedType)) {
         return "letter-trace";
+    }
+    if ([
+        "text_order",
+        "textorder",
+        "order_text",
+        "story_order",
+        "steps_order",
+        "order_strips",
+    ].includes(normalizedType)) {
+        return "text-order";
     }
     if ([
         "word_sort",
@@ -3848,6 +3863,11 @@ exports.GAME_TIMINGS = {
      */
     letterTrace: { demoMs: 1600, wrongFeedbackMs: 600, roundSettleMs: 900, successSettleMs: 1200 },
     /**
+     * text_order: a strip out of its turn shakes for `wrongFeedbackMs`; a right one rises to its row
+     * over `flyMs` as the rest slide down. The column stays `successSettleMs` once in order, read whole.
+     */
+    textOrder: { wrongFeedbackMs: 520, flyMs: 480, successSettleMs: 1400, livesOutDelayMs: 320 },
+    /**
      * A right word flies into its basket over `flyMs` and the next comes;
      * a wrong tap shakes the card for `wrongFeedbackMs`. After the last word
      * the baskets are seen `successSettleMs`.
@@ -5977,6 +5997,264 @@ function letterTracePointAt(points, t) {
         }
     }
     return points[points.length - 1];
+}
+// --- text_order: strips of writing put in their order -------------------------
+//
+// «დაალაგე რიგით» of the reading course «კითხვა და წერა» (owner, 2026-11-29):
+// three to five strips of writing — the sentences of a story just read, the
+// steps of a recipe, the words of a dictionary — stand mixed in one column, and
+// the child taps them in their order. The column sorts itself (owner: a column,
+// tapped): the strip tapped in its turn rises to the top among those placed,
+// its number lit, and the rest slide down under it; a strip out of its turn
+// shakes and costs a life (owner), so a strip in place is always right and
+// nothing is taken back. The author may stand the first in place from the
+// start as an example (`show_example`, owner). Each strip arrives in the
+// language the game is played in, at most 60 characters (owner), and is
+// written on one line or more, whichever writes the column biggest, so all of
+// it fits the smallest phone on its side (owner); a picture may stand at the
+// column's left (owner). Nothing is read aloud but the instruction: the child
+// reads. Every word is drawn by DrawnText.
+/** Strips a game has, and the most characters a strip holds (the Check refuses more). */
+exports.TEXT_ORDER_STRIPS_MIN = 3;
+exports.TEXT_ORDER_STRIPS_MAX = 5;
+exports.TEXT_ORDER_CHARS_MAX = 60;
+/** The strips of a text, a line each, or of a list. */
+function readTextOrderStrips(source) {
+    if (Array.isArray(source)) {
+        return source.flatMap((item) => readTextOrderStrips(item && typeof item === "object" && !Array.isArray(item) ? item.text : item));
+    }
+    return (extractText(source) ?? "").split(/\r?\n/).map((line) => line.replace(/\s+/g, " ").trim()).filter(Boolean);
+}
+/** Two strips are the same strip when they read the same, whatever their case. */
+function sameTextOrderStrip(a, b) {
+    return a.toLocaleLowerCase() === b.toLocaleLowerCase();
+}
+/** Whether the author asked for the first strip to stand in place: 1, true, "yes". */
+function readTextOrderExample(value) {
+    if (value === true)
+        return true;
+    if (typeof value === "string" && /^(true|yes|on)$/i.test(value.trim()))
+        return true;
+    return (extractNumber(value) ?? 0) >= 1;
+}
+/**
+ * The game as the players draw it. `strips` (a list, or a text a strip a
+ * line) arrive in the language of the game, in the order that is right;
+ * `show_example` stands the first in place from the start. The others are
+ * mixed so that they neither stand in their order already nor have the one
+ * that comes next on top, where a child tapping down the column finds it.
+ * Fewer than two strips are no game.
+ */
+function normalizeTextOrderConfig(config) {
+    const read = readTextOrderStrips(config.strips).slice(0, exports.TEXT_ORDER_STRIPS_MAX);
+    const order = read.length >= 2 ? read : [];
+    const example = order.length >= exports.TEXT_ORDER_STRIPS_MIN && readTextOrderExample(config.show_example) ? 1 : 0;
+    const all = order.map((text, index) => ({ id: `strip_${index + 1}`, text }));
+    const rest = all.slice(example);
+    const restOrder = order.slice(example);
+    const giveaway = (strips) => strips.length > 1
+        && (sameTextOrderStrip(strips[0].text, restOrder[0]) || strips.every((strip, index) => sameTextOrderStrip(strip.text, restOrder[index])));
+    let mixed = shuffle(rest);
+    for (let attempt = 0; attempt < 12 && giveaway(mixed); attempt += 1) {
+        mixed = shuffle(rest);
+    }
+    // Turned by one, the order is never its own, nor the first on top.
+    if (giveaway(mixed)) {
+        mixed = [...rest.slice(1), ...rest.slice(0, 1)];
+    }
+    const questionImage = extractMediaUrl(config.question_image);
+    const bg = normalizeBackground(config);
+    return {
+        order,
+        strips: [...all.slice(0, example), ...mixed],
+        example,
+        questionImage,
+        bg_image: bg,
+        time_limit: extractNumber(config.time_limit),
+        lives: Math.max(1, Math.floor(extractNumber(config.lives) ?? 3)),
+        imageUris: [bg, questionImage].filter((uri) => Boolean(uri)),
+    };
+}
+/** The strips in place as the game starts: the example, when there is one. */
+function textOrderStartPlaced(config) {
+    return config.strips.slice(0, config.example).map((strip) => strip.id);
+}
+/** The strips top to bottom: those placed, in their order, then the rest as they stood. */
+function textOrderRows(config, placed) {
+    return [...placed, ...config.strips.filter((strip) => !placed.includes(strip.id)).map((strip) => strip.id)];
+}
+/**
+ * What a tap on a strip does: the whole play rule, so both players follow it
+ * tap for tap. The strips are put in order from the first; `placed` are the
+ * strips in place so far, in order (the example among them). Any strip that
+ * reads as the one that comes next is right.
+ */
+function resolveTextOrderTap(config, placed, stripId) {
+    const slot = placed.length;
+    const strip = config.strips.find((item) => item.id === stripId);
+    if (!strip || slot >= config.order.length || placed.includes(stripId)) {
+        return { type: "ignored" };
+    }
+    if (!sameTextOrderStrip(strip.text, config.order[slot])) {
+        return { type: "wrong", slot };
+    }
+    return { type: "place", slot, complete: slot + 1 === config.order.length };
+}
+/** Proportions of the column. Shares in lines are of a line of writing's height. */
+exports.TEXT_ORDER_LAYOUT = {
+    /** A line of writing is never taller than this, in px. */
+    maxLine: 42,
+    /** A strip is never lower than this, in px: a small finger hits it. Given up only on a stage too short for it. */
+    minRow: 44,
+    /** The lowest a strip is made on such a stage, in px. */
+    leastRow: 30,
+    /** A strip's writing takes this many lines at most. */
+    maxLines: 3,
+    /** A strip's air round its writing, in lines: at either end, above and below. */
+    padX: 0.5,
+    padY: 0.3,
+    /** The number's circle, in lines, and the air between it and the writing. */
+    badge: 1.3,
+    badgeGap: 0.4,
+    /** Between strips, in lines, never under `minGap` px. */
+    gap: 0.3,
+    minGap: 6,
+    /** The column is never narrower than this share of its room: a strip, not a button. */
+    minColumnShare: 0.4,
+    /** The picture's side is tried at these shares of the width, never over this share of the height. */
+    pictureShares: [0.3, 0.24, 0.18],
+    pictureMaxHeight: 0.8,
+    /**
+     * One line reads best, and a picture is better big: a layout of more lines,
+     * or with a smaller picture, is taken only when it writes this much bigger,
+     * a share for each line more and each step smaller.
+     */
+    linesBias: 0.1,
+    pictureBias: 0.05,
+};
+/**
+ * Where the column goes. The background covers the stage; the strips stand in
+ * one column of equal rows in the middle of what `insets` leave, the picture
+ * at its left a gap apart when there is one. Every strip is broken into the
+ * fewest lines that let the column write biggest — one line, two, or three —
+ * at one size of writing for all, and the column is as wide as its widest
+ * strip needs. The rows are the places: the client stands the strip of
+ * `textOrderRows(...)[i]` in `rows[i]`.
+ */
+function layoutTextOrder(stageWidth, stageHeight, config, insets = {}) {
+    const L = exports.TEXT_ORDER_LAYOUT;
+    const originX = insets.left ?? 0;
+    const originY = insets.top ?? 0;
+    const usableWidth = stageWidth - originX - (insets.right ?? 0);
+    const usableHeight = stageHeight - originY - (insets.bottom ?? 0);
+    const count = config.strips.length;
+    if (usableWidth <= 0 || usableHeight <= 0 || count === 0) {
+        return null;
+    }
+    const edge = sceneEdge(stageWidth, stageHeight);
+    const area = {
+        left: originX + edge,
+        top: originY + edge,
+        width: Math.max(usableWidth - edge * 2, 1),
+        height: Math.max(usableHeight - edge * 2, 1),
+    };
+    const hasPicture = Boolean(config.questionImage);
+    const pictureGap = hasPicture ? sceneGap(stageWidth, stageHeight) : 0;
+    const widthOf = (lines, line) => Math.max(0, ...lines.map((part) => textLineUnits(part))) * line;
+    // Everything at a line of `line` px, each strip in `maxLines` lines at most, the picture at `share` of the width; null when it does not fit.
+    const place = (line, maxLines, share, minRow) => {
+        const pictureSize = hasPicture ? Math.min(area.width * share, area.height * L.pictureMaxHeight) : 0;
+        const room = area.width - pictureSize - pictureGap;
+        const badge = line * L.badge;
+        const chrome = (L.padX * 2 + L.badgeGap) * line + badge;
+        const textRoom = room - chrome;
+        if (textRoom <= 0) {
+            return null;
+        }
+        const lines = [];
+        for (const strip of config.strips) {
+            let chosen = null;
+            for (let parts = 1; parts <= maxLines; parts += 1) {
+                const broken = breakTextLines(strip.text, parts);
+                if (widthOf(broken, line) <= textRoom + 1e-6) {
+                    chosen = broken;
+                    break;
+                }
+                // A strip of fewer words has no more lines to take.
+                if (broken.length < parts) {
+                    break;
+                }
+            }
+            if (!chosen) {
+                return null;
+            }
+            lines.push(chosen);
+        }
+        const used = Math.max(1, ...lines.map((parts) => parts.length));
+        const rowHeight = Math.max(minRow, (used + L.padY * 2) * line);
+        const rowGap = Math.max(L.minGap, L.gap * line);
+        const columnHeight = count * rowHeight + (count - 1) * rowGap;
+        if (columnHeight > area.height + 1e-6) {
+            return null;
+        }
+        const widest = Math.max(...lines.map((parts) => widthOf(parts, line)));
+        const columnWidth = Math.min(room, Math.max(chrome + widest, room * L.minColumnShare));
+        const groupWidth = (hasPicture ? pictureSize + pictureGap : 0) + columnWidth;
+        const left = area.left + (area.width - groupWidth) / 2;
+        const columnLeft = left + (hasPicture ? pictureSize + pictureGap : 0);
+        const columnTop = area.top + (area.height - columnHeight) * 0.45;
+        const rows = Array.from({ length: count }, (_, index) => ({
+            left: columnLeft,
+            top: columnTop + index * (rowHeight + rowGap),
+            width: columnWidth,
+            height: rowHeight,
+        }));
+        const pictureTop = Math.min(Math.max(columnTop + (columnHeight - pictureSize) / 2, area.top), area.top + area.height - pictureSize);
+        const picture = hasPicture ? { left, top: pictureTop, width: pictureSize, height: pictureSize } : null;
+        const top = Math.min(columnTop, picture ? picture.top : columnTop);
+        const bottom = Math.max(columnTop + columnHeight, picture ? picture.top + picture.height : 0);
+        return {
+            rows,
+            badge: { left: L.padX * line, top: (rowHeight - badge) / 2, width: badge, height: badge },
+            textLeft: L.padX * line + badge + L.badgeGap * line,
+            lines,
+            textTops: lines.map((parts) => (rowHeight - parts.length * line) / 2),
+            line,
+            picture,
+            bounds: { left, top, width: groupWidth, height: bottom - top },
+        };
+    };
+    // The biggest writing of every way to break the strips and size the picture, a little in favour of fewer lines and a bigger picture.
+    const search = (minRow) => {
+        let best = null;
+        const shares = hasPicture ? L.pictureShares : [0];
+        for (let maxLines = 1; maxLines <= L.maxLines; maxLines += 1) {
+            shares.forEach((share, shareIndex) => {
+                let low = 0;
+                let high = L.maxLine;
+                for (let step = 0; step < 18; step++) {
+                    const middle = (low + high) / 2;
+                    if (place(middle, maxLines, share, minRow))
+                        low = middle;
+                    else
+                        high = middle;
+                }
+                const layout = low > 1 ? place(low, maxLines, share, minRow) : null;
+                if (!layout) {
+                    return;
+                }
+                const used = Math.max(...layout.lines.map((parts) => parts.length));
+                const score = layout.line * (1 - L.linesBias * (used - 1)) * (1 - L.pictureBias * shareIndex);
+                if (!best || score > best.score + 1e-9) {
+                    best = { score, layout };
+                }
+            });
+        }
+        return best?.layout ?? null;
+    };
+    // A stage too short for five strips a finger's height each takes them lower rather than none.
+    const leastRow = Math.max(L.leastRow, Math.min(L.minRow, (area.height - (count - 1) * L.minGap) / count));
+    return search(L.minRow) ?? (leastRow < L.minRow ? search(leastRow) : null);
 }
 // --- Label diagram ----------------------------------------------------------
 //
@@ -10354,6 +10632,7 @@ exports.GAME_KIND_KEYS = {
     "syllable-build": "syllableBuild",
     "word-dictation": "wordDictation",
     "letter-trace": "letterTrace",
+    "text-order": "textOrder",
     "word-sort": "wordSort",
     "number-line": "numberLine",
     "true-false": "trueFalse",
@@ -10395,6 +10674,7 @@ exports.GAME_TIMINGS_BY_KIND = {
     "syllable-build": exports.GAME_TIMINGS.syllableBuild,
     "word-dictation": exports.GAME_TIMINGS.wordDictation,
     "letter-trace": exports.GAME_TIMINGS.letterTrace,
+    "text-order": exports.GAME_TIMINGS.textOrder,
     "word-sort": exports.GAME_TIMINGS.wordSort,
     "number-line": exports.GAME_TIMINGS.numberLine,
     "true-false": exports.GAME_TIMINGS.trueFalse,
@@ -10443,6 +10723,7 @@ exports.GAME_GESTURES = {
     "syllable-build": "tap",
     "word-dictation": "pick",
     "letter-trace": "drag",
+    "text-order": "tap",
     "word-sort": "tap",
     "number-line": "tap",
     "true-false": "pick",
