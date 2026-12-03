@@ -43,7 +43,7 @@ export type SuccessState = {
     pointsBase: number;
     isFirstAttemptBonus: boolean;
 };
-export type RuntimeGameKind = "catch-correct" | "shadow-match" | "memory-cards" | "images_order" | "drag-drop-match" | "select-option" | "answer-choice" | "svg-assemble" | "jigsaw" | "count-pick" | "pattern-next" | "sort-bins" | "size-order" | "connect-pairs" | "math-equation" | "text-choice" | "math-input" | "word-build" | "label-diagram" | "reading-text" | "word-problem" | "money-pay" | "clock-set" | "fraction-pick" | "sentence-build" | "syllable-build" | "word-dictation" | "letter-trace" | "text-order" | "text-gaps" | "word-sort" | "number-line" | "true-false" | "grid-route" | "chart-read" | "find-in-scene" | "map-place" | "story-scene" | "hidden-light" | "sound-match" | "generic";
+export type RuntimeGameKind = "catch-correct" | "shadow-match" | "memory-cards" | "images_order" | "drag-drop-match" | "select-option" | "answer-choice" | "svg-assemble" | "jigsaw" | "count-pick" | "pattern-next" | "sort-bins" | "size-order" | "connect-pairs" | "math-equation" | "text-choice" | "math-input" | "word-build" | "label-diagram" | "reading-text" | "word-problem" | "money-pay" | "clock-set" | "fraction-pick" | "sentence-build" | "syllable-build" | "word-dictation" | "letter-trace" | "text-order" | "text-gaps" | "text-find" | "word-sort" | "number-line" | "true-false" | "grid-route" | "chart-read" | "find-in-scene" | "map-place" | "story-scene" | "hidden-light" | "sound-match" | "generic";
 export type AnswerChoiceOption = {
     id: string;
     image: string;
@@ -1523,6 +1523,17 @@ export declare const GAME_TIMINGS: {
         readonly livesOutDelayMs: 320;
     };
     /**
+     * text_find: a word or a sentence tapped that is not to be found shakes for `wrongFeedbackMs`; one
+     * found is underlined (or lit) over `markMs`, a misspelt word turning into its right form over it.
+     * The text stays `successSettleMs` once everything is found, read whole.
+     */
+    readonly textFind: {
+        readonly wrongFeedbackMs: 520;
+        readonly markMs: 360;
+        readonly successSettleMs: 1400;
+        readonly livesOutDelayMs: 320;
+    };
+    /**
      * A right word flies into its basket over `flyMs` and the next comes;
      * a wrong tap shakes the card for `wrongFeedbackMs`. After the last word
      * the baskets are seen `successSettleMs`.
@@ -2857,6 +2868,152 @@ export type TextGapsLayout = {
  * a finger high.
  */
 export declare function layoutTextGaps(stageWidth: number, stageHeight: number, config: Pick<TextGapsConfig, "pieces" | "answers" | "bank">, insets?: SceneInsets): TextGapsLayout | null;
+/** A text whose words are tapped, and one whose sentences are, in words (owner: a finger hits a word on a phone). */
+export declare const TEXT_FIND_WORDS_MAX = 50;
+export declare const TEXT_FIND_SENTENCE_WORDS_MAX = 90;
+/** Words, and sentences, a game has to find. */
+export declare const TEXT_FIND_WORD_TARGETS_MAX = 6;
+export declare const TEXT_FIND_SENTENCE_TARGETS_MAX = 2;
+/** A thing to find among words may be up to this many of them, tapped as one («ხან და ხან»). */
+export declare const TEXT_FIND_TARGET_WORDS_MAX = 3;
+/** What the child taps: a word of the text, or a whole sentence. */
+export type TextFindUnit = "word" | "sentence";
+/** A piece of the text between two spaces (a word with the marks that cling to it), never broken across lines. */
+export type TextFindPiece = {
+    /** As it stands before it is found. */
+    text: string;
+    /** What it turns into once found: a misspelt word's right form, with the same marks; null when it stays. */
+    fixed: string | null;
+    /** The thing it belongs to and is tapped with: a word (with words, a piece is its own) or a sentence. */
+    item: number;
+};
+export type TextFindConfig = {
+    unit: TextFindUnit;
+    /** The question over the sheet: the instruction in the language of the game. Empty: rings alone. */
+    question: string;
+    /** The text, piece by piece, in reading order. */
+    pieces: TextFindPiece[];
+    /** How many things the text has to tap: the pieces' `item` count from 0 to this. */
+    items: number;
+    /** The things to find, in reading order. */
+    targets: number[];
+    /** Found from the start: 1 with an example (the first), else 0. */
+    example: number;
+    bg_image: string | null;
+    time_limit: number | null;
+    lives: number;
+    /** The background: preload before the clock. */
+    imageUris: string[];
+};
+/**
+ * A text with what is to be found in square brackets, as the author writes it.
+ * Among words, a bracket is one thing to tap (up to three words, with the marks
+ * that cling to it) and may hold a misspelt word's right form after a bar,
+ * `[ფიცარის|ფიცრის]`; among sentences, a bracket holds a sentence, and every
+ * other sentence is a thing of its own. Lines and spaces are made one; brackets
+ * past the most a game finds, and a bracket too long, stand written in; a bracket
+ * with nothing in it, or left open, is dropped.
+ */
+export declare function parseTextFind(source: unknown, unit?: TextFindUnit): Pick<TextFindConfig, "pieces" | "items" | "targets">;
+/**
+ * The game as the players draw it. `text` is the text in the language of the
+ * game with what is to be found in brackets; `unit` says whether its words or
+ * its sentences are tapped; `question` the instruction in that language, written
+ * over the sheet; `show_example` finds the first from the start (never with only
+ * one to find). A text with nothing to find is no game.
+ */
+export declare function normalizeTextFindConfig(config: Record<string, unknown>): TextFindConfig;
+/** How a thing of the text stands: found by the example, found by the child, or not (yet). `found` are the child's, in order. */
+export declare function textFindItemState(config: Pick<TextFindConfig, "targets" | "example">, found: readonly number[], item: number): "example" | "found" | null;
+/** What a piece shows: its right form once its thing is found, else as written. */
+export declare function textFindPieceText(config: Pick<TextFindConfig, "targets" | "example">, found: readonly number[], piece: TextFindPiece): string;
+/** The rings beside the question, one a thing to find: the example's, those found, then the hidden ones. */
+export declare function textFindRings(config: Pick<TextFindConfig, "targets" | "example">, found: readonly number[]): Array<"example" | "found" | "hidden">;
+export type TextFindTapResult = 
+/** Everything is found, the thing is found already, or the text does not have it. */
+{
+    type: "ignored";
+}
+/** A thing to find: it is found; `complete` when it was the last. */
+ | {
+    type: "found";
+    item: number;
+    complete: boolean;
+}
+/** Not a thing to find: a mistake. */
+ | {
+    type: "wrong";
+    item: number;
+};
+/**
+ * What a tap on a word or a sentence does: the whole play rule, so both players
+ * follow it tap for tap. The things are found in any order; `found` are those the
+ * child found so far (the example is not among them).
+ */
+export declare function resolveTextFindTap(config: Pick<TextFindConfig, "items" | "targets" | "example">, found: readonly number[], item: number): TextFindTapResult;
+/** Proportions of the question, its rings and the text. Shares in lines are of a line of the text's writing. */
+export declare const TEXT_FIND_LAYOUT: {
+    /** A line of the text's writing is never taller than this, in px. */
+    readonly maxLine: 36;
+    /** A line of the text takes this many lines of writing: room for a finger and the underline; a sentence's lines are closer. */
+    readonly wordSpacing: 1.72;
+    readonly sentenceSpacing: 1.45;
+    /** The sheet the text is written on: its air round the writing, in lines. */
+    readonly sheetPadX: 0.6;
+    readonly sheetPadY: 0.3;
+    /** The question: its writing to the text's, its lines' spacing, and the most lines it takes. */
+    readonly question: 0.86;
+    readonly questionSpacing: 1.22;
+    readonly questionLines: 3;
+    /** A ring, and the air between two and before the question, in lines of the question's writing. */
+    readonly ring: 0.78;
+    readonly ringGap: 0.28;
+    readonly ringsGap: 0.6;
+    /** Between the question and the sheet, in lines, never under `minGap` px. */
+    readonly headGap: 0.35;
+    readonly minGap: 6;
+    /** A word found is underlined: the line's thickness, and how far under the writing, in lines. */
+    readonly underline: 0.13;
+    readonly underlineDrop: 0.12;
+    /** A sentence's band: its height, and its air at either end, in lines. */
+    readonly band: 1.3;
+    readonly bandPad: 0.08;
+};
+export type TextFindLayout = {
+    /** The height of a line of the text's writing: its pieces are drawn at it. */
+    line: number;
+    /** The height of a line of the question's writing. */
+    questionLine: number;
+    /** The question's lines and their boxes: drawn by DrawnText at `questionLine`. */
+    question: Array<{
+        text: string;
+        rect: BoardRect;
+    }>;
+    /** Each ring, in `textFindRings` order. */
+    rings: BoardRect[];
+    /** The sheet the text is written on. */
+    sheet: BoardRect;
+    /** Each piece's box, in `pieces` order: as wide as the widest of its two forms, its writing in the middle. */
+    pieces: BoardRect[];
+    /** Each piece's tap: its row's height, to the middle of the spaces beside it, to the sheet's edge at a line's ends. */
+    hits: BoardRect[];
+    /** Each thing's stretch on each line it holds: a sentence's band, a word's own. */
+    bands: Array<{
+        item: number;
+        rect: BoardRect;
+    }>;
+    /** Around the question, the rings and the sheet. */
+    bounds: BoardRect;
+};
+/**
+ * Where the question, its rings and the text go. The background covers the
+ * stage; in what `insets` leave, the question stands over the sheet with its
+ * rings at its right, the two as one group a little above the middle. The text's
+ * pieces are set in lines as a book sets them, each as wide as the wider of its
+ * two forms so a word turning right moves nothing, at the biggest writing for
+ * which the question, in three lines at most, and the sheet both fit.
+ */
+export declare function layoutTextFind(stageWidth: number, stageHeight: number, config: Pick<TextFindConfig, "unit" | "question" | "pieces" | "targets">, insets?: SceneInsets): TextFindLayout | null;
 export declare const LABEL_DIAGRAM_PARTS_MIN = 2;
 /** More pins than this and their names do not fit a phone at a size a child reads. */
 export declare const LABEL_DIAGRAM_PARTS_MAX = 6;
@@ -5117,6 +5274,12 @@ export type TextOrderMetrics = BaseGameMetrics & {
     placed: number;
     livesRemaining: number;
 };
+export type TextFindMetrics = BaseGameMetrics & {
+    /** Things the text has to find, and how many are found (the example among them). */
+    targets: number;
+    found: number;
+    livesRemaining: number;
+};
 export type TextGapsMetrics = BaseGameMetrics & {
     /** Gaps the game has, and how many are filled (the example among them). */
     gaps: number;
@@ -5261,6 +5424,7 @@ export declare const GAME_KIND_KEYS: {
     readonly "letter-trace": "letterTrace";
     readonly "text-order": "textOrder";
     readonly "text-gaps": "textGaps";
+    readonly "text-find": "textFind";
     readonly "word-sort": "wordSort";
     readonly "number-line": "numberLine";
     readonly "true-false": "trueFalse";
@@ -5324,6 +5488,7 @@ export declare const GAME_GESTURES: {
     readonly "letter-trace": "drag";
     readonly "text-order": "tap";
     readonly "text-gaps": "tap";
+    readonly "text-find": "pick";
     readonly "word-sort": "tap";
     readonly "number-line": "tap";
     readonly "true-false": "pick";
@@ -5411,6 +5576,7 @@ export type GameMetricsByKind = {
     "letter-trace": LetterTraceMetrics;
     "text-order": TextOrderMetrics;
     "text-gaps": TextGapsMetrics;
+    "text-find": TextFindMetrics;
     "word-sort": WordSortMetrics;
     "number-line": NumberLineMetrics;
     "true-false": TrueFalseMetrics;

@@ -82,6 +82,7 @@ export type RuntimeGameKind =
   | "letter-trace"
   | "text-order"
   | "text-gaps"
+  | "text-find"
   | "word-sort"
   | "number-line"
   | "true-false"
@@ -1672,6 +1673,17 @@ export function resolveGameKind(
     "cloze",
   ].includes(normalizedType)) {
     return "text-gaps";
+  }
+
+  if ([
+    "text_find",
+    "textfind",
+    "find_in_text",
+    "find_text",
+    "underline",
+    "underline_words",
+  ].includes(normalizedType)) {
+    return "text-find";
   }
 
   if ([
@@ -5296,6 +5308,12 @@ export const GAME_TIMINGS = {
    */
   textGaps: { wrongFeedbackMs: 520, flyMs: 420, successSettleMs: 1400, livesOutDelayMs: 320 },
   /**
+   * text_find: a word or a sentence tapped that is not to be found shakes for `wrongFeedbackMs`; one
+   * found is underlined (or lit) over `markMs`, a misspelt word turning into its right form over it.
+   * The text stays `successSettleMs` once everything is found, read whole.
+   */
+  textFind: { wrongFeedbackMs: 520, markMs: 360, successSettleMs: 1400, livesOutDelayMs: 320 },
+  /**
    * A right word flies into its basket over `flyMs` and the next comes;
    * a wrong tap shakes the card for `wrongFeedbackMs`. After the last word
    * the baskets are seen `successSettleMs`.
@@ -8895,6 +8913,492 @@ export function layoutTextGaps(
 
   // A stage too short for the bank's words a finger high each takes them lower rather than none.
   return search(L.minChip) ?? search(L.leastChip);
+}
+
+// --- text_find: words or a sentence found in a text ---------------------------
+//
+// «იპოვე ტექსტში» of the reading course «კითხვა და წერა», grade 3 (owner,
+// 2026-12-03): the workbook's «ხაზი გაუსვი». A sentence or a paragraph stands
+// on a sheet with the question over it — «შეეხე ყველა სიტყვას, რომელიც
+// პასუხობს კითხვას: როგორი?», «იპოვე შეცდომით დაწერილი სიტყვა», «რომელი
+// წინადადება გვიჩვენებს…?» — and the child taps what answers it, in any order.
+// What is tapped is the author's choice (owner): its words, each a thing of its
+// own, or its sentences, each tapped whole (`unit`). A word found is underlined
+// green, a sentence found lights as a band; a misspelt word found turns into its
+// right form (owner), so the child sees how it is written. A tap on anything
+// else shakes and costs a life. Rings beside the question say how many are
+// still hidden (owner: nothing to read). The author may give the first as an
+// example (`show_example`), found from the start. The text arrives in the
+// language the game is played in with what is to be found in square brackets,
+// a misspelt word with its right form after a bar: «მეგობრებმა
+// [ფიცარის|ფიცრის] დახმარებით…». Nothing is read aloud but the instruction,
+// which is also the question written over the sheet; every word is drawn by
+// DrawnText.
+
+/** A text whose words are tapped, and one whose sentences are, in words (owner: a finger hits a word on a phone). */
+export const TEXT_FIND_WORDS_MAX = 50;
+export const TEXT_FIND_SENTENCE_WORDS_MAX = 90;
+/** Words, and sentences, a game has to find. */
+export const TEXT_FIND_WORD_TARGETS_MAX = 6;
+export const TEXT_FIND_SENTENCE_TARGETS_MAX = 2;
+/** A thing to find among words may be up to this many of them, tapped as one («ხან და ხან»). */
+export const TEXT_FIND_TARGET_WORDS_MAX = 3;
+
+/** What the child taps: a word of the text, or a whole sentence. */
+export type TextFindUnit = "word" | "sentence";
+
+/** A piece of the text between two spaces (a word with the marks that cling to it), never broken across lines. */
+export type TextFindPiece = {
+  /** As it stands before it is found. */
+  text: string;
+  /** What it turns into once found: a misspelt word's right form, with the same marks; null when it stays. */
+  fixed: string | null;
+  /** The thing it belongs to and is tapped with: a word (with words, a piece is its own) or a sentence. */
+  item: number;
+};
+
+export type TextFindConfig = {
+  unit: TextFindUnit;
+  /** The question over the sheet: the instruction in the language of the game. Empty: rings alone. */
+  question: string;
+  /** The text, piece by piece, in reading order. */
+  pieces: TextFindPiece[];
+  /** How many things the text has to tap: the pieces' `item` count from 0 to this. */
+  items: number;
+  /** The things to find, in reading order. */
+  targets: number[];
+  /** Found from the start: 1 with an example (the first), else 0. */
+  example: number;
+  bg_image: string | null;
+  time_limit: number | null;
+  lives: number;
+  /** The background: preload before the clock. */
+  imageUris: string[];
+};
+
+/** A word that ends a sentence: its mark, and any quote or bracket closing after it. */
+const TEXT_FIND_SENTENCE_END = /[.!?…][»"”“')\]]*$/;
+
+/** What is tapped: sentences when the author says so, else words. */
+function readTextFindUnit(value: unknown): TextFindUnit {
+  const text = (extractText(value) ?? "").trim().toLocaleLowerCase();
+  return /^(sentence|sentences|წინადადება|предложение)$/.test(text) ? "sentence" : "word";
+}
+
+/**
+ * A text with what is to be found in square brackets, as the author writes it.
+ * Among words, a bracket is one thing to tap (up to three words, with the marks
+ * that cling to it) and may hold a misspelt word's right form after a bar,
+ * `[ფიცარის|ფიცრის]`; among sentences, a bracket holds a sentence, and every
+ * other sentence is a thing of its own. Lines and spaces are made one; brackets
+ * past the most a game finds, and a bracket too long, stand written in; a bracket
+ * with nothing in it, or left open, is dropped.
+ */
+export function parseTextFind(source: unknown, unit: TextFindUnit = "word"): Pick<TextFindConfig, "pieces" | "items" | "targets"> {
+  const text = (extractText(source) ?? "").replace(/\s+/g, " ").trim();
+  const most = unit === "sentence" ? TEXT_FIND_SENTENCE_TARGETS_MAX : TEXT_FIND_WORD_TARGETS_MAX;
+
+  // Every character with the bracket it stands in (-1 outside one); each bracket's right form, if it has one.
+  const chars: Array<{ ch: string; bracket: number }> = [];
+  const fixes: Array<string | null> = [];
+  const words: number[] = [];
+  const pushOutside = (value: string) => {
+    for (const ch of value.replace(/[[\]]/g, "")) chars.push({ ch, bracket: -1 });
+  };
+  const pattern = /\[([^[\]]*)\]/g;
+  let from = 0;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(text)) !== null) {
+    pushOutside(text.slice(from, match.index));
+    const [asWritten, ...rest] = match[1].split("|");
+    const wrong = asWritten.trim();
+    const right = rest.join("|").trim();
+    const length = wrong.split(" ").filter(Boolean).length;
+    if (wrong && fixes.length < most && (unit === "sentence" || length <= TEXT_FIND_TARGET_WORDS_MAX)) {
+      fixes.push(unit === "word" && right && right !== wrong ? right : null);
+      words.push(length);
+      for (const ch of wrong) chars.push({ ch, bracket: fixes.length - 1 });
+    } else {
+      pushOutside(wrong);
+    }
+    from = match.index + match[0].length;
+  }
+  pushOutside(text.slice(from));
+
+  // Cut at the spaces; a word belongs to the bracket any of its letters stands in.
+  const cut: Array<{ chars: Array<{ ch: string; bracket: number }>; bracket: number }> = [];
+  let current: Array<{ ch: string; bracket: number }> = [];
+  const close = () => {
+    if (current.length > 0) {
+      cut.push({ chars: current, bracket: current.find((item) => item.bracket >= 0)?.bracket ?? -1 });
+    }
+    current = [];
+  };
+  for (const item of chars) {
+    if (item.ch === " ") close(); else current.push(item);
+  }
+  close();
+
+  const pieces: TextFindPiece[] = [];
+  const targets: number[] = [];
+  const textOf = (list: Array<{ ch: string }>) => list.map((item) => item.ch).join("");
+
+  if (unit === "word") {
+    // A bracket's words are one piece: one thing to tap, its right form in place of what is written.
+    for (let index = 0; index < cut.length; index += 1) {
+      const word = cut[index];
+      if (word.bracket < 0) {
+        pieces.push({ text: textOf(word.chars), fixed: null, item: pieces.length });
+        continue;
+      }
+      const group = [word];
+      while (index + 1 < cut.length && cut[index + 1].bracket === word.bracket) {
+        index += 1;
+        group.push(cut[index]);
+      }
+      const all = group.flatMap((part, at) => (at > 0 ? [{ ch: " ", bracket: word.bracket }, ...part.chars] : part.chars));
+      const first = all.findIndex((item) => item.bracket === word.bracket);
+      const last = all.length - 1 - [...all].reverse().findIndex((item) => item.bracket === word.bracket);
+      const right = fixes[word.bracket];
+      targets.push(pieces.length);
+      pieces.push({
+        text: textOf(all),
+        fixed: right ? textOf(all.slice(0, first)) + right + textOf(all.slice(last + 1)) : null,
+        item: pieces.length,
+      });
+    }
+    return { pieces, items: pieces.length, targets };
+  }
+
+  // Among sentences: a bracket is one, and so is every sentence outside one.
+  let item = -1;
+  let inBracket: number | null = null;
+  let ended = true;
+  for (const word of cut) {
+    const written = textOf(word.chars);
+    // «რა ვქნა?» — ფიქრობდა ის: a dash after a question in quotes goes on with the same sentence.
+    const fresh = word.bracket >= 0 ? word.bracket !== inBracket : inBracket !== -1 || (ended && !/^[—–]/.test(written));
+    if (fresh) {
+      item += 1;
+      if (word.bracket >= 0) targets.push(item);
+    }
+    inBracket = word.bracket;
+    ended = TEXT_FIND_SENTENCE_END.test(written);
+    pieces.push({ text: written, fixed: null, item });
+  }
+  return { pieces, items: item + 1, targets };
+}
+
+/**
+ * The game as the players draw it. `text` is the text in the language of the
+ * game with what is to be found in brackets; `unit` says whether its words or
+ * its sentences are tapped; `question` the instruction in that language, written
+ * over the sheet; `show_example` finds the first from the start (never with only
+ * one to find). A text with nothing to find is no game.
+ */
+export function normalizeTextFindConfig(config: Record<string, unknown>): TextFindConfig {
+  const unit = readTextFindUnit(config.unit);
+  const parsed = parseTextFind(config.text, unit);
+  const playable = parsed.targets.length >= 1;
+  const bg = normalizeBackground(config);
+
+  return {
+    unit,
+    question: (extractText(config.question) ?? "").replace(/\s+/g, " ").trim(),
+    pieces: playable ? parsed.pieces : [],
+    items: playable ? parsed.items : 0,
+    targets: playable ? parsed.targets : [],
+    example: parsed.targets.length >= 2 && readTextOrderExample(config.show_example) ? 1 : 0,
+    bg_image: bg,
+    time_limit: extractNumber(config.time_limit),
+    lives: Math.max(1, Math.floor(extractNumber(config.lives) ?? 3)),
+    imageUris: [bg].filter((uri): uri is string => Boolean(uri)),
+  };
+}
+
+/** How a thing of the text stands: found by the example, found by the child, or not (yet). `found` are the child's, in order. */
+export function textFindItemState(
+  config: Pick<TextFindConfig, "targets" | "example">,
+  found: readonly number[],
+  item: number,
+): "example" | "found" | null {
+  if (config.targets.slice(0, config.example).includes(item)) return "example";
+  return found.includes(item) ? "found" : null;
+}
+
+/** What a piece shows: its right form once its thing is found, else as written. */
+export function textFindPieceText(
+  config: Pick<TextFindConfig, "targets" | "example">,
+  found: readonly number[],
+  piece: TextFindPiece,
+): string {
+  return piece.fixed && textFindItemState(config, found, piece.item) ? piece.fixed : piece.text;
+}
+
+/** The rings beside the question, one a thing to find: the example's, those found, then the hidden ones. */
+export function textFindRings(
+  config: Pick<TextFindConfig, "targets" | "example">,
+  found: readonly number[],
+): Array<"example" | "found" | "hidden"> {
+  const child = config.targets.slice(config.example).filter((item) => found.includes(item)).length;
+  return config.targets.map((_item, index) => (index < config.example ? "example" : index < config.example + child ? "found" : "hidden"));
+}
+
+export type TextFindTapResult =
+  /** Everything is found, the thing is found already, or the text does not have it. */
+  | { type: "ignored" }
+  /** A thing to find: it is found; `complete` when it was the last. */
+  | { type: "found"; item: number; complete: boolean }
+  /** Not a thing to find: a mistake. */
+  | { type: "wrong"; item: number };
+
+/**
+ * What a tap on a word or a sentence does: the whole play rule, so both players
+ * follow it tap for tap. The things are found in any order; `found` are those the
+ * child found so far (the example is not among them).
+ */
+export function resolveTextFindTap(
+  config: Pick<TextFindConfig, "items" | "targets" | "example">,
+  found: readonly number[],
+  item: number,
+): TextFindTapResult {
+  const hidden = config.targets.slice(config.example).filter((target) => !found.includes(target));
+
+  if (item < 0 || item >= config.items || hidden.length === 0 || textFindItemState(config, found, item)) {
+    return { type: "ignored" };
+  }
+
+  if (!hidden.includes(item)) {
+    return { type: "wrong", item };
+  }
+
+  return { type: "found", item, complete: hidden.length === 1 };
+}
+
+/** Proportions of the question, its rings and the text. Shares in lines are of a line of the text's writing. */
+export const TEXT_FIND_LAYOUT = {
+  /** A line of the text's writing is never taller than this, in px. */
+  maxLine: 36,
+  /** A line of the text takes this many lines of writing: room for a finger and the underline; a sentence's lines are closer. */
+  wordSpacing: 1.72,
+  sentenceSpacing: 1.45,
+  /** The sheet the text is written on: its air round the writing, in lines. */
+  sheetPadX: 0.6,
+  sheetPadY: 0.3,
+  /** The question: its writing to the text's, its lines' spacing, and the most lines it takes. */
+  question: 0.86,
+  questionSpacing: 1.22,
+  questionLines: 3,
+  /** A ring, and the air between two and before the question, in lines of the question's writing. */
+  ring: 0.78,
+  ringGap: 0.28,
+  ringsGap: 0.6,
+  /** Between the question and the sheet, in lines, never under `minGap` px. */
+  headGap: 0.35,
+  minGap: 6,
+  /** A word found is underlined: the line's thickness, and how far under the writing, in lines. */
+  underline: 0.13,
+  underlineDrop: 0.12,
+  /** A sentence's band: its height, and its air at either end, in lines. */
+  band: 1.3,
+  bandPad: 0.08,
+} as const;
+
+export type TextFindLayout = {
+  /** The height of a line of the text's writing: its pieces are drawn at it. */
+  line: number;
+  /** The height of a line of the question's writing. */
+  questionLine: number;
+  /** The question's lines and their boxes: drawn by DrawnText at `questionLine`. */
+  question: Array<{ text: string; rect: BoardRect }>;
+  /** Each ring, in `textFindRings` order. */
+  rings: BoardRect[];
+  /** The sheet the text is written on. */
+  sheet: BoardRect;
+  /** Each piece's box, in `pieces` order: as wide as the widest of its two forms, its writing in the middle. */
+  pieces: BoardRect[];
+  /** Each piece's tap: its row's height, to the middle of the spaces beside it, to the sheet's edge at a line's ends. */
+  hits: BoardRect[];
+  /** Each thing's stretch on each line it holds: a sentence's band, a word's own. */
+  bands: Array<{ item: number; rect: BoardRect }>;
+  /** Around the question, the rings and the sheet. */
+  bounds: BoardRect;
+};
+
+/**
+ * Where the question, its rings and the text go. The background covers the
+ * stage; in what `insets` leave, the question stands over the sheet with its
+ * rings at its right, the two as one group a little above the middle. The text's
+ * pieces are set in lines as a book sets them, each as wide as the wider of its
+ * two forms so a word turning right moves nothing, at the biggest writing for
+ * which the question, in three lines at most, and the sheet both fit.
+ */
+export function layoutTextFind(
+  stageWidth: number,
+  stageHeight: number,
+  config: Pick<TextFindConfig, "unit" | "question" | "pieces" | "targets">,
+  insets: SceneInsets = {},
+): TextFindLayout | null {
+  const L = TEXT_FIND_LAYOUT;
+  const originX = insets.left ?? 0;
+  const originY = insets.top ?? 0;
+  const usableWidth = stageWidth - originX - (insets.right ?? 0);
+  const usableHeight = stageHeight - originY - (insets.bottom ?? 0);
+
+  if (usableWidth <= 0 || usableHeight <= 0 || config.pieces.length === 0 || config.targets.length === 0) {
+    return null;
+  }
+
+  const edge = sceneEdge(stageWidth, stageHeight);
+  const area: BoardRect = {
+    left: originX + edge,
+    top: originY + edge,
+    width: Math.max(usableWidth - edge * 2, 1),
+    height: Math.max(usableHeight - edge * 2, 1),
+  };
+  const space = textLineAdvance(" ") / TEXT_ART.lineHeight;
+  const pieceUnits = config.pieces.map((piece) => Math.max(textLineUnits(piece.text), piece.fixed ? textLineUnits(piece.fixed) : 0));
+  const questionWords = config.question.split(" ").filter(Boolean);
+  const questionUnits = questionWords.map((word) => textLineUnits(word));
+  const spacing = config.unit === "sentence" ? L.sentenceSpacing : L.wordSpacing;
+  const rings = config.targets.length;
+
+  // Everything at a line of `line` px; null when it does not fit.
+  const place = (line: number): TextFindLayout | null => {
+    const textRoom = area.width - L.sheetPadX * 2 * line;
+    if (textRoom <= 0 || pieceUnits.some((units) => units * line > textRoom + 1e-6)) {
+      return null;
+    }
+
+    // The text's lines, as a book sets them: as many pieces as go.
+    const lines: number[][] = [];
+    let width = 0;
+    pieceUnits.forEach((units, index) => {
+      const current = lines[lines.length - 1];
+      if (current && (width + space + units) * line <= textRoom + 1e-6) {
+        current.push(index);
+        width += space + units;
+      } else {
+        lines.push([index]);
+        width = units;
+      }
+    });
+    const lineWidths = lines.map((indexes) => indexes.reduce((sum, index, at) => sum + pieceUnits[index] + (at > 0 ? space : 0), 0) * line);
+    const row = line * spacing;
+    const sheetWidth = Math.max(...lineWidths) + L.sheetPadX * 2 * line;
+    const sheetHeight = lines.length * row + L.sheetPadY * 2 * line;
+
+    // The question's lines beside its rings.
+    const questionLine = line * L.question;
+    const ring = L.ring * questionLine;
+    const ringGap = L.ringGap * questionLine;
+    const ringsWidth = rings * ring + (rings - 1) * ringGap;
+    const ringsGap = questionUnits.length > 0 ? L.ringsGap * questionLine : 0;
+    const questionRoom = area.width - ringsWidth - ringsGap;
+    if (questionUnits.some((units) => units * questionLine > questionRoom + 1e-6)) {
+      return null;
+    }
+    // A line of the question is drawn whole: it is measured whole.
+    const asked: string[] = [];
+    questionWords.forEach((word) => {
+      const last = asked[asked.length - 1];
+      if (last !== undefined && textLineUnits(`${last} ${word}`) * questionLine <= questionRoom + 1e-6) {
+        asked[asked.length - 1] = `${last} ${word}`;
+      } else {
+        asked.push(word);
+      }
+    });
+    if (asked.length > L.questionLines) {
+      return null;
+    }
+    const askedWidths = asked.map((text) => textLineUnits(text) * questionLine);
+    const questionWidth = askedWidths.length > 0 ? Math.max(...askedWidths) : 0;
+    const questionRow = questionLine * L.questionSpacing;
+    const headHeight = Math.max(asked.length * questionRow, ring);
+    const headWidth = Math.min(area.width, Math.max(sheetWidth, questionWidth + ringsGap + ringsWidth));
+    const between = Math.max(L.minGap, L.headGap * line);
+    const total = headHeight + between + sheetHeight;
+    if (total > area.height + 1e-6) {
+      return null;
+    }
+
+    const top = area.top + (area.height - total) * 0.45;
+    const headLeft = area.left + (area.width - headWidth) / 2;
+    const questionBox = headWidth - ringsWidth - ringsGap;
+    const askedTop = top + (headHeight - asked.length * questionRow) / 2;
+    const question = asked.map((text, lineIndex) => {
+      const lineWidth = askedWidths[lineIndex];
+      return {
+        text,
+        rect: {
+          left: headLeft + (questionBox - lineWidth) / 2,
+          top: askedTop + lineIndex * questionRow + (questionRow - questionLine) / 2,
+          width: lineWidth,
+          height: questionLine,
+        },
+      };
+    });
+    const ringRects: BoardRect[] = Array.from({ length: rings }, (_item, index) => ({
+      left: headLeft + headWidth - ringsWidth + index * (ring + ringGap),
+      top: top + (headHeight - ring) / 2,
+      width: ring,
+      height: ring,
+    }));
+
+    const sheet: BoardRect = { left: area.left + (area.width - sheetWidth) / 2, top: top + headHeight + between, width: sheetWidth, height: sheetHeight };
+    const pieces: BoardRect[] = [];
+    const hits: BoardRect[] = [];
+    const bands: TextFindLayout["bands"] = [];
+    const halfSpace = (space * line) / 2;
+    const padX = L.sheetPadX * line;
+    const padY = L.sheetPadY * line;
+    const bandHeight = Math.min(row, L.band * line);
+    const bandPad = L.bandPad * line;
+    lines.forEach((indexes, lineIndex) => {
+      const rowTop = sheet.top + padY + lineIndex * row;
+      let x = sheet.left + padX;
+      indexes.forEach((pieceIndex, at) => {
+        if (at > 0) x += space * line;
+        const pieceWidth = pieceUnits[pieceIndex] * line;
+        pieces[pieceIndex] = { left: x, top: rowTop + (row - line) / 2, width: pieceWidth, height: line };
+        const hitLeft = at === 0 ? x - padX : x - halfSpace;
+        const hitRight = at === indexes.length - 1 ? x + pieceWidth + padX : x + pieceWidth + halfSpace;
+        const hitTop = lineIndex === 0 ? rowTop - padY : rowTop;
+        const hitBottom = lineIndex === lines.length - 1 ? rowTop + row + padY : rowTop + row;
+        hits[pieceIndex] = { left: hitLeft, top: hitTop, width: hitRight - hitLeft, height: hitBottom - hitTop };
+
+        const item = config.pieces[pieceIndex].item;
+        const last = bands[bands.length - 1];
+        if (at > 0 && last && last.item === item) {
+          last.rect.width = x + pieceWidth + bandPad - last.rect.left;
+        } else {
+          bands.push({ item, rect: { left: x - bandPad, top: rowTop + (row - bandHeight) / 2, width: pieceWidth + bandPad * 2, height: bandHeight } });
+        }
+        x += pieceWidth;
+      });
+    });
+
+    return {
+      line,
+      questionLine,
+      question,
+      rings: ringRects,
+      sheet,
+      pieces,
+      hits,
+      bands,
+      bounds: { left: Math.min(headLeft, sheet.left), top, width: Math.max(headWidth, sheetWidth), height: total },
+    };
+  };
+
+  // The biggest writing that fits.
+  let low = 0;
+  let high: number = L.maxLine;
+  for (let step = 0; step < 20; step++) {
+    const middle = (low + high) / 2;
+    if (place(middle)) low = middle; else high = middle;
+  }
+  return low > 1 ? place(low) : null;
 }
 
 // --- Label diagram ----------------------------------------------------------
@@ -14906,6 +15410,13 @@ export type TextOrderMetrics = BaseGameMetrics & {
   livesRemaining: number;
 };
 
+export type TextFindMetrics = BaseGameMetrics & {
+  /** Things the text has to find, and how many are found (the example among them). */
+  targets: number;
+  found: number;
+  livesRemaining: number;
+};
+
 export type TextGapsMetrics = BaseGameMetrics & {
   /** Gaps the game has, and how many are filled (the example among them). */
   gaps: number;
@@ -15073,6 +15584,7 @@ export const GAME_KIND_KEYS = {
   "letter-trace": "letterTrace",
   "text-order": "textOrder",
   "text-gaps": "textGaps",
+  "text-find": "textFind",
   "word-sort": "wordSort",
   "number-line": "numberLine",
   "true-false": "trueFalse",
@@ -15121,6 +15633,7 @@ export const GAME_TIMINGS_BY_KIND: {
   "letter-trace": GAME_TIMINGS.letterTrace,
   "text-order": GAME_TIMINGS.textOrder,
   "text-gaps": GAME_TIMINGS.textGaps,
+  "text-find": GAME_TIMINGS.textFind,
   "word-sort": GAME_TIMINGS.wordSort,
   "number-line": GAME_TIMINGS.numberLine,
   "true-false": GAME_TIMINGS.trueFalse,
@@ -15187,6 +15700,8 @@ export const GAME_GESTURES = {
   "text-order": "tap",
   // A word tapped flies into the gap that glows.
   "text-gaps": "tap",
+  // A word or a sentence of the text is tapped where it stands: nothing goes anywhere.
+  "text-find": "pick",
   "word-sort": "tap",
   "number-line": "tap",
   "true-false": "pick",
@@ -15297,6 +15812,7 @@ export type GameMetricsByKind = {
   "letter-trace": LetterTraceMetrics;
   "text-order": TextOrderMetrics;
   "text-gaps": TextGapsMetrics;
+  "text-find": TextFindMetrics;
   "word-sort": WordSortMetrics;
   "number-line": NumberLineMetrics;
   "true-false": TrueFalseMetrics;

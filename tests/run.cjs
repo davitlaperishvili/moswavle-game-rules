@@ -3067,6 +3067,121 @@ section('text_gaps: a paragraph with gaps and a bank of words');
   check('no gaps, no layout', rules.layoutTextGaps(852, 393, { pieces: [], answers: [], bank: [] }, {}) === null);
 }
 
+section('text_find: words or a sentence found in a text');
+
+{
+  ['text_find', 'find_in_text', 'Text Find', 'underline'].forEach((type) => {
+    check(`${type} resolves to text-find`, rules.resolveGameKind(type, {}) === 'text-find');
+  });
+  check('a scene to search and a paragraph with gaps are still their own games', rules.resolveGameKind('find_in_scene', {}) === 'find-in-scene' && rules.resolveGameKind('text_gaps', {}) === 'text-gaps');
+
+  const belura = 'ბელურა [პატარა], [თეთრი] და ცელქი ფისო იყო. მას რბილი ბეწვი ჰქონდა.';
+  const ka = rules.normalizeTextFindConfig({ text: belura, question: '  შეეხე ყველა სიტყვას,\n რომელიც პასუხობს კითხვას: როგორი? ', bg_image: 'https://x/bg.webp', time_limit: 120 });
+  check('words: every word a thing of its own, the brackets the things to find', ka.unit === 'word' && ka.pieces.length === 11 && ka.items === 11 && ka.targets.join() === '1,2');
+  check('a word keeps the marks that cling to it', ka.pieces[1].text === 'პატარა,' && ka.pieces[1].fixed === null && ka.pieces[6].text === 'იყო.' && ka.pieces.every((piece, index) => piece.item === index));
+  check('defaults: the question in one line, no example, lives 3, the background to preload', ka.question === 'შეეხე ყველა სიტყვას, რომელიც პასუხობს კითხვას: როგორი?' && ka.example === 0 && ka.lives === 3 && ka.time_limit === 120 && ka.imageUris.join() === 'https://x/bg.webp');
+
+  const fix = rules.parseTextFind('მეგობრებმა [ფიცარის|ფიცრის], და «[ხან და ხან|ხანდახან]» მოდიოდნენ.');
+  check('a misspelt word turns into its right form, with the same marks', fix.targets.join() === '1,3'
+    && fix.pieces[1].text === 'ფიცარის,' && fix.pieces[1].fixed === 'ფიცრის,'
+    && fix.pieces[3].text === '«ხან და ხან»' && fix.pieces[3].fixed === '«ხანდახან»' && fix.pieces.length === 5);
+  check('a bar with the same word, or nothing after it, is no fix', rules.parseTextFind('[ა|ა] [ბ|] [გ]').pieces.every((piece) => piece.fixed === null) && rules.parseTextFind('[ა|ა] [ბ|] [გ]').targets.length === 3);
+  const long = rules.parseTextFind('ის [ძალიან ძალიან ძალიან ცელქი] იყო [და]');
+  check('among words a bracket of four words stands written in', long.targets.length === 1 && long.pieces.length === 7 && long.pieces[6].text === 'და');
+  const seven = rules.parseTextFind('[ა] [ბ] [გ] [დ] [ე] [ვ] [ზ] [თ]');
+  check('six words to find at most: the rest stand written in', seven.targets.length === rules.TEXT_FIND_WORD_TARGETS_MAX && seven.pieces.length === 8);
+  check('lines made one; an empty bracket or one left open is dropped', rules.parseTextFind(' ა [ბ]\n\nგ [] დ [ე ').pieces.map((piece) => piece.text).join('|') === 'ა|ბ|გ|დ|ე' && rules.parseTextFind('ა [ბ]\nგ [] დ [ე ').targets.length === 1);
+  check('a bracket inside a word makes the word the thing', rules.parseTextFind('ფიც[არ]ის').pieces.length === 1 && rules.parseTextFind('ფიც[არ]ის').targets.join() === '0' && rules.parseTextFind('ფიც[არ]ის').pieces[0].text === 'ფიცარის');
+
+  const story = 'ერთ სოფელში გლეხი ცხოვრობდა. მას დიდი ოჯახი ჰყავდა! [სახლში ხშირად პურიც კი არ ჰქონდათ.] ერთ დღეს გლეხი ქალაქში წავიდა… «რა ვქნა?» — ფიქრობდა ის.';
+  const sentences = rules.normalizeTextFindConfig({ text: story, unit: 'sentence', question: 'რომელი წინადადება გვიჩვენებს, რომ გლეხი ღარიბი იყო?' });
+  check('sentences: each a thing, tapped whole, the bracket one of them', sentences.unit === 'sentence' && sentences.items === 5 && sentences.targets.join() === '2'
+    && sentences.pieces.filter((piece) => piece.item === 2).map((piece) => piece.text).join(' ') === 'სახლში ხშირად პურიც კი არ ჰქონდათ.'
+    && sentences.pieces.filter((piece) => piece.item === 4).map((piece) => piece.text).join(' ') === '«რა ვქნა?» — ფიქრობდა ის.'
+    && sentences.pieces.length === 24);
+  const outside = rules.parseTextFind('ის მოვიდა. [ბიჭი ჩუმად იჯდა]. მერე წავიდა.', 'sentence');
+  check('a sentence\'s mark outside its bracket clings to it', outside.items === 3 && outside.targets.join() === '1' && outside.pieces[4].text === 'იჯდა.' && outside.pieces[4].item === 1);
+  check('two sentences to find at most, and no fix among them', rules.parseTextFind('[ა.] [ბ.] [გ.]', 'sentence').targets.length === rules.TEXT_FIND_SENTENCE_TARGETS_MAX && rules.parseTextFind('[ა.] [ბ.] [გ.]', 'sentence').items === 3
+    && rules.parseTextFind('[ფიცარის|ფიცრის] ცურავს.', 'sentence').pieces[0].fixed === null);
+  check('the unit is read in the three languages, anything else is words', ['sentence', 'Sentence', 'წინადადება', 'предложение'].every((unit) => rules.normalizeTextFindConfig({ text: '[ა.]', unit }).unit === 'sentence')
+    && rules.normalizeTextFindConfig({ text: '[ა.]', unit: 'line' }).unit === 'word');
+  check('show_example is read as true, 1 or "yes", and never with one thing to find', rules.normalizeTextFindConfig({ text: belura, show_example: 'yes' }).example === 1
+    && rules.normalizeTextFindConfig({ text: belura, show_example: 0 }).example === 0
+    && rules.normalizeTextFindConfig({ text: 'ის [ცელქი] იყო', show_example: 1 }).example === 0);
+  check('nothing to find is no game', rules.normalizeTextFindConfig({ text: 'ის ცელქი იყო' }).pieces.length === 0 && rules.normalizeTextFindConfig({}).items === 0);
+
+  const tap = rules.resolveTextFindTap;
+  const game = { items: 6, targets: [1, 3, 4], example: 0 };
+  check('a thing to find is found, in any order', JSON.stringify(tap(game, [], 3)) === '{"type":"found","item":3,"complete":false}' && tap(game, [3], 1).type === 'found');
+  check('anything else is a mistake', JSON.stringify(tap(game, [1], 0)) === '{"type":"wrong","item":0}' && tap(game, [], 5).type === 'wrong');
+  check('the last completes it', JSON.stringify(tap(game, [1, 4], 3)) === '{"type":"found","item":3,"complete":true}');
+  check('a thing found already, all found, or one the text has not, takes nothing', tap(game, [1], 1).type === 'ignored' && tap(game, [1, 3, 4], 0).type === 'ignored' && tap(game, [], 6).type === 'ignored' && tap(game, [], -1).type === 'ignored');
+  check('the example is found already', tap({ ...game, example: 1 }, [], 1).type === 'ignored' && JSON.stringify(tap({ ...game, example: 1 }, [3], 4)) === '{"type":"found","item":4,"complete":true}');
+  check('what stands found, and the rings', rules.textFindItemState({ ...game, example: 1 }, [4], 1) === 'example' && rules.textFindItemState(game, [4], 4) === 'found' && rules.textFindItemState(game, [4], 3) === null
+    && rules.textFindRings({ ...game, example: 1 }, [4]).join() === 'example,found,hidden' && rules.textFindRings(game, []).join() === 'hidden,hidden,hidden');
+  const fixed = rules.normalizeTextFindConfig({ text: 'მეგობრებმა [ფიცარის|ფიცრის] დახმარებით [ვაჭარის|ვაჭრის] ნავით ცურავდნენ.', show_example: 1 });
+  check('a misspelt word is written wrong until found, right after — the example\'s from the start',
+    rules.textFindPieceText(fixed, [], fixed.pieces[1]) === 'ფიცრის' && rules.textFindPieceText(fixed, [], fixed.pieces[3]) === 'ვაჭარის' && rules.textFindPieceText(fixed, [3], fixed.pieces[3]) === 'ვაჭრის' && rules.textFindPieceText(fixed, [3], fixed.pieces[0]) === 'მეგობრებმა');
+
+  const overlap = (a, b) => Math.min(a.left + a.width, b.left + b.width) > Math.max(a.left, b.left) + 1e-6
+    && Math.min(a.top + a.height, b.top + b.height) > Math.max(a.top, b.top) + 1e-6;
+  const inside = (inner, outer) => inner.left >= outer.left - 1e-6 && inner.top >= outer.top - 1e-6
+    && inner.left + inner.width <= outer.left + outer.width + 1e-6 && inner.top + inner.height <= outer.top + outer.height + 1e-6;
+  // The most a game has: fifty words of which six to find, and ninety words of sentences.
+  const fifty = 'ბელურა [პატარა], [თეთრი] და [ცელქი] ფისო იყო. მას [რბილი] ბეწვი და [მწვანე] თვალები ჰქონდა. ის მთელი დღე ეზოში დარბოდა, ფოთლებს დასდევდა და ჩიტებს უთვალთვალებდა. საღამოს ბელურა [დაღლილი] ბრუნდებოდა სახლში და თბილ ბალიშზე იძინებდა. გოგონას ძალიან უყვარდა თავისი ერთგული და მოსიყვარულე მეგობარი, ბელურაც გოგონას გვერდით სიამოვნებით იწვა და ხმამაღლა კრუტუნებდა ხოლმე.';
+  const ninety = 'ერთ პატარა სოფელში ღარიბი გლეხი ცხოვრობდა. მას დიდი ოჯახი ჰყავდა: ცოლი და ხუთი შვილი. [სახლში ხშირად პურიც კი არ ჰქონდათ.] გლეხი დილიდან საღამომდე მინდორში მუშაობდა, მაგრამ მოსავალი მაინც ცოტა მოდიოდა. ერთ დღეს გლეხმა გადაწყვიტა, ქალაქში წასულიყო და სამუშაო ეძებნა. გზაში მან ბებერი მოხუცი შეხვდა, რომელსაც მძიმე ტვირთი მიჰქონდა. გლეხმა მოხუცს ტვირთის ტარებაში დაეხმარა. მოხუცმა მადლობა გადაუხადა და პატარა ქისა აჩუქა. [როცა გლეხმა ქისა გახსნა, შიგ ოქროს მონეტები დაინახა.] ის სახლში გახარებული დაბრუნდა, ოჯახს ყველაფერი უამბო და იმ საღამოს ყველამ ერთად ივახშმა. მას შემდეგ გლეხი არასოდეს ივიწყებდა, რომ სიკეთე ყოველთვის ბრუნდება.';
+  const words = (text) => text.replace(/[[\]]/g, '').split(/\s+/).filter(Boolean).length;
+  check('the longest texts have the most words a game takes', words(fifty) === rules.TEXT_FIND_WORDS_MAX && words(ninety) === rules.TEXT_FIND_SENTENCE_WORDS_MAX);
+  const configs = [
+    rules.normalizeTextFindConfig({ text: fifty, question: 'შეეხე ყველა სიტყვას, რომელიც პასუხობს კითხვას: როგორი?' }),
+    rules.normalizeTextFindConfig({ text: ninety, unit: 'sentence', question: 'რომელი წინადადება გვიჩვენებს, რომ გლეხი ღარიბი იყო? იპოვე ორივე წინადადება ტექსტში.' }),
+    fixed,
+    rules.normalizeTextFindConfig({ text: 'Белка [собирает] орехи, а птицы [улетают] на юг.', question: 'Найди все глаголы' }),
+    rules.normalizeTextFindConfig({ text: 'The [cat] sat on the mat.', question: '' }),
+  ];
+  const stages = [[852, 393, { top: 56, left: 115, right: 59, bottom: 21 }], [667, 375, { top: 56, left: 64 }], [640, 360, { top: 52, left: 60 }], [568, 320, { top: 52, left: 56 }], [1250, 750, {}], [1024, 768, { top: 70 }], [390, 700, { top: 60 }]];
+  let whole = true;
+  let fingers = true;
+  let detail = '';
+  let fingerDetail = '';
+  stages.forEach(([w, h, insets]) => configs.forEach((config, index) => {
+    const layout = rules.layoutTextFind(w, h, config, insets);
+    const stage = { left: insets.left || 0, top: insets.top || 0, width: w - (insets.left || 0) - (insets.right || 0), height: h - (insets.top || 0) - (insets.bottom || 0) };
+    const head = layout ? [...layout.question.map((item) => item.rect), ...layout.rings] : [];
+    const ok = layout && layout.pieces.length === config.pieces.length && layout.hits.length === config.pieces.length
+      && layout.pieces.every((rect, i) => inside(rect, layout.sheet) && inside(rect, layout.hits[i])
+        && rules.textLineUnits(config.pieces[i].text) * layout.line <= rect.width + 1e-6
+        && (!config.pieces[i].fixed || rules.textLineUnits(config.pieces[i].fixed) * layout.line <= rect.width + 1e-6))
+      && layout.hits.every((a, i) => inside(a, layout.sheet) && layout.hits.every((b, j) => i === j || !overlap(a, b)))
+      && layout.question.map((item) => item.text).join(' ') === config.question
+      && layout.question.every((item) => Math.abs(item.rect.width - rules.textLineUnits(item.text) * layout.questionLine) < 1e-6)
+      && layout.rings.length === config.targets.length
+      && head.every((a, i) => inside(a, stage) && !overlap(a, layout.sheet) && head.every((b, j) => i === j || !overlap(a, b)))
+      && config.pieces.every((piece, i) => layout.bands.some((band) => band.item === piece.item && inside(layout.pieces[i], band.rect)))
+      && layout.bands.every((a, i) => layout.bands.every((b, j) => i === j || !overlap(a.rect, b.rect)))
+      && inside(layout.sheet, stage) && inside(layout.bounds, stage);
+    if (!ok && whole) { whole = false; detail = `${w}x${h} config ${index}: ${JSON.stringify(layout)}`; }
+    // On a phone on its side a word is a finger's row high (fifty of them on the smallest, 568 by 320), and
+    // ninety words of sentences are read: judged by how tall the small letters stand (ა's height).
+    const small = -rules.glyphShape('ა').box.y / rules.OUTLINE_EM;
+    if (layout && w >= 560 && h < 450 && fingers) {
+      const row = layout.hits[Math.floor(config.pieces.length / 2)].height;
+      if (config.unit === 'word' && row < (w < 600 ? 30 : 34)) { fingers = false; fingerDetail = `${w}x${h} config ${index}: a word's row ${row} px`; }
+      if (config.unit === 'sentence' && layout.line * small < (w < 600 ? 7.5 : 8.5)) { fingers = false; fingerDetail = `${w}x${h} config ${index}: small letters ${layout.line * small} px`; }
+    }
+  }));
+  check('on every stage the question, its rings and the text stand whole and apart, every piece in its own tap, its two forms in its box', whole, detail);
+  check('on a phone on its side fifty words are a finger\'s row high (30 px on the smallest, 34 from 640 by 360), ninety words of sentences read (small letters 7.5 px on the smallest, 8.5 from 640 by 360)', fingers, fingerDetail);
+  const wide = rules.layoutTextFind(1250, 750, configs[4], {});
+  check('a short text writes at its biggest on a big screen, its ring alone in the head', wide.line > rules.TEXT_FIND_LAYOUT.maxLine - 0.01 && wide.question.length === 0 && wide.rings.length === 1);
+  const across = rules.layoutTextFind(568, 320, configs[1], { top: 52, left: 56 });
+  const linesOf = (item) => new Set(configs[1].pieces.map((piece, i) => (piece.item === item ? Math.round(across.pieces[i].top) : null)).filter((top) => top !== null)).size;
+  check('a sentence is a band on each line it holds', Array.from({ length: configs[1].items }, (_x, item) => item).every((item) => across.bands.filter((band) => band.item === item).length === linesOf(item))
+    && across.bands.length > configs[1].items);
+  check('nothing to find, no layout', rules.layoutTextFind(852, 393, { unit: 'word', question: '', pieces: [], targets: [] }, {}) === null);
+  check('the timings and the gesture are there', rules.GAME_TIMINGS.textFind.markMs > 0 && rules.GAME_TIMINGS_BY_KIND['text-find'] === rules.GAME_TIMINGS.textFind && rules.GAME_GESTURES['text-find'] === 'pick' && rules.GAME_KIND_KEYS['text-find'] === 'textFind');
+}
+
 section('word_sort: words sorted into baskets');
 
 {
