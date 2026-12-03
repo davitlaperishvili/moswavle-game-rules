@@ -3182,6 +3182,119 @@ section('text_find: words or a sentence found in a text');
   check('the timings and the gesture are there', rules.GAME_TIMINGS.textFind.markMs > 0 && rules.GAME_TIMINGS_BY_KIND['text-find'] === rules.GAME_TIMINGS.textFind && rules.GAME_GESTURES['text-find'] === 'pick' && rules.GAME_KIND_KEYS['text-find'] === 'textFind');
 }
 
+section('punctuation: the marks of a text put in their places');
+
+{
+  ['punctuation', 'put_marks', 'Punctuation', 'punctuation_marks'].forEach((type) => {
+    check(`${type} resolves to punctuation`, rules.resolveGameKind(type, {}) === 'punctuation');
+  });
+
+  const show = (parsed) => parsed.pieces.map((piece) => (piece.newLine ? '/' : '') + piece.parts.map((part) => (part.type === 'word' ? part.text : part.mark === null ? part.text : `[${part.text}${part.place}]`)).join('')).join(' ');
+  const list = rules.parsePunctuation('ბავშვებმა იყიდეს ვაშლი[,] მსხალი[,] ატამი და ქლიავი[.]');
+  check('a mark to put stands in the space before the next word', show(list) === 'ბავშვებმა იყიდეს ვაშლი[,3] მსხალი[,4] ატამი და ქლიავი[.7]' && list.words.length === 7
+    && JSON.stringify(list.marks) === '[{"text":",","place":3},{"text":",","place":4},{"text":".","place":7}]');
+  const speech = rules.parsePunctuation('[„]ამ ცხენს მე ვიყიდი[“,] [—] თქვა გლეხმა. [„]რატომ[?][“] [-] ჰკითხა ვაჭარმა.');
+  check('speech: the quotes, the comma and the dash of one space share its place; a bracket may hold more than one mark; a hyphen is the dash',
+    show(speech) === '[„0]ამ ცხენს მე ვიყიდი[“4][,4] [—4] თქვა გლეხმა. [„6]რატომ[?7][“7] [—7] ჰკითხა ვაჭარმა.' && speech.marks.length === 8);
+  const dialogue = rules.parsePunctuation('გოგონამ იკითხა[:]\n [–] ეს ვინ იყო[?]\n\n[—] ეს ბელურაა[, —] უპასუხა გამყიდველმა.');
+  check('a dialogue\'s lines start lines of their own, a space in a bracket stays a space', show(dialogue) === 'გოგონამ იკითხა[:2] /[—2] ეს ვინ იყო[?5] /[—5] ეს ბელურაა[,7] [—7] უპასუხა გამყიდველმა.');
+  check('five lines at most, the rest run on', rules.parsePunctuation('ა[.]\nბ.\nგ.\nდ.\nე.\nვ.\nზ.').pieces.filter((piece) => piece.newLine).length === rules.PUNCTUATION_LINES_MAX - 1);
+  check('a hyphen or an apostrophe between letters is the word\'s own; a number is a word', rules.parsePunctuation('დაღლილ-დაქანცული ბავშვი don\'t 1 500[.]').words.join('|') === 'დაღლილ-დაქანცული|ბავშვი|don\'t|1|500');
+  check('what in a bracket is not a mark stands written, as do marks past eight', rules.parsePunctuation('ა[ბ,] გ').marks.length === 1 && rules.parsePunctuation('ა[ბ,] გ').words.join('|') === 'აბ|გ'
+    && rules.parsePunctuation('ა[,] ბ[,] გ[,] დ[,] ე[,] ვ[,] ზ[,] თ[,] ი[,] კ[.]').marks.length === rules.PUNCTUATION_MARKS_MAX);
+  check('an empty bracket or one left open is dropped', show(rules.parsePunctuation('ა[] ბ [, გ')) === 'ა ბ , გ' && rules.parsePunctuation('ა[] ბ [, გ').marks.length === 0);
+
+  const game = rules.normalizePunctuationConfig({ text: 'გოგონამ იკითხა[:]\n[—] ეს ვინ იყო[?]\n[—] ეს ბელურაა[,] [—] უპასუხა გამყიდველმა.', extra: '. !, ? ;', bg_image: 'https://x/bg.webp', time_limit: 120 });
+  check('the tray: the marks the text lacks and two more, in one order, never one it lacks twice', game.tray.join(' ') === '. , ? ! : —' && game.places === 10 && game.marks.length === 6 && game.lives === 3
+    && game.imageUris.join() === 'https://x/bg.webp' && game.time_limit === 120);
+  check('extra marks may be a list; a short dash is the dash', rules.normalizePunctuationConfig({ text: 'ა[,] ბ', extra: ['–', ':'] }).tray.join('') === ',:—');
+  check('show_example is read as true, 1 or "yes", and never with one mark to put', rules.normalizePunctuationConfig({ text: 'ა[,] ბ[.]', show_example: 'yes' }).example === 1
+    && rules.normalizePunctuationConfig({ text: 'ა[,] ბ[.]', show_example: 0 }).example === 0 && rules.normalizePunctuationConfig({ text: 'ა[,] ბ', show_example: 1 }).example === 0);
+  check('no mark to put is no game', rules.normalizePunctuationConfig({ text: 'ა, ბ.' }).pieces.length === 0 && rules.normalizePunctuationConfig({ text: 'ა, ბ.' }).tray.length === 0
+    && rules.normalizePunctuationConfig({}).places === 0);
+
+  const tap = rules.resolvePunctuationTap;
+  check('a mark the place lacks goes in, in any order', JSON.stringify(tap(game, [], 5, '?')) === '{"type":"place","mark":2,"complete":false}' && tap(game, [2], 2, ':').type === 'place');
+  check('a place lacking two takes both, each a move, either first', JSON.stringify(tap(game, [], 7, '—')) === '{"type":"place","mark":5,"complete":false}' && JSON.stringify(tap(game, [5], 7, ',')) === '{"type":"place","mark":4,"complete":false}');
+  check('a mark the place does not lack, or a place lacking none, is a mistake', JSON.stringify(tap(game, [], 5, ',')) === '{"type":"wrong","place":5,"text":","}' && tap(game, [], 3, ',').type === 'wrong' && tap(game, [], 0, '—').type === 'wrong');
+  check('a mark the place holds already costs nothing: put a moment ago, or written', tap(game, [0], 2, ':').type === 'ignored' && tap(game, [], 9, '.').type === 'ignored');
+  check('the last completes it', JSON.stringify(tap(game, [0, 1, 2, 3, 4], 7, '—')) === '{"type":"place","mark":5,"complete":true}');
+  check('no mark, a place the text has not, or every mark in, takes nothing', tap(game, [], 2, 'ა').type === 'ignored' && tap(game, [], 10, ':').type === 'ignored' && tap(game, [], -1, ':').type === 'ignored'
+    && tap(game, [0, 1, 2, 3, 4, 5], 2, ',').type === 'ignored');
+  check('a short dash tapped is the dash', tap(game, [], 2, '–').type === 'place');
+  const example = { ...game, example: 1 };
+  check('the example stands already', tap(example, [], 2, ':').type === 'ignored' && rules.punctuationMarkState(example, [], 0) === 'example' && rules.punctuationMarkState(example, [3], 3) === 'placed' && rules.punctuationMarkState(example, [3], 2) === null
+    && JSON.stringify(tap(example, [1, 2, 3, 4], 7, '—')) === '{"type":"place","mark":5,"complete":true}');
+  check('the rings: the example\'s, those put, then those missing', rules.punctuationRings(example, [4, 2]).join() === 'example,placed,placed,hidden,hidden,hidden' && rules.punctuationRings(game, []).every((ring) => ring === 'hidden'));
+
+  const overlap = (a, b) => Math.min(a.left + a.width, b.left + b.width) > Math.max(a.left, b.left) + 1e-6
+    && Math.min(a.top + a.height, b.top + b.height) > Math.max(a.top, b.top) + 1e-6;
+  const inside = (inner, outer) => inner.left >= outer.left - 1e-6 && inner.top >= outer.top - 1e-6
+    && inner.left + inner.width <= outer.left + outer.width + 1e-6 && inner.top + inner.height <= outer.top + outer.height + 1e-6;
+  // The most a game has: forty words and eight marks to put, and the tray's six kinds of mark.
+  const forty = 'ზამთარი მოვიდა[.] მთელი ღამე თოვდა[,] დილით კი მზე ამოვიდა[.] ბავშვებმა ეზოში თოვლის ბაბუა გააკეთეს[,] მერე ციგით ისრიალეს. დედამ ფანჯრიდან დაუძახა[:] [„]ბავშვებო, სახლში შემოდით[!][“] ბავშვები სიცილით შემოცვივდნენ და თბილ ჩაის დალევა მოინდომეს. პატარა ძაღლიც მათ გაჰყვა სახლში და ღუმელთან მშვიდად დაწვა.';
+  check('the longest text has the most words and marks a game takes', rules.parsePunctuation(forty).words.length === rules.PUNCTUATION_WORDS_MAX && rules.parsePunctuation(forty).marks.length === rules.PUNCTUATION_MARKS_MAX);
+  const configs = [
+    rules.normalizePunctuationConfig({ text: forty, extra: '?—' }),
+    game,
+    rules.normalizePunctuationConfig({ text: '[„]ამ ცხენს მე ვიყიდი[“][,] [—] თქვა გლეხმა. [„]რატომ[?][“] [—] ჰკითხა ვაჭარმა.', extra: '.:' }),
+    rules.normalizePunctuationConfig({ text: 'Дети купили яблоки[,] груши[,] персики и сливы[.]', extra: ':' }),
+    rules.normalizePunctuationConfig({ text: 'Hello[,] Tom[!]' }),
+  ];
+  const stages = [[852, 393, { top: 56, left: 115, right: 59, bottom: 21 }], [667, 375, { top: 56, left: 64 }], [640, 360, { top: 52, left: 60 }], [568, 320, { top: 52, left: 56 }], [1250, 750, {}], [1024, 768, { top: 70 }], [390, 700, { top: 60 }]];
+  let whole = true;
+  let still = true;
+  let fingers = true;
+  let detail = '';
+  let stillDetail = '';
+  let fingerDetail = '';
+  stages.forEach(([w, h, insets]) => configs.forEach((config, index) => {
+    const stage = { left: insets.left || 0, top: insets.top || 0, width: w - (insets.left || 0) - (insets.right || 0), height: h - (insets.top || 0) - (insets.bottom || 0) };
+    const none = rules.layoutPunctuation(w, h, config, insets, []);
+    const all = rules.layoutPunctuation(w, h, config, insets, config.marks.map((_m, i) => i));
+    [none, all].forEach((layout, at) => {
+      const things = layout ? [...layout.rings, layout.sheet, ...layout.keys] : [];
+      const ok = layout && layout.words.length === config.places - 1
+        && layout.marks.length === config.pieces.flatMap((piece) => piece.parts).filter((part) => part.type === 'mark' && (part.mark === null || at === 1)).length
+        && [...layout.words.map((word) => word.rect), ...layout.marks.map((mark) => mark.rect), ...layout.slots.map((slot) => slot.rect)].every((rect) => inside(rect, layout.sheet))
+        && layout.words.every((word) => Math.abs(word.rect.width - rules.textLineUnits(word.text) * layout.line) < 1e-6)
+        && layout.hits.every((a, i) => inside(a.rect, layout.sheet) && a.rect.width > 0 && layout.hits.every((b, j) => i === j || !overlap(a.rect, b.rect)))
+        && Array.from({ length: config.places }, (_p, place) => place).every((place) => layout.hits.some((hit) => hit.place === place) && layout.slots.some((slot) => slot.place === place))
+        && layout.words.every((word, i) => rules.punctuationPlaceAt(layout, word.rect.left + word.rect.width * 0.3, word.rect.top + word.rect.height / 2) === i
+          && rules.punctuationPlaceAt(layout, word.rect.left + word.rect.width * 0.7, word.rect.top + word.rect.height / 2) === i + 1)
+        && layout.rings.length === config.marks.length && layout.keys.length === config.tray.length
+        && things.every((a, i) => inside(a, stage) && things.every((b, j) => i === j || !overlap(a, b)))
+        && inside(layout.bounds, stage);
+      if (!ok && whole) { whole = false; detail = `${w}x${h} config ${index} ${at ? 'all put' : 'none put'}: ${JSON.stringify(layout)}`; }
+    });
+    // The lines are set for the text with every mark in: a mark put moves words to the right on their line, never to another.
+    if (none && all && still) {
+      const same = none.line === all.line && JSON.stringify(none.sheet) === JSON.stringify(all.sheet)
+        && none.words.every((word, i) => word.rect.top === all.words[i].rect.top && word.rect.left <= all.words[i].rect.left + 1e-6);
+      if (!same) { still = false; stillDetail = `${w}x${h} config ${index}`; }
+    }
+    // On a phone on its side a place is a finger's row high, forty words of it on the smallest (568 by 320), and the keys a finger wide.
+    if (none && w >= 560 && h < 450 && fingers) {
+      const row = none.hits[Math.floor(none.hits.length / 2)].rect.height;
+      if (row < (w < 600 ? 30 : 34) || none.keys[0].width < rules.PUNCTUATION_LAYOUT.minKey) { fingers = false; fingerDetail = `${w}x${h} config ${index}: a row ${row} px, a key ${none.keys[0].width} px`; }
+    }
+  }));
+  check('on every stage the rings, the text and the tray stand whole and apart, every place with its tap and its bar, a word\'s halves the places on its two sides', whole, detail);
+  check('a mark put moves the words after it on its line to the right and none to another line', still, stillDetail);
+  check('on a phone on its side forty words are a finger\'s row high (30 px on the smallest, 34 from 640 by 360) and the keys a finger wide', fingers, fingerDetail);
+  const across = rules.layoutPunctuation(667, 375, game, { top: 56, left: 64 }, []);
+  const lineOf = (word) => Math.round(across.words[word].rect.top);
+  check('a dialogue\'s line starts a line: its dash\'s place has a tap at the end of one line and at the start of the next', lineOf(1) !== lineOf(2) && lineOf(4) !== lineOf(5)
+    && across.hits.filter((hit) => hit.place === 2).length === 2 && across.hits.filter((hit) => hit.place === 0).length === 1 && across.hits.filter((hit) => hit.place === game.places - 1).length === 1);
+  const putDash = rules.layoutPunctuation(667, 375, game, { top: 56, left: 64 }, [1]);
+  check('a dash put at a line\'s start moves that line\'s words, not the line before', putDash.words[2].rect.left > across.words[2].rect.left + 1 && putDash.words[1].rect.left === across.words[1].rect.left
+    && putDash.marks.some((mark) => mark.mark === 1 && mark.text === '—' && mark.rect.left < putDash.words[2].rect.left));
+  check('a short text writes at its biggest on a big screen', rules.layoutPunctuation(1250, 750, configs[4], {}).line > rules.PUNCTUATION_LAYOUT.maxLine - 0.01);
+  check('no mark to put, no layout', rules.layoutPunctuation(852, 393, { pieces: [], places: 0, marks: [], example: 0, tray: [] }, {}) === null);
+  check('the timings and the gesture are there', rules.GAME_TIMINGS.punctuation.flyMs > 0 && rules.GAME_TIMINGS_BY_KIND.punctuation === rules.GAME_TIMINGS.punctuation && rules.GAME_GESTURES.punctuation === 'tap' && rules.GAME_KIND_KEYS.punctuation === 'punctuation');
+  check('every mark of the tray has its own outline', rules.PUNCTUATION_MARKS.every((mark) => rules.glyphShape(mark) !== null));
+}
+
 section('word_sort: words sorted into baskets');
 
 {

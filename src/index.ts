@@ -83,6 +83,7 @@ export type RuntimeGameKind =
   | "text-order"
   | "text-gaps"
   | "text-find"
+  | "punctuation"
   | "word-sort"
   | "number-line"
   | "true-false"
@@ -1684,6 +1685,16 @@ export function resolveGameKind(
     "underline_words",
   ].includes(normalizedType)) {
     return "text-find";
+  }
+
+  if ([
+    "punctuation",
+    "punctuate",
+    "punctuation_marks",
+    "put_marks",
+    "put_the_marks",
+  ].includes(normalizedType)) {
+    return "punctuation";
   }
 
   if ([
@@ -5313,6 +5324,12 @@ export const GAME_TIMINGS = {
    * The text stays `successSettleMs` once everything is found, read whole.
    */
   textFind: { wrongFeedbackMs: 520, markMs: 360, successSettleMs: 1400, livesOutDelayMs: 320 },
+  /**
+   * punctuation: a mark put where the place does not lack it shakes for `wrongFeedbackMs`; a right one
+   * drops into its place over `flyMs` as the words after it on its line move apart. The text stays
+   * `successSettleMs` once every mark is in, read whole.
+   */
+  punctuation: { wrongFeedbackMs: 520, flyMs: 380, successSettleMs: 1400, livesOutDelayMs: 320 },
   /**
    * A right word flies into its basket over `flyMs` and the next comes;
    * a wrong tap shakes the card for `wrongFeedbackMs`. After the last word
@@ -9402,6 +9419,563 @@ export function layoutTextFind(
     if (place(middle)) low = middle; else high = middle;
   }
   return low > 1 ? place(low) : null;
+}
+
+// --- punctuation: the marks of a text put in their places ---------------------
+//
+// «დასვი ნიშნები» of the reading course «კითხვა და წერა», grade 3 (owner,
+// 2026-12-03, on mock screens): the workbook's «დასვი სასვენი ნიშნები, სადაც
+// საჭიროა». A sentence, two or three, or the lines of a dialogue stand on a
+// sheet with some of their marks left out, and under the sheet a tray holds the
+// marks: those the text lacks and one or two more the author adds, always in
+// one order (. , ? ! : ; — „ “ ” « »), each as many times as it is wanted.
+// Every space between two words is a place, and so are a line's two ends
+// (owner): nothing tells where a mark goes. The child taps a mark, which rises
+// and stays chosen, then taps a place (owner); the mark goes in if the place
+// lacks it, and the words of its line move apart to make room — the lines are
+// set for the text with every mark in it, so no word ever goes to another line
+// (owner). A mark the place does not lack, or a place that lacks none, is a
+// mistake that costs a life. Each mark is a move of its own, the two quotation
+// marks of a speech as well (owner): „ low before it, “ high after it. Several
+// marks of one place stand in their order whatever order they come in («…?“ —»).
+// A ring over the sheet for each mark to put fills as it goes in (owner). The
+// author may give the first as an example (`show_example`): it stands from the
+// start. The text arrives in the language of the game, written with that
+// language's school marks (ka „…“, ru «…», en “…”), each mark to put in square
+// brackets: «ვაშლი[,] მსხალი[,] ატამი და ქლიავი[.]»; a dialogue's lines stand on
+// lines of their own. Nothing is read aloud but the instruction; every word and
+// mark is drawn by DrawnText.
+
+/** The marks a tray may hold, in the one order it shows them. */
+export const PUNCTUATION_MARKS: readonly string[] = [".", ",", "?", "!", ":", ";", "—", "„", "“", "”", "«", "»"];
+/** Marks a game has the child put (the Check holds the least; the most are read, the rest stand written). */
+export const PUNCTUATION_MARKS_MIN = 2;
+export const PUNCTUATION_MARKS_MAX = 8;
+/** Marks the author adds to the tray that the text does not lack. */
+export const PUNCTUATION_EXTRA_MAX = 2;
+/** Words of the text, and the lines the author writes it in (a dialogue's), the Check holds. */
+export const PUNCTUATION_WORDS_MAX = 40;
+export const PUNCTUATION_LINES_MAX = 5;
+
+/** A part of a piece of the text: a word, or a mark — written (`mark` null) or one to put (its number). */
+export type PunctuationPart =
+  | { type: "word"; word: number; text: string }
+  | { type: "mark"; text: string; place: number; mark: number | null };
+/** A piece of the text between two spaces, never broken across lines; `newLine` when a line of the author's starts with it. */
+export type PunctuationPiece = { parts: PunctuationPart[]; newLine: boolean };
+/** A mark to put: what it is and its place — the space before word `place` (the text's words count from 0; the last place is after the last word). */
+export type PunctuationMarkToPut = { text: string; place: number };
+
+export type PunctuationConfig = {
+  /** The text with every mark in it, piece by piece, in reading order. */
+  pieces: PunctuationPiece[];
+  /** How many places the text has: one before each word and one after the last. */
+  places: number;
+  /** The marks to put, in reading order. */
+  marks: PunctuationMarkToPut[];
+  /** Marks standing from the start: 1 with an example (the first), else 0. */
+  example: number;
+  /** The tray: the marks the text lacks and the author's extra ones, in `PUNCTUATION_MARKS` order. */
+  tray: string[];
+  bg_image: string | null;
+  time_limit: number | null;
+  lives: number;
+  /** The background: preload before the clock. */
+  imageUris: string[];
+};
+
+/** A letter or a digit of the three alphabets: what words are made of. */
+const PUNCTUATION_LETTER = /[0-9A-Za-z\u00C0-\u024F\u0400-\u04FF\u10A0-\u10FF\u1C90-\u1CBF\u2D00-\u2D2F]/;
+
+/** A mark of the game as it is put, or null: a hyphen or a short dash written for the long one is the long one. */
+export function punctuationMarkOf(char: string): string | null {
+  if (char === "–" || char === "-" || char === "―" || char === "‒") return "—";
+  return PUNCTUATION_MARKS.includes(char) ? char : null;
+}
+
+/**
+ * A text with each mark to put in square brackets, as the author writes it:
+ * «ვაშლი[,] მსხალი[,] ატამი და ქლიავი[.]», «[„]მე ვიყიდი[“][,] [—] თქვა გლეხმა.»
+ * A bracket may hold more than one mark, each a mark of its own; what in it is
+ * not a mark, and marks past the most a game has, stand written. A line break
+ * starts a line of the author's (a dialogue's, five at most: the rest are run
+ * on); other spaces are made one. A bracket left open, or with nothing in it,
+ * is dropped. The place of a mark is the space it stands in: before the word
+ * that follows it, or after the last.
+ */
+export function parsePunctuation(source: unknown): { pieces: PunctuationPiece[]; words: string[]; marks: PunctuationMarkToPut[] } {
+  let breaks = 0;
+  const text = (typeof source === "string" ? source : extractText(source) ?? "")
+    .replace(/\r\n?/g, "\n")
+    .replace(/[^\S\n]+/g, " ")
+    .replace(/ *\n\s*/g, "\n")
+    .trim()
+    .replace(/\n/g, () => (++breaks < PUNCTUATION_LINES_MAX ? "\n" : " "));
+
+  // Every character, and whether it is a mark to put.
+  const chars: Array<{ ch: string; put: boolean }> = [];
+  let toPut = 0;
+  const pushWritten = (value: string) => {
+    for (const ch of value.replace(/[[\]]/g, "")) chars.push({ ch, put: false });
+  };
+  const pattern = /\[([^[\]]*)\]/g;
+  let from = 0;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(text)) !== null) {
+    pushWritten(text.slice(from, match.index));
+    for (const ch of match[1]) {
+      const mark = punctuationMarkOf(ch);
+      if (mark && toPut < PUNCTUATION_MARKS_MAX) {
+        chars.push({ ch: mark, put: true });
+        toPut += 1;
+      } else {
+        chars.push({ ch, put: false });
+      }
+    }
+    from = match.index + match[0].length;
+  }
+  pushWritten(text.slice(from));
+
+  const pieces: PunctuationPiece[] = [];
+  const words: string[] = [];
+  const marks: PunctuationMarkToPut[] = [];
+  let parts: PunctuationPart[] = [];
+  let newLine = false;
+  const close = (breakAfter: boolean) => {
+    if (parts.length > 0) {
+      pieces.push({ parts, newLine: newLine && pieces.length > 0 });
+      newLine = false;
+    }
+    parts = [];
+    if (breakAfter) newLine = true;
+  };
+
+  chars.forEach((item, index) => {
+    const { ch } = item;
+    if (!item.put && (ch === " " || ch === "\n")) {
+      close(ch === "\n");
+      return;
+    }
+    const last = parts[parts.length - 1];
+    const next = chars[index + 1];
+    // A hyphen or an apostrophe between two letters is the word's own: დაღლილ-დაქანცული, don't.
+    const inWord = !item.put && (PUNCTUATION_LETTER.test(ch)
+      || (/^[-'’]$/.test(ch) && last?.type === "word" && next !== undefined && !next.put && PUNCTUATION_LETTER.test(next.ch)));
+    if (inWord) {
+      if (last?.type === "word") {
+        last.text += ch;
+        words[last.word] += ch;
+      } else {
+        parts.push({ type: "word", word: words.length, text: ch });
+        words.push(ch);
+      }
+      return;
+    }
+    // A mark stands in the space before the next word: as many words have gone by as its place's number.
+    if (item.put) {
+      parts.push({ type: "mark", text: ch, place: words.length, mark: marks.length });
+      marks.push({ text: ch, place: words.length });
+    } else {
+      parts.push({ type: "mark", text: ch, place: words.length, mark: null });
+    }
+  });
+  close(false);
+
+  return { pieces, words, marks };
+}
+
+/** The extra marks of the tray: every mark written in the field (or a list), whatever stands between them. */
+function readPunctuationExtra(source: unknown): string[] {
+  if (Array.isArray(source)) {
+    return source.flatMap((item) => readPunctuationExtra(item));
+  }
+  return [...(extractText(source) ?? "")].map((ch) => punctuationMarkOf(ch)).filter((mark): mark is string => mark !== null);
+}
+
+/**
+ * The game as the players draw it. `text` is the text in the language of the
+ * game with the marks to put in brackets; `extra` the marks the tray offers that
+ * the text does not lack (two at most); `show_example` puts the first from the
+ * start (never when there is only one). A text with no mark to put, or no word,
+ * is no game.
+ */
+export function normalizePunctuationConfig(config: Record<string, unknown>): PunctuationConfig {
+  const parsed = parsePunctuation(config.text);
+  const playable = parsed.marks.length >= 1 && parsed.words.length >= 1;
+  const marks = playable ? parsed.marks : [];
+  const needed = new Set(marks.map((mark) => mark.text));
+  const extra: string[] = [];
+  for (const mark of readPunctuationExtra(config.extra)) {
+    if (extra.length >= PUNCTUATION_EXTRA_MAX) break;
+    if (!needed.has(mark) && !extra.includes(mark)) extra.push(mark);
+  }
+  const bg = normalizeBackground(config);
+
+  return {
+    pieces: playable ? parsed.pieces : [],
+    places: playable ? parsed.words.length + 1 : 0,
+    marks,
+    example: marks.length >= 2 && readTextOrderExample(config.show_example) ? 1 : 0,
+    tray: playable ? PUNCTUATION_MARKS.filter((mark) => needed.has(mark) || extra.includes(mark)) : [],
+    bg_image: bg,
+    time_limit: extractNumber(config.time_limit),
+    lives: Math.max(1, Math.floor(extractNumber(config.lives) ?? 3)),
+    imageUris: [bg].filter((uri): uri is string => Boolean(uri)),
+  };
+}
+
+/** How a mark to put stands: the example's, put by the child, or not (yet). `placed` are the child's, in order. */
+export function punctuationMarkState(
+  config: Pick<PunctuationConfig, "example">,
+  placed: readonly number[],
+  mark: number,
+): "example" | "placed" | null {
+  if (mark < config.example) return "example";
+  return placed.includes(mark) ? "placed" : null;
+}
+
+/** The rings over the sheet, one a mark to put: the example's, those put, then those still missing. */
+export function punctuationRings(
+  config: Pick<PunctuationConfig, "marks" | "example">,
+  placed: readonly number[],
+): Array<"example" | "placed" | "hidden"> {
+  const child = placed.filter((mark) => mark >= config.example && mark < config.marks.length).length;
+  return config.marks.map((_mark, index) => (index < config.example ? "example" : index < config.example + child ? "placed" : "hidden"));
+}
+
+export type PunctuationTapResult =
+  /** Every mark is in, the place is not the text's, what was tapped is no mark, or the place holds that mark already. */
+  | { type: "ignored" }
+  /** The place lacks the mark: it goes in (`mark`, its number); `complete` when it was the last. */
+  | { type: "place"; mark: number; complete: boolean }
+  /** The place does not lack it: a mistake. */
+  | { type: "wrong"; place: number; text: string };
+
+/**
+ * What putting the mark `text` in the place `place` does: the whole play rule,
+ * so both players follow it move for move. The marks go in in any order; a
+ * place may lack more than one, each a move of its own. `placed` are the marks
+ * the child put so far (the example is not among them). A mark the place holds
+ * already — written, or put a moment ago by a finger that tapped twice — costs
+ * nothing.
+ */
+export function resolvePunctuationTap(
+  config: Pick<PunctuationConfig, "pieces" | "places" | "marks" | "example">,
+  placed: readonly number[],
+  place: number,
+  text: string,
+): PunctuationTapResult {
+  const mark = punctuationMarkOf(text);
+  const standing = (index: number) => punctuationMarkState(config, placed, index) !== null;
+  const missing = config.marks.filter((_item, index) => !standing(index)).length;
+
+  if (!mark || missing === 0 || place < 0 || place >= config.places) {
+    return { type: "ignored" };
+  }
+
+  const index = config.marks.findIndex((item, at) => item.place === place && item.text === mark && !standing(at));
+  if (index < 0) {
+    const holds = config.pieces.some((piece) => piece.parts.some((part) => part.type === "mark" && part.place === place
+      && punctuationMarkOf(part.text) === mark && (part.mark === null || standing(part.mark))));
+    return holds ? { type: "ignored" } : { type: "wrong", place, text: mark };
+  }
+
+  return { type: "place", mark: index, complete: missing === 1 };
+}
+
+/** Proportions of the rings, the text and the tray. Shares in lines are of a line of the text's writing. */
+export const PUNCTUATION_LAYOUT = {
+  /** A line of the text's writing is never taller than this, in px. */
+  maxLine: 36,
+  /**
+   * A line of the text takes this many lines of writing: a finger's row, room for a place's bar; where
+   * the stage has height to spare (a long text is held by the stage's width) up to `maxSpacing`.
+   */
+  lineSpacing: 1.72,
+  maxSpacing: 2,
+  /** The sheet the text is written on: its air round the writing, in lines. */
+  sheetPadX: 0.6,
+  sheetPadY: 0.3,
+  /** A ring over the sheet, and the air between two, in lines; never smaller than `minRing` px. */
+  ring: 0.56,
+  ringGap: 0.26,
+  minRing: 10,
+  /** Between the rings and the sheet, and the sheet and the tray, in lines, never under `minGap` px. */
+  headGap: 0.3,
+  trayGap: 0.5,
+  minGap: 6,
+  /** A key of the tray, square: never smaller than `minKey` px (a small finger hits it), else this many lines. */
+  minKey: 44,
+  key: 1.8,
+  /** The smallest a key is made on a stage too short for `minKey`, in px. */
+  leastKey: 34,
+  /** Between two keys, in lines, never under `minKeyGap` px. */
+  keyGap: 0.35,
+  minKeyGap: 6,
+  /** A key's mark is drawn on a line of writing this many times the key's side, in its middle. */
+  keyLine: 1.1,
+  /** Where a place shows it waits: a short bar under its space, its width and height in lines, its top from the line's box. */
+  slotWidth: 0.42,
+  slotHeight: 0.13,
+  slotTop: 0.78,
+} as const;
+
+export type PunctuationLayout = {
+  /** The height of a line of the text's writing: its words and marks are drawn at it. */
+  line: number;
+  /** Each ring, in `punctuationRings` order. */
+  rings: BoardRect[];
+  /** The sheet the text is written on. */
+  sheet: BoardRect;
+  /** Each word, in the text's order: drawn by DrawnText at `line`. */
+  words: Array<{ text: string; rect: BoardRect }>;
+  /** Every mark that stands now — written (`mark` null) or put (its number) — drawn by DrawnText at `line`; `key` is the same in every layout. */
+  marks: Array<{ key: string; text: string; mark: number | null; rect: BoardRect }>;
+  /** Each place's tap, on each line it touches: its row's height, from the middle of one word to the middle of the next, to the sheet's edge at a line's ends. */
+  hits: Array<{ place: number; rect: BoardRect }>;
+  /** Where each place shows it waits, on each line it touches. */
+  slots: Array<{ place: number; rect: BoardRect }>;
+  /** Each key of the tray, in `tray` order. */
+  keys: BoardRect[];
+  /** The line of writing a key's mark is drawn on. */
+  keyLine: number;
+  /** Around the rings, the sheet and the tray. */
+  bounds: BoardRect;
+};
+
+/**
+ * Where the rings, the text and the tray go. The background covers the stage;
+ * in what `insets` leave, the rings stand over the sheet and the tray under it,
+ * the three as one group a little above the middle. The text is set in lines as
+ * a book sets them with every mark in it, a line of the author's starting a new
+ * one, at the biggest writing for which all three fit with the tray's keys a
+ * finger wide; then each line is written as it stands with the marks `placed`
+ * so far (the example's from the start), from its left, so a mark put moves the
+ * words after it on its line and nothing else.
+ */
+export function layoutPunctuation(
+  stageWidth: number,
+  stageHeight: number,
+  config: Pick<PunctuationConfig, "pieces" | "places" | "marks" | "example" | "tray">,
+  insets: SceneInsets = {},
+  placed: readonly number[] = [],
+): PunctuationLayout | null {
+  const L = PUNCTUATION_LAYOUT;
+  const originX = insets.left ?? 0;
+  const originY = insets.top ?? 0;
+  const usableWidth = stageWidth - originX - (insets.right ?? 0);
+  const usableHeight = stageHeight - originY - (insets.bottom ?? 0);
+
+  if (usableWidth <= 0 || usableHeight <= 0 || config.pieces.length === 0 || config.marks.length === 0) {
+    return null;
+  }
+
+  const edge = sceneEdge(stageWidth, stageHeight);
+  const area: BoardRect = {
+    left: originX + edge,
+    top: originY + edge,
+    width: Math.max(usableWidth - edge * 2, 1),
+    height: Math.max(usableHeight - edge * 2, 1),
+  };
+  // In lines: what a text advances by, and the room for the outline at a piece's two ends.
+  const advance = (text: string) => textLineAdvance(text) / TEXT_ART.lineHeight;
+  const pad = TEXT_ART.pad / TEXT_ART.lineHeight;
+  const space = advance(" ");
+  const shown = (part: PunctuationPart) => part.type === "word" || part.mark === null || punctuationMarkState(config, placed, part.mark) !== null;
+  const pieceUnits = (piece: PunctuationPiece, all: boolean) => {
+    const parts = piece.parts.filter((part) => all || shown(part));
+    return parts.length > 0 ? parts.reduce((sum, part) => sum + advance(part.text), 0) + pad * 2 : 0;
+  };
+  const finalUnits = config.pieces.map((piece) => pieceUnits(piece, true));
+  const rings = config.marks.length;
+  const keyCount = config.tray.length;
+
+  // Everything at a line of `line` px, the keys `minKey` px at least; null when it does not fit.
+  const place = (line: number, minKey: number): PunctuationLayout | null => {
+    const textRoom = area.width - L.sheetPadX * 2 * line;
+    if (textRoom <= 0 || finalUnits.some((units) => units * line > textRoom + 1e-6)) {
+      return null;
+    }
+
+    // The text's lines with every mark in, as a book sets them; a line of the author's starts a new one.
+    const lines: number[][] = [];
+    let width = 0;
+    finalUnits.forEach((units, index) => {
+      const current = lines[lines.length - 1];
+      if (current && !config.pieces[index].newLine && (width + space + units) * line <= textRoom + 1e-6) {
+        current.push(index);
+        width += space + units;
+      } else {
+        lines.push([index]);
+        width = units;
+      }
+    });
+    const lineWidths = lines.map((indexes) => indexes.reduce((sum, index, at) => sum + finalUnits[index] + (at > 0 ? space : 0), 0) * line);
+    const sheetWidth = Math.max(...lineWidths) + L.sheetPadX * 2 * line;
+
+    const ring = Math.max(L.minRing, L.ring * line);
+    const ringGap = L.ringGap * line;
+    const ringsWidth = rings * ring + (rings - 1) * ringGap;
+    const headGap = Math.max(L.minGap, L.headGap * line);
+
+    const key = Math.max(minKey, L.key * line);
+    const keyGap = Math.max(L.minKeyGap, L.keyGap * line);
+    const perRow = Math.max(1, Math.floor((area.width + keyGap) / (key + keyGap)));
+    const keyRows = keyCount > 0 ? Math.ceil(keyCount / perRow) : 0;
+    const keysHeight = keyRows > 0 ? keyRows * key + (keyRows - 1) * keyGap : 0;
+    const trayGap = keyRows > 0 ? Math.max(L.minGap, L.trayGap * line) : 0;
+    const around = ring + headGap + L.sheetPadY * 2 * line + trayGap + keysHeight;
+    if (ringsWidth > area.width + 1e-6 || key > area.width + 1e-6 || around + lines.length * line * L.lineSpacing > area.height + 1e-6) {
+      return null;
+    }
+    // The rows take the height to spare, up to `maxSpacing`: a taller row is an easier place to hit.
+    const row = Math.min(line * L.maxSpacing, (area.height - around) / lines.length);
+    const sheetHeight = lines.length * row + L.sheetPadY * 2 * line;
+    const total = around - L.sheetPadY * 2 * line + sheetHeight;
+
+    const top = area.top + (area.height - total) * 0.45;
+    const ringsLeft = area.left + (area.width - ringsWidth) / 2;
+    const ringRects: BoardRect[] = Array.from({ length: rings }, (_item, index) => ({
+      left: ringsLeft + index * (ring + ringGap),
+      top,
+      width: ring,
+      height: ring,
+    }));
+    const sheet: BoardRect = { left: area.left + (area.width - sheetWidth) / 2, top: top + ring + headGap, width: sheetWidth, height: sheetHeight };
+    const padX = L.sheetPadX * line;
+    const padY = L.sheetPadY * line;
+    const rowTop = (lineIndex: number) => sheet.top + padY + lineIndex * row;
+
+    // Each line as it stands now: a piece with nothing shown takes no room, nor the space before it.
+    const words: PunctuationLayout["words"] = [];
+    const marks: PunctuationLayout["marks"] = [];
+    const wordLine: number[] = [];
+    const wordPiece: number[] = [];
+    const spans: Array<{ line: number; left: number; right: number } | undefined> = [];
+    const shownOnLine: number[][] = [];
+    lines.forEach((indexes, lineIndex) => {
+      const boxTop = rowTop(lineIndex) + (row - line) / 2;
+      let x = sheet.left + padX;
+      const onLine: number[] = [];
+      indexes.forEach((pieceIndex) => {
+        const piece = config.pieces[pieceIndex];
+        if (!piece.parts.some(shown)) return;
+        if (onLine.length > 0) x += space * line;
+        onLine.push(pieceIndex);
+        const left = x;
+        let ink = x + pad * line;
+        piece.parts.forEach((part, partIndex) => {
+          if (!shown(part)) return;
+          const rect: BoardRect = { left: ink - pad * line, top: boxTop, width: textLineUnits(part.text) * line, height: line };
+          if (part.type === "word") {
+            words[part.word] = { text: part.text, rect };
+            wordLine[part.word] = lineIndex;
+            wordPiece[part.word] = pieceIndex;
+          } else {
+            marks.push({ key: `${pieceIndex}.${partIndex}`, text: part.text, mark: part.mark, rect });
+          }
+          ink += advance(part.text) * line;
+        });
+        x = ink + pad * line;
+        spans[pieceIndex] = { line: lineIndex, left, right: x };
+      });
+      shownOnLine.push(onLine);
+    });
+
+    // The places: a tap from the middle of a word to the middle of the next, a bar in the space between.
+    const band = (lineIndex: number) => {
+      const bandTop = lineIndex === 0 ? sheet.top : rowTop(lineIndex);
+      const bandBottom = lineIndex === lines.length - 1 ? sheet.top + sheet.height : rowTop(lineIndex) + row;
+      return { top: bandTop, height: bandBottom - bandTop };
+    };
+    const middle = (word: number) => words[word].rect.left + words[word].rect.width / 2;
+    const slotWidth = L.slotWidth * line;
+    const slotHeight = L.slotHeight * line;
+    const slotAt = (lineIndex: number, x: number): BoardRect => ({
+      left: Math.min(Math.max(x - slotWidth / 2, sheet.left + 2), sheet.left + sheet.width - slotWidth - 2),
+      top: rowTop(lineIndex) + (row - line) / 2 + L.slotTop * line,
+      width: slotWidth,
+      height: slotHeight,
+    });
+    // Where the space after a piece is: between it and the next piece shown on its line, or just after it.
+    const spaceAfter = (pieceIndex: number) => {
+      const span = spans[pieceIndex]!;
+      const onLine = shownOnLine[span.line];
+      const next = onLine[onLine.indexOf(pieceIndex) + 1];
+      return next !== undefined ? (span.right + spans[next]!.left) / 2 : span.right + (space * line) / 2;
+    };
+    const spaceBefore = (pieceIndex: number) => spans[pieceIndex]!.left - (space * line) / 2;
+    const hits: PunctuationLayout["hits"] = [];
+    const slots: PunctuationLayout["slots"] = [];
+    const wordCount = config.places - 1;
+    for (let placeIndex = 0; placeIndex < config.places; placeIndex += 1) {
+      const before = placeIndex - 1;
+      const after = placeIndex < wordCount ? placeIndex : -1;
+      if (before >= 0 && after >= 0 && wordLine[before] === wordLine[after]) {
+        const lineIndex = wordLine[before];
+        const x = wordPiece[before] === wordPiece[after] ? words[after].rect.left + pad * line : spaceAfter(wordPiece[before]);
+        hits.push({ place: placeIndex, rect: { left: middle(before), width: middle(after) - middle(before), ...band(lineIndex) } });
+        slots.push({ place: placeIndex, rect: slotAt(lineIndex, x) });
+        continue;
+      }
+      if (before >= 0) {
+        const lineIndex = wordLine[before];
+        hits.push({ place: placeIndex, rect: { left: middle(before), width: sheet.left + sheet.width - middle(before), ...band(lineIndex) } });
+        slots.push({ place: placeIndex, rect: slotAt(lineIndex, spaceAfter(wordPiece[before])) });
+      }
+      if (after >= 0) {
+        const lineIndex = wordLine[after];
+        hits.push({ place: placeIndex, rect: { left: sheet.left, width: middle(after) - sheet.left, ...band(lineIndex) } });
+        slots.push({ place: placeIndex, rect: slotAt(lineIndex, spaceBefore(wordPiece[after])) });
+      }
+    }
+
+    const keys: BoardRect[] = [];
+    for (let rowIndex = 0; rowIndex < keyRows; rowIndex += 1) {
+      const count = Math.min(perRow, keyCount - rowIndex * perRow);
+      const across = count * key + (count - 1) * keyGap;
+      const keysTop = sheet.top + sheetHeight + trayGap + rowIndex * (key + keyGap);
+      for (let index = 0; index < count; index += 1) {
+        keys.push({ left: area.left + (area.width - across) / 2 + index * (key + keyGap), top: keysTop, width: key, height: key });
+      }
+    }
+
+    const boundsLeft = Math.min(ringsLeft, sheet.left, ...keys.map((rect) => rect.left));
+    const boundsRight = Math.max(ringsLeft + ringsWidth, sheet.left + sheet.width, ...keys.map((rect) => rect.left + rect.width));
+
+    return {
+      line,
+      rings: ringRects,
+      sheet,
+      words,
+      marks,
+      hits,
+      slots,
+      keys,
+      keyLine: key * L.keyLine,
+      bounds: { left: boundsLeft, top, width: boundsRight - boundsLeft, height: total },
+    };
+  };
+
+  // The biggest writing that fits.
+  const search = (minKey: number): PunctuationLayout | null => {
+    let low = 0;
+    let high: number = L.maxLine;
+    for (let step = 0; step < 20; step++) {
+      const middle = (low + high) / 2;
+      if (place(middle, minKey)) low = middle; else high = middle;
+    }
+    return low > 1 ? place(low, minKey) : null;
+  };
+
+  // A stage too short for keys a finger wide takes them smaller rather than none.
+  return search(L.minKey) ?? search(L.leastKey);
+}
+
+/** The place a point of the sheet is in, or -1 off the text: what a tap on the sheet picks. */
+export function punctuationPlaceAt(layout: Pick<PunctuationLayout, "hits">, x: number, y: number): number {
+  const hit = layout.hits.find(({ rect }) => x >= rect.left && x <= rect.left + rect.width && y >= rect.top && y <= rect.top + rect.height);
+  return hit ? hit.place : -1;
 }
 
 // --- Label diagram ----------------------------------------------------------
@@ -15420,6 +15994,13 @@ export type TextFindMetrics = BaseGameMetrics & {
   livesRemaining: number;
 };
 
+export type PunctuationMetrics = BaseGameMetrics & {
+  /** Marks the text has to put, and how many stand (the example among them). */
+  marks: number;
+  placed: number;
+  livesRemaining: number;
+};
+
 export type TextGapsMetrics = BaseGameMetrics & {
   /** Gaps the game has, and how many are filled (the example among them). */
   gaps: number;
@@ -15588,6 +16169,7 @@ export const GAME_KIND_KEYS = {
   "text-order": "textOrder",
   "text-gaps": "textGaps",
   "text-find": "textFind",
+  punctuation: "punctuation",
   "word-sort": "wordSort",
   "number-line": "numberLine",
   "true-false": "trueFalse",
@@ -15637,6 +16219,7 @@ export const GAME_TIMINGS_BY_KIND: {
   "text-order": GAME_TIMINGS.textOrder,
   "text-gaps": GAME_TIMINGS.textGaps,
   "text-find": GAME_TIMINGS.textFind,
+  punctuation: GAME_TIMINGS.punctuation,
   "word-sort": GAME_TIMINGS.wordSort,
   "number-line": GAME_TIMINGS.numberLine,
   "true-false": GAME_TIMINGS.trueFalse,
@@ -15705,6 +16288,8 @@ export const GAME_GESTURES = {
   "text-gaps": "tap",
   // A word or a sentence of the text is tapped where it stands: nothing goes anywhere.
   "text-find": "pick",
+  // A mark tapped in the tray goes to the place tapped in the text.
+  punctuation: "tap",
   "word-sort": "tap",
   "number-line": "tap",
   "true-false": "pick",
@@ -15816,6 +16401,7 @@ export type GameMetricsByKind = {
   "text-order": TextOrderMetrics;
   "text-gaps": TextGapsMetrics;
   "text-find": TextFindMetrics;
+  punctuation: PunctuationMetrics;
   "word-sort": WordSortMetrics;
   "number-line": NumberLineMetrics;
   "true-false": TrueFalseMetrics;
