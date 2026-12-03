@@ -43,7 +43,7 @@ export type SuccessState = {
     pointsBase: number;
     isFirstAttemptBonus: boolean;
 };
-export type RuntimeGameKind = "catch-correct" | "shadow-match" | "memory-cards" | "images_order" | "drag-drop-match" | "select-option" | "answer-choice" | "svg-assemble" | "jigsaw" | "count-pick" | "pattern-next" | "sort-bins" | "size-order" | "connect-pairs" | "math-equation" | "text-choice" | "math-input" | "word-build" | "label-diagram" | "reading-text" | "word-problem" | "money-pay" | "clock-set" | "fraction-pick" | "sentence-build" | "syllable-build" | "word-dictation" | "letter-trace" | "text-order" | "word-sort" | "number-line" | "true-false" | "grid-route" | "chart-read" | "find-in-scene" | "map-place" | "story-scene" | "hidden-light" | "sound-match" | "generic";
+export type RuntimeGameKind = "catch-correct" | "shadow-match" | "memory-cards" | "images_order" | "drag-drop-match" | "select-option" | "answer-choice" | "svg-assemble" | "jigsaw" | "count-pick" | "pattern-next" | "sort-bins" | "size-order" | "connect-pairs" | "math-equation" | "text-choice" | "math-input" | "word-build" | "label-diagram" | "reading-text" | "word-problem" | "money-pay" | "clock-set" | "fraction-pick" | "sentence-build" | "syllable-build" | "word-dictation" | "letter-trace" | "text-order" | "text-gaps" | "word-sort" | "number-line" | "true-false" | "grid-route" | "chart-read" | "find-in-scene" | "map-place" | "story-scene" | "hidden-light" | "sound-match" | "generic";
 export type AnswerChoiceOption = {
     id: string;
     image: string;
@@ -1513,6 +1513,16 @@ export declare const GAME_TIMINGS: {
         readonly livesOutDelayMs: 320;
     };
     /**
+     * text_gaps: a word out of place shakes for `wrongFeedbackMs`; a right one flies into its gap over
+     * `flyMs`. The paragraph stays `successSettleMs` once every gap is filled, read whole.
+     */
+    readonly textGaps: {
+        readonly wrongFeedbackMs: 520;
+        readonly flyMs: 420;
+        readonly successSettleMs: 1400;
+        readonly livesOutDelayMs: 320;
+    };
+    /**
      * A right word flies into its basket over `flyMs` and the next comes;
      * a wrong tap shakes the card for `wrongFeedbackMs`. After the last word
      * the baskets are seen `successSettleMs`.
@@ -2705,6 +2715,148 @@ export type TextOrderLayout = {
  * `textOrderRows(...)[i]` in `rows[i]`.
  */
 export declare function layoutTextOrder(stageWidth: number, stageHeight: number, config: Pick<TextOrderConfig, "strips" | "questionImage">, insets?: SceneInsets): TextOrderLayout | null;
+/** Gaps a game has, the extra words of its bank, and the words of its paragraph (the Check holds them). */
+export declare const TEXT_GAPS_GAPS_MIN = 3;
+export declare const TEXT_GAPS_GAPS_MAX = 5;
+export declare const TEXT_GAPS_EXTRA_MAX = 2;
+export declare const TEXT_GAPS_WORDS_MAX = 60;
+/** A part of a piece of the paragraph: writing as it stands, or a gap (its number, from 0, in order). */
+export type TextGapsPart = {
+    type: "text";
+    text: string;
+} | {
+    type: "gap";
+    gap: number;
+};
+/** A piece of the paragraph between two spaces, never broken across lines: a word, or a gap with the marks that cling to it. */
+export type TextGapsPiece = {
+    parts: TextGapsPart[];
+};
+export type TextGapsChip = {
+    id: string;
+    text: string;
+};
+export type TextGapsConfig = {
+    /** The paragraph, piece by piece, in reading order. */
+    pieces: TextGapsPiece[];
+    /** The words of the gaps in their order. */
+    answers: string[];
+    /** Gaps filled from the start: 1 with an example (the first), else 0. */
+    example: number;
+    /** The bank: a word for each gap the child fills and the extra ones, mixed. */
+    bank: TextGapsChip[];
+    bg_image: string | null;
+    time_limit: number | null;
+    lives: number;
+    /** The background: preload before the clock. */
+    imageUris: string[];
+};
+/**
+ * A paragraph with its gaps' words in square brackets, as the author writes
+ * it: «ციყვი თხილს [აგროვებს].» Its lines and spaces are made one; a gap may
+ * hold two words, and gaps past the most a game has stand written in. A
+ * bracket with nothing in it, or left open, is dropped.
+ */
+export declare function parseTextGaps(source: unknown): {
+    pieces: TextGapsPiece[];
+    answers: string[];
+};
+/**
+ * The game as the players draw it. `text` is the paragraph in the language of
+ * the game with the gaps' words in brackets; `extra` the words that fill no
+ * gap, a line each; `show_example` fills the first gap from the start. The
+ * bank holds a word for every other gap and the extra ones (none that is a
+ * gap's word, none twice, two at most), mixed so that the word of the next gap
+ * is never first nor the words in their order. Fewer than two gaps are no game.
+ */
+export declare function normalizeTextGapsConfig(config: Record<string, unknown>): TextGapsConfig;
+/** The gap that glows: the first not filled, or -1 once all are. `filled` are the bank's words placed, in order. */
+export declare function textGapsNextGap(config: Pick<TextGapsConfig, "answers" | "example">, filled: readonly string[]): number;
+/** What stands in a gap: the example's word, the bank's word placed there (its chip's id), or nothing yet. */
+export declare function textGapsInGap(config: Pick<TextGapsConfig, "answers" | "example">, filled: readonly string[], gap: number): {
+    type: "example";
+    text: string;
+} | {
+    type: "chip";
+    chipId: string;
+} | {
+    type: "empty";
+};
+export type TextGapsTapResult = 
+/** The gaps are all filled, the word is placed already, or the game does not have it. */
+{
+    type: "ignored";
+}
+/** The word of the gap that glows: it goes to `gap`; `complete` when that was the last. */
+ | {
+    type: "place";
+    gap: number;
+    complete: boolean;
+}
+/** Not the word of the gap that glows: a mistake. */
+ | {
+    type: "wrong";
+    gap: number;
+};
+/**
+ * What a tap on a word of the bank does: the whole play rule, so both players
+ * follow it tap for tap. The gaps are filled from the first; `filled` are the
+ * bank's words placed so far, in order (the example is not among them). Any
+ * word that reads as the gap's word is right.
+ */
+export declare function resolveTextGapsTap(config: Pick<TextGapsConfig, "answers" | "example" | "bank">, filled: readonly string[], chipId: string): TextGapsTapResult;
+/** Proportions of the paragraph and its bank. Shares in lines are of a line of writing's height. */
+export declare const TEXT_GAPS_LAYOUT: {
+    /** A line of writing is never taller than this, in px. */
+    readonly maxLine: 36;
+    /** A line of the paragraph takes this many lines of writing: room for a gap's plate. */
+    readonly lineSpacing: 1.28;
+    /** A gap's plate: its height, and the air at either end of the widest word, in lines. */
+    readonly gapHeight: 1.16;
+    readonly gapPad: 0.3;
+    /** The sheet the paragraph is written on: its air round the writing, in lines. */
+    readonly sheetPadX: 0.6;
+    readonly sheetPadY: 0.35;
+    /** Between the sheet and the bank, in lines, never under `minGap` px. */
+    readonly bankGap: 0.6;
+    readonly minGap: 8;
+    /** A word of the bank: never lower than `minChip` px (a small finger hits it), else this many lines. */
+    readonly minChip: 44;
+    readonly chipHeight: 1.8;
+    /** The lowest a word of the bank is made on a stage too short for `minChip`, in px. */
+    readonly leastChip: 32;
+    /** A word of the bank: its air at either end, and between two words, in lines; never under `minChipGap` px apart. */
+    readonly chipPadX: 0.45;
+    readonly chipGap: 0.35;
+    readonly minChipGap: 6;
+};
+export type TextGapsLayout = {
+    /** The height of a line of writing: the paragraph's words and the bank's are drawn at it. */
+    line: number;
+    /** The sheet the paragraph is written on. */
+    sheet: BoardRect;
+    /** Each piece of writing of the paragraph and its box, in reading order: drawn by DrawnText at `line`. */
+    texts: Array<{
+        text: string;
+        rect: BoardRect;
+    }>;
+    /** Each gap's plate, by its number: all of one size. */
+    gaps: BoardRect[];
+    /** Each word of the bank, in `bank` order: where it waits. */
+    chips: BoardRect[];
+    /** Around the sheet and the bank. */
+    bounds: BoardRect;
+};
+/**
+ * Where the paragraph and its bank go. The background covers the stage; in
+ * what `insets` leave, the paragraph is written on a sheet and the bank stands
+ * under it in rows, the two as one group a little above the middle. The
+ * paragraph's pieces are set in lines as a book sets them, each gap the width
+ * of the widest word the game has, at the biggest writing for which the sheet
+ * and the bank both fit; the bank's words are as big as the paragraph's, each
+ * a finger high.
+ */
+export declare function layoutTextGaps(stageWidth: number, stageHeight: number, config: Pick<TextGapsConfig, "pieces" | "answers" | "bank">, insets?: SceneInsets): TextGapsLayout | null;
 export declare const LABEL_DIAGRAM_PARTS_MIN = 2;
 /** More pins than this and their names do not fit a phone at a size a child reads. */
 export declare const LABEL_DIAGRAM_PARTS_MAX = 6;
@@ -4965,6 +5117,12 @@ export type TextOrderMetrics = BaseGameMetrics & {
     placed: number;
     livesRemaining: number;
 };
+export type TextGapsMetrics = BaseGameMetrics & {
+    /** Gaps the game has, and how many are filled (the example among them). */
+    gaps: number;
+    filled: number;
+    livesRemaining: number;
+};
 export type WordSortMetrics = BaseGameMetrics & {
     /** Words the game has, and how many of them were put away. */
     words: number;
@@ -5102,6 +5260,7 @@ export declare const GAME_KIND_KEYS: {
     readonly "word-dictation": "wordDictation";
     readonly "letter-trace": "letterTrace";
     readonly "text-order": "textOrder";
+    readonly "text-gaps": "textGaps";
     readonly "word-sort": "wordSort";
     readonly "number-line": "numberLine";
     readonly "true-false": "trueFalse";
@@ -5164,6 +5323,7 @@ export declare const GAME_GESTURES: {
     readonly "word-dictation": "pick";
     readonly "letter-trace": "drag";
     readonly "text-order": "tap";
+    readonly "text-gaps": "tap";
     readonly "word-sort": "tap";
     readonly "number-line": "tap";
     readonly "true-false": "pick";
@@ -5250,6 +5410,7 @@ export type GameMetricsByKind = {
     "word-dictation": WordDictationMetrics;
     "letter-trace": LetterTraceMetrics;
     "text-order": TextOrderMetrics;
+    "text-gaps": TextGapsMetrics;
     "word-sort": WordSortMetrics;
     "number-line": NumberLineMetrics;
     "true-false": TrueFalseMetrics;

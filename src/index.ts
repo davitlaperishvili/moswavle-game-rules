@@ -81,6 +81,7 @@ export type RuntimeGameKind =
   | "word-dictation"
   | "letter-trace"
   | "text-order"
+  | "text-gaps"
   | "word-sort"
   | "number-line"
   | "true-false"
@@ -1659,6 +1660,18 @@ export function resolveGameKind(
     "order_strips",
   ].includes(normalizedType)) {
     return "text-order";
+  }
+
+  if ([
+    "text_gaps",
+    "textgaps",
+    "gap_fill",
+    "fill_gaps",
+    "fill_the_gaps",
+    "word_bank",
+    "cloze",
+  ].includes(normalizedType)) {
+    return "text-gaps";
   }
 
   if ([
@@ -5278,6 +5291,11 @@ export const GAME_TIMINGS = {
    */
   textOrder: { wrongFeedbackMs: 520, flyMs: 480, successSettleMs: 1400, livesOutDelayMs: 320 },
   /**
+   * text_gaps: a word out of place shakes for `wrongFeedbackMs`; a right one flies into its gap over
+   * `flyMs`. The paragraph stays `successSettleMs` once every gap is filled, read whole.
+   */
+  textGaps: { wrongFeedbackMs: 520, flyMs: 420, successSettleMs: 1400, livesOutDelayMs: 320 },
+  /**
    * A right word flies into its basket over `flyMs` and the next comes;
    * a wrong tap shakes the card for `wrongFeedbackMs`. After the last word
    * the baskets are seen `successSettleMs`.
@@ -8469,6 +8487,414 @@ export function layoutTextOrder(
   // A stage too short for five strips a finger's height each takes them lower rather than none.
   const leastRow = Math.max(L.leastRow, Math.min(L.minRow, (area.height - (count - 1) * L.minGap) / count));
   return search(L.minRow) ?? (leastRow < L.minRow ? search(leastRow) : null);
+}
+
+// --- text_gaps: a paragraph with gaps and a bank of words ----------------------
+//
+// «ჩასვი სიტყვა» of the reading course «კითხვა და წერა», grade 3 (owner,
+// 2026-12-03): the workbook's «შეარჩიე და ჩაწერე სიტყვა». A paragraph of two
+// to five sentences has three to five gaps, and under it stands a bank of
+// words: the words of the gaps and one or two more (in a grammar lesson the
+// same words in another form: «ჩემ» and «ჩემმა»). The gaps are filled in their
+// order (owner): the next one glows and the child taps a word of the bank,
+// which flies into it; a word out of place shakes and costs a life (owner), so
+// a word in a gap is always right and nothing is taken back. A word placed
+// stands in the gap on a green plate of the gap's width, and the lines never
+// move (owner); every gap is as wide as the widest word the game has, so its
+// width tells nothing. The bank stands under the paragraph (owner). The author
+// may fill the first gap from the start as an example (`show_example`, owner):
+// it stands grey and its word is not in the bank. The text arrives in the
+// language the game is played in with the gaps' words in square brackets:
+// «ციყვი თხილს [აგროვებს].» Nothing is read aloud but the instruction: the
+// child reads. Every word is drawn by DrawnText.
+
+/** Gaps a game has, the extra words of its bank, and the words of its paragraph (the Check holds them). */
+export const TEXT_GAPS_GAPS_MIN = 3;
+export const TEXT_GAPS_GAPS_MAX = 5;
+export const TEXT_GAPS_EXTRA_MAX = 2;
+export const TEXT_GAPS_WORDS_MAX = 60;
+
+/** A part of a piece of the paragraph: writing as it stands, or a gap (its number, from 0, in order). */
+export type TextGapsPart = { type: "text"; text: string } | { type: "gap"; gap: number };
+/** A piece of the paragraph between two spaces, never broken across lines: a word, or a gap with the marks that cling to it. */
+export type TextGapsPiece = { parts: TextGapsPart[] };
+export type TextGapsChip = { id: string; text: string };
+
+export type TextGapsConfig = {
+  /** The paragraph, piece by piece, in reading order. */
+  pieces: TextGapsPiece[];
+  /** The words of the gaps in their order. */
+  answers: string[];
+  /** Gaps filled from the start: 1 with an example (the first), else 0. */
+  example: number;
+  /** The bank: a word for each gap the child fills and the extra ones, mixed. */
+  bank: TextGapsChip[];
+  bg_image: string | null;
+  time_limit: number | null;
+  lives: number;
+  /** The background: preload before the clock. */
+  imageUris: string[];
+};
+
+/** A space inside a gap's brackets, kept while the paragraph is cut at its spaces. */
+const TEXT_GAPS_INNER_SPACE = "\uE000";
+
+/**
+ * A paragraph with its gaps' words in square brackets, as the author writes
+ * it: «ციყვი თხილს [აგროვებს].» Its lines and spaces are made one; a gap may
+ * hold two words, and gaps past the most a game has stand written in. A
+ * bracket with nothing in it, or left open, is dropped.
+ */
+export function parseTextGaps(source: unknown): { pieces: TextGapsPiece[]; answers: string[] } {
+  const text = (extractText(source) ?? "")
+    .replace(/\s+/g, " ")
+    .replace(/\[([^[\]]*)\]/g, (_match, inner: string) => `[${inner.trim().replace(/ /g, TEXT_GAPS_INNER_SPACE)}]`)
+    .trim();
+  const answers: string[] = [];
+  const pieces: TextGapsPiece[] = [];
+  const stray = (value: string) => value.replace(/[[\]]/g, "");
+
+  for (const raw of text.split(" ")) {
+    const parts: TextGapsPart[] = [];
+    const pushText = (value: string) => {
+      const clean = stray(value).replace(new RegExp(TEXT_GAPS_INNER_SPACE, "g"), " ");
+      if (!clean) return;
+      const last = parts[parts.length - 1];
+      if (last && last.type === "text") last.text += clean; else parts.push({ type: "text", text: clean });
+    };
+    const pattern = /\[([^[\]]*)\]/g;
+    let from = 0;
+    let match: RegExpExecArray | null;
+    while ((match = pattern.exec(raw)) !== null) {
+      pushText(raw.slice(from, match.index));
+      const word = match[1].replace(new RegExp(TEXT_GAPS_INNER_SPACE, "g"), " ").trim();
+      if (word && answers.length < TEXT_GAPS_GAPS_MAX) {
+        parts.push({ type: "gap", gap: answers.length });
+        answers.push(word);
+      } else {
+        pushText(word);
+      }
+      from = match.index + match[0].length;
+    }
+    pushText(raw.slice(from));
+    if (parts.length > 0) pieces.push({ parts });
+  }
+
+  return { pieces, answers };
+}
+
+/** Two words are the same word when they read the same, whatever their case. */
+function sameTextGapsWord(a: string, b: string): boolean {
+  return a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
+}
+
+/** The extra words: a line each, or a list. */
+function readTextGapsExtra(source: unknown): string[] {
+  if (Array.isArray(source)) {
+    return source.flatMap((item) => readTextGapsExtra(item));
+  }
+  return (extractText(source) ?? "").split(/\r?\n/).map((line) => line.replace(/\s+/g, " ").trim()).filter(Boolean);
+}
+
+/**
+ * The game as the players draw it. `text` is the paragraph in the language of
+ * the game with the gaps' words in brackets; `extra` the words that fill no
+ * gap, a line each; `show_example` fills the first gap from the start. The
+ * bank holds a word for every other gap and the extra ones (none that is a
+ * gap's word, none twice, two at most), mixed so that the word of the next gap
+ * is never first nor the words in their order. Fewer than two gaps are no game.
+ */
+export function normalizeTextGapsConfig(config: Record<string, unknown>): TextGapsConfig {
+  const parsed = parseTextGaps(config.text);
+  const playable = parsed.answers.length >= 2;
+  const answers = playable ? parsed.answers : [];
+  const pieces = playable ? parsed.pieces : [];
+  const example = answers.length >= TEXT_GAPS_GAPS_MIN && readTextOrderExample(config.show_example) ? 1 : 0;
+
+  const extra: string[] = [];
+  for (const word of readTextGapsExtra(config.extra)) {
+    if (extra.length >= TEXT_GAPS_EXTRA_MAX) break;
+    if (answers.some((answer) => sameTextGapsWord(answer, word)) || extra.some((other) => sameTextGapsWord(other, word))) continue;
+    extra.push(word);
+  }
+
+  const own = answers.slice(example).map((text, index) => ({ id: `word_${example + index + 1}`, text }));
+  const all: TextGapsChip[] = answers.length > 0 ? [...own, ...extra.map((text, index) => ({ id: `extra_${index + 1}`, text }))] : [];
+  const giveaway = (chips: TextGapsChip[]) => chips.length > 1 && own.length > 0
+    && (sameTextGapsWord(chips[0].text, own[0].text) || own.every((chip, index) => sameTextGapsWord(chips[index].text, chip.text)));
+
+  let bank = shuffle(all);
+  for (let attempt = 0; attempt < 12 && giveaway(bank); attempt += 1) {
+    bank = shuffle(all);
+  }
+  // Turned by one, the next gap's word is never first.
+  if (giveaway(bank)) {
+    bank = [...all.slice(1), ...all.slice(0, 1)];
+  }
+
+  const bg = normalizeBackground(config);
+
+  return {
+    pieces,
+    answers,
+    example,
+    bank,
+    bg_image: bg,
+    time_limit: extractNumber(config.time_limit),
+    lives: Math.max(1, Math.floor(extractNumber(config.lives) ?? 3)),
+    imageUris: [bg].filter((uri): uri is string => Boolean(uri)),
+  };
+}
+
+/** The gap that glows: the first not filled, or -1 once all are. `filled` are the bank's words placed, in order. */
+export function textGapsNextGap(config: Pick<TextGapsConfig, "answers" | "example">, filled: readonly string[]): number {
+  const gap = config.example + filled.length;
+  return gap < config.answers.length ? gap : -1;
+}
+
+/** What stands in a gap: the example's word, the bank's word placed there (its chip's id), or nothing yet. */
+export function textGapsInGap(
+  config: Pick<TextGapsConfig, "answers" | "example">,
+  filled: readonly string[],
+  gap: number,
+): { type: "example"; text: string } | { type: "chip"; chipId: string } | { type: "empty" } {
+  if (gap < config.example) {
+    return { type: "example", text: config.answers[gap] ?? "" };
+  }
+  const chipId = filled[gap - config.example];
+  return chipId ? { type: "chip", chipId } : { type: "empty" };
+}
+
+export type TextGapsTapResult =
+  /** The gaps are all filled, the word is placed already, or the game does not have it. */
+  | { type: "ignored" }
+  /** The word of the gap that glows: it goes to `gap`; `complete` when that was the last. */
+  | { type: "place"; gap: number; complete: boolean }
+  /** Not the word of the gap that glows: a mistake. */
+  | { type: "wrong"; gap: number };
+
+/**
+ * What a tap on a word of the bank does: the whole play rule, so both players
+ * follow it tap for tap. The gaps are filled from the first; `filled` are the
+ * bank's words placed so far, in order (the example is not among them). Any
+ * word that reads as the gap's word is right.
+ */
+export function resolveTextGapsTap(
+  config: Pick<TextGapsConfig, "answers" | "example" | "bank">,
+  filled: readonly string[],
+  chipId: string,
+): TextGapsTapResult {
+  const gap = textGapsNextGap(config, filled);
+  const chip = config.bank.find((item) => item.id === chipId);
+
+  if (!chip || gap < 0 || filled.includes(chipId)) {
+    return { type: "ignored" };
+  }
+
+  if (!sameTextGapsWord(chip.text, config.answers[gap])) {
+    return { type: "wrong", gap };
+  }
+
+  return { type: "place", gap, complete: gap + 1 === config.answers.length };
+}
+
+/** Proportions of the paragraph and its bank. Shares in lines are of a line of writing's height. */
+export const TEXT_GAPS_LAYOUT = {
+  /** A line of writing is never taller than this, in px. */
+  maxLine: 36,
+  /** A line of the paragraph takes this many lines of writing: room for a gap's plate. */
+  lineSpacing: 1.28,
+  /** A gap's plate: its height, and the air at either end of the widest word, in lines. */
+  gapHeight: 1.16,
+  gapPad: 0.3,
+  /** The sheet the paragraph is written on: its air round the writing, in lines. */
+  sheetPadX: 0.6,
+  sheetPadY: 0.35,
+  /** Between the sheet and the bank, in lines, never under `minGap` px. */
+  bankGap: 0.6,
+  minGap: 8,
+  /** A word of the bank: never lower than `minChip` px (a small finger hits it), else this many lines. */
+  minChip: 44,
+  chipHeight: 1.8,
+  /** The lowest a word of the bank is made on a stage too short for `minChip`, in px. */
+  leastChip: 32,
+  /** A word of the bank: its air at either end, and between two words, in lines; never under `minChipGap` px apart. */
+  chipPadX: 0.45,
+  chipGap: 0.35,
+  minChipGap: 6,
+} as const;
+
+export type TextGapsLayout = {
+  /** The height of a line of writing: the paragraph's words and the bank's are drawn at it. */
+  line: number;
+  /** The sheet the paragraph is written on. */
+  sheet: BoardRect;
+  /** Each piece of writing of the paragraph and its box, in reading order: drawn by DrawnText at `line`. */
+  texts: Array<{ text: string; rect: BoardRect }>;
+  /** Each gap's plate, by its number: all of one size. */
+  gaps: BoardRect[];
+  /** Each word of the bank, in `bank` order: where it waits. */
+  chips: BoardRect[];
+  /** Around the sheet and the bank. */
+  bounds: BoardRect;
+};
+
+/** How wide a space between two words is, in lines. */
+function textGapsSpaceUnits(): number {
+  return textLineAdvance(" ") / TEXT_ART.lineHeight;
+}
+
+/**
+ * Where the paragraph and its bank go. The background covers the stage; in
+ * what `insets` leave, the paragraph is written on a sheet and the bank stands
+ * under it in rows, the two as one group a little above the middle. The
+ * paragraph's pieces are set in lines as a book sets them, each gap the width
+ * of the widest word the game has, at the biggest writing for which the sheet
+ * and the bank both fit; the bank's words are as big as the paragraph's, each
+ * a finger high.
+ */
+export function layoutTextGaps(
+  stageWidth: number,
+  stageHeight: number,
+  config: Pick<TextGapsConfig, "pieces" | "answers" | "bank">,
+  insets: SceneInsets = {},
+): TextGapsLayout | null {
+  const L = TEXT_GAPS_LAYOUT;
+  const originX = insets.left ?? 0;
+  const originY = insets.top ?? 0;
+  const usableWidth = stageWidth - originX - (insets.right ?? 0);
+  const usableHeight = stageHeight - originY - (insets.bottom ?? 0);
+
+  if (usableWidth <= 0 || usableHeight <= 0 || config.pieces.length === 0 || config.answers.length === 0) {
+    return null;
+  }
+
+  const edge = sceneEdge(stageWidth, stageHeight);
+  const area: BoardRect = {
+    left: originX + edge,
+    top: originY + edge,
+    width: Math.max(usableWidth - edge * 2, 1),
+    height: Math.max(usableHeight - edge * 2, 1),
+  };
+  const space = textGapsSpaceUnits();
+  const widestWord = Math.max(...[...config.answers, ...config.bank.map((chip) => chip.text)].map((word) => textLineUnits(word)));
+  const gapUnits = widestWord + L.gapPad * 2;
+  const partUnits = (part: TextGapsPart) => (part.type === "gap" ? gapUnits : textLineUnits(part.text));
+  const pieceUnits = config.pieces.map((piece) => piece.parts.reduce((sum, part) => sum + partUnits(part), 0));
+  const chipUnits = config.bank.map((chip) => textLineUnits(chip.text) + L.chipPadX * 2);
+
+  // Everything at a line of `line` px, the bank's words `minChip` px high at least; null when it does not fit.
+  const place = (line: number, minChip: number): TextGapsLayout | null => {
+    const textRoom = area.width - L.sheetPadX * 2 * line;
+    if (textRoom <= 0 || pieceUnits.some((units) => units * line > textRoom + 1e-6)) {
+      return null;
+    }
+
+    // The paragraph's lines, as a book sets them: as many pieces as go.
+    const lines: number[][] = [];
+    let width = 0;
+    pieceUnits.forEach((units, index) => {
+      const current = lines[lines.length - 1];
+      if (current && (width + space + units) * line <= textRoom + 1e-6) {
+        current.push(index);
+        width += space + units;
+      } else {
+        lines.push([index]);
+        width = units;
+      }
+    });
+    const lineWidths = lines.map((indexes) => indexes.reduce((sum, index, at) => sum + pieceUnits[index] + (at > 0 ? space : 0), 0) * line);
+    const row = line * L.lineSpacing;
+    const sheetWidth = Math.max(...lineWidths) + L.sheetPadX * 2 * line;
+    const sheetHeight = lines.length * row + L.sheetPadY * 2 * line;
+
+    // The bank's rows: as many words as go across.
+    const chipHeight = Math.max(minChip, L.chipHeight * line);
+    const chipGap = Math.max(L.minChipGap, L.chipGap * line);
+    const chipWidths = chipUnits.map((units) => units * line);
+    if (chipWidths.some((chipWidth) => chipWidth > area.width + 1e-6)) {
+      return null;
+    }
+    const bankRows: number[][] = [];
+    let rowWidth = 0;
+    chipWidths.forEach((chipWidth, index) => {
+      const current = bankRows[bankRows.length - 1];
+      if (current && rowWidth + chipGap + chipWidth <= area.width + 1e-6) {
+        current.push(index);
+        rowWidth += chipGap + chipWidth;
+      } else {
+        bankRows.push([index]);
+        rowWidth = chipWidth;
+      }
+    });
+    const bankHeight = bankRows.length > 0 ? bankRows.length * chipHeight + (bankRows.length - 1) * chipGap : 0;
+    const between = bankRows.length > 0 ? Math.max(L.minGap, L.bankGap * line) : 0;
+    const total = sheetHeight + between + bankHeight;
+    if (total > area.height + 1e-6) {
+      return null;
+    }
+
+    const top = area.top + (area.height - total) * 0.45;
+    const sheet: BoardRect = { left: area.left + (area.width - sheetWidth) / 2, top, width: sheetWidth, height: sheetHeight };
+    const texts: TextGapsLayout["texts"] = [];
+    const gaps: BoardRect[] = [];
+    const gapWidth = gapUnits * line;
+    const gapHeight = L.gapHeight * line;
+    lines.forEach((indexes, lineIndex) => {
+      const rowTop = sheet.top + L.sheetPadY * line + lineIndex * row;
+      let x = sheet.left + L.sheetPadX * line;
+      indexes.forEach((pieceIndex, at) => {
+        if (at > 0) x += space * line;
+        for (const part of config.pieces[pieceIndex].parts) {
+          if (part.type === "gap") {
+            gaps[part.gap] = { left: x, top: rowTop + (row - gapHeight) / 2, width: gapWidth, height: gapHeight };
+            x += gapWidth;
+          } else {
+            const partWidth = textLineUnits(part.text) * line;
+            texts.push({ text: part.text, rect: { left: x, top: rowTop + (row - line) / 2, width: partWidth, height: line } });
+            x += partWidth;
+          }
+        }
+      });
+    });
+
+    const chips: BoardRect[] = [];
+    bankRows.forEach((indexes, rowIndex) => {
+      const across = indexes.reduce((sum, index, at) => sum + chipWidths[index] + (at > 0 ? chipGap : 0), 0);
+      let x = area.left + (area.width - across) / 2;
+      const rowTop = sheet.top + sheetHeight + between + rowIndex * (chipHeight + chipGap);
+      indexes.forEach((index) => {
+        chips[index] = { left: x, top: rowTop, width: chipWidths[index], height: chipHeight };
+        x += chipWidths[index] + chipGap;
+      });
+    });
+
+    const boundsLeft = Math.min(sheet.left, ...chips.map((chip) => chip.left));
+    const boundsRight = Math.max(sheet.left + sheet.width, ...chips.map((chip) => chip.left + chip.width));
+
+    return {
+      line,
+      sheet,
+      texts,
+      gaps,
+      chips,
+      bounds: { left: boundsLeft, top, width: boundsRight - boundsLeft, height: total },
+    };
+  };
+
+  // The biggest writing that fits.
+  const search = (minChip: number): TextGapsLayout | null => {
+    let low = 0;
+    let high: number = L.maxLine;
+    for (let step = 0; step < 20; step++) {
+      const middle = (low + high) / 2;
+      if (place(middle, minChip)) low = middle; else high = middle;
+    }
+    return low > 1 ? place(low, minChip) : null;
+  };
+
+  // A stage too short for the bank's words a finger high each takes them lower rather than none.
+  return search(L.minChip) ?? search(L.leastChip);
 }
 
 // --- Label diagram ----------------------------------------------------------
@@ -14480,6 +14906,13 @@ export type TextOrderMetrics = BaseGameMetrics & {
   livesRemaining: number;
 };
 
+export type TextGapsMetrics = BaseGameMetrics & {
+  /** Gaps the game has, and how many are filled (the example among them). */
+  gaps: number;
+  filled: number;
+  livesRemaining: number;
+};
+
 export type WordSortMetrics = BaseGameMetrics & {
   /** Words the game has, and how many of them were put away. */
   words: number;
@@ -14639,6 +15072,7 @@ export const GAME_KIND_KEYS = {
   "word-dictation": "wordDictation",
   "letter-trace": "letterTrace",
   "text-order": "textOrder",
+  "text-gaps": "textGaps",
   "word-sort": "wordSort",
   "number-line": "numberLine",
   "true-false": "trueFalse",
@@ -14686,6 +15120,7 @@ export const GAME_TIMINGS_BY_KIND: {
   "word-dictation": GAME_TIMINGS.wordDictation,
   "letter-trace": GAME_TIMINGS.letterTrace,
   "text-order": GAME_TIMINGS.textOrder,
+  "text-gaps": GAME_TIMINGS.textGaps,
   "word-sort": GAME_TIMINGS.wordSort,
   "number-line": GAME_TIMINGS.numberLine,
   "true-false": GAME_TIMINGS.trueFalse,
@@ -14750,6 +15185,8 @@ export const GAME_GESTURES = {
   "word-dictation": "pick",
   "letter-trace": "drag",
   "text-order": "tap",
+  // A word tapped flies into the gap that glows.
+  "text-gaps": "tap",
   "word-sort": "tap",
   "number-line": "tap",
   "true-false": "pick",
@@ -14859,6 +15296,7 @@ export type GameMetricsByKind = {
   "word-dictation": WordDictationMetrics;
   "letter-trace": LetterTraceMetrics;
   "text-order": TextOrderMetrics;
+  "text-gaps": TextGapsMetrics;
   "word-sort": WordSortMetrics;
   "number-line": NumberLineMetrics;
   "true-false": TrueFalseMetrics;

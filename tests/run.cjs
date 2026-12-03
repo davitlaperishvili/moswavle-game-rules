@@ -2961,6 +2961,112 @@ section('text_order: strips of writing put in their order');
   check('the timings and the gesture are there', rules.GAME_TIMINGS.textOrder.flyMs > 0 && rules.GAME_TIMINGS_BY_KIND['text-order'] === rules.GAME_TIMINGS.textOrder && rules.GAME_GESTURES['text-order'] === 'tap');
 }
 
+section('text_gaps: a paragraph with gaps and a bank of words');
+
+{
+  ['text_gaps', 'fill_gaps', 'Text Gaps', 'cloze'].forEach((type) => {
+    check(`${type} resolves to text-gaps`, rules.resolveGameKind(type, {}) === 'text-gaps');
+  });
+  check('a sentence of words and strips in order are still their own games', rules.resolveGameKind('sentence_build', {}) === 'sentence-build' && rules.resolveGameKind('text_order', {}) === 'text-order');
+
+  const autumn = 'შემოდგომა მოვიდა. ტყეში ფოთლები [ყვითლდება]. ციყვი თხილს [აგროვებს]. ფრინველები თბილ ქვეყნებში [მიფრინავენ]. ბავშვები პარკში [სეირნობენ].';
+  const ka = rules.normalizeTextGapsConfig({ text: autumn, extra: 'აგროვებენ\nმიფრინავს', bg_image: 'https://x/bg.webp', time_limit: 150 });
+  check('the gaps are read in their order', ka.answers.join('|') === 'ყვითლდება|აგროვებს|მიფრინავენ|სეირნობენ');
+  check('the paragraph keeps its words and the marks that cling to a gap',
+    ka.pieces.length === 15 && JSON.stringify(ka.pieces[4].parts) === '[{"type":"gap","gap":0},{"type":"text","text":"."}]'
+      && JSON.stringify(ka.pieces[0].parts) === '[{"type":"text","text":"შემოდგომა"}]');
+  check('the bank: a word a gap and the extra ones, each once', ka.bank.length === 6
+    && ka.bank.map((chip) => chip.text).sort().join('|') === ['ყვითლდება', 'აგროვებს', 'მიფრინავენ', 'სეირნობენ', 'აგროვებენ', 'მიფრინავს'].sort().join('|')
+    && new Set(ka.bank.map((chip) => chip.id)).size === 6);
+  check('defaults: no example, lives 3, the background to preload', ka.example === 0 && ka.lives === 3 && ka.time_limit === 150 && ka.imageUris.join() === 'https://x/bg.webp');
+  let mixed = true;
+  for (let round = 0; round < 200; round += 1) {
+    const config = rules.normalizeTextGapsConfig({ text: autumn, extra: 'აგროვებენ' });
+    if (config.bank[0].text === 'ყვითლდება' || config.answers.every((answer, index) => config.bank[index].text === answer)) mixed = false;
+    const shown = rules.normalizeTextGapsConfig({ text: autumn, show_example: 1 });
+    if (shown.bank[0].text === 'აგროვებს' || shown.bank.some((chip) => chip.text === 'ყვითლდება')) mixed = false;
+  }
+  check('mixed: the next gap\'s word never first, never all in order; the example\'s word not in the bank', mixed);
+  check('a gap may hold two words, a gap glued to a word keeps the word, a bracket left open is dropped',
+    rules.parseTextGaps('ის [თაფლად  დნება], როცა ხედავს. ბიჭი[ს] [').answers.join('|') === 'თაფლად დნება|ს'
+      && rules.parseTextGaps('ის [თაფლად დნება], როცა ხედავს. ბიჭი[ს] [').pieces.length === 5
+      && JSON.stringify(rules.parseTextGaps('ბიჭი[ს]').pieces[0].parts) === '[{"type":"text","text":"ბიჭი"},{"type":"gap","gap":0}]');
+  check('lines are made one paragraph; an empty bracket is no gap', rules.parseTextGaps(' ა [ბ]\n\nგ [] დ ').pieces.map((piece) => piece.parts.length).join() === '1,1,1,1' && rules.parseTextGaps('ა [ბ]\nგ [] დ').answers.length === 1);
+  const seven = rules.normalizeTextGapsConfig({ text: '[ა] [ბ] [გ] [დ] [ე] [ვ] [ზ]' });
+  check('five gaps at most: the rest stand written in', seven.answers.length === 5 && seven.pieces.length === 7 && JSON.stringify(seven.pieces[6].parts) === '[{"type":"text","text":"ზ"}]');
+  check('one gap is no game', rules.normalizeTextGapsConfig({ text: 'ციყვი თხილს [აგროვებს].' }).answers.length === 0 && rules.normalizeTextGapsConfig({ text: 'ციყვი თხილს [აგროვებს].' }).pieces.length === 0 && rules.normalizeTextGapsConfig({}).bank.length === 0);
+  const extras = rules.normalizeTextGapsConfig({ text: autumn, extra: ['აგროვებს', 'მიფრინავს', 'მიფრინავს', 'Აგროვებენ', 'სეირნობს'] });
+  check('an extra word that is a gap\'s word or twice is dropped, two at most', extras.bank.length === 6 && extras.bank.filter((chip) => chip.id.startsWith('extra_')).sort((a, b) => a.id.localeCompare(b.id)).map((chip) => chip.text).join('|') === 'მიფრინავს|Აგროვებენ');
+  check('show_example is read as true, 1, or "yes", and never with two gaps', rules.normalizeTextGapsConfig({ text: autumn, show_example: 'yes' }).example === 1
+    && rules.normalizeTextGapsConfig({ text: autumn, show_example: 0 }).example === 0
+    && rules.normalizeTextGapsConfig({ text: 'ა [ბ] [გ]', show_example: 1 }).example === 0);
+
+  const tap = rules.resolveTextGapsTap;
+  const game = { answers: ['ა', 'ბ', 'გ'], example: 0, bank: [{ id: 'c', text: 'გ' }, { id: 'x', text: 'ე' }, { id: 'a', text: 'ა' }, { id: 'b', text: 'ბ' }] };
+  check('the word of the gap that glows goes to it', JSON.stringify(tap(game, [], 'a')) === '{"type":"place","gap":0,"complete":false}' && tap(game, ['a'], 'b').type === 'place');
+  check('another word, or an extra one, is a mistake', JSON.stringify(tap(game, ['a'], 'c')) === '{"type":"wrong","gap":1}' && tap(game, [], 'x').type === 'wrong');
+  check('the last gap completes it', JSON.stringify(tap(game, ['a', 'b'], 'c')) === '{"type":"place","gap":2,"complete":true}');
+  check('a word placed already, all gaps filled, or a word the game has not, takes nothing', tap(game, ['a'], 'a').type === 'ignored' && tap(game, ['a', 'b', 'c'], 'x').type === 'ignored' && tap(game, [], 'zz').type === 'ignored');
+  check('with an example the second gap glows first', JSON.stringify(tap({ ...game, example: 1 }, [], 'b')) === '{"type":"place","gap":1,"complete":false}' && tap({ ...game, example: 1 }, [], 'a').type === 'wrong');
+  check('two words that read the same are either of them, whatever their case', tap({ answers: ['და', 'და'], example: 0, bank: [{ id: 'p', text: 'და' }, { id: 'q', text: 'და' }] }, ['q'], 'p').type === 'place'
+    && tap({ answers: ['Белка'], example: 0, bank: [{ id: 'p', text: 'белка' }] }, [], 'p').type === 'place');
+  check('the gap that glows, and what stands in each', rules.textGapsNextGap(game, ['a']) === 1 && rules.textGapsNextGap(game, ['a', 'b', 'c']) === -1
+    && JSON.stringify(rules.textGapsInGap({ ...game, example: 1 }, ['b'], 0)) === '{"type":"example","text":"ა"}'
+    && JSON.stringify(rules.textGapsInGap({ ...game, example: 1 }, ['b'], 1)) === '{"type":"chip","chipId":"b"}'
+    && rules.textGapsInGap(game, ['a'], 2).type === 'empty');
+
+  const overlap = (a, b) => Math.min(a.left + a.width, b.left + b.width) > Math.max(a.left, b.left) + 1e-6
+    && Math.min(a.top + a.height, b.top + b.height) > Math.max(a.top, b.top) + 1e-6;
+  const inside = (inner, outer) => inner.left >= outer.left - 1e-6 && inner.top >= outer.top - 1e-6
+    && inner.left + inner.width <= outer.left + outer.width + 1e-6 && inner.top + inner.height <= outer.top + outer.height + 1e-6;
+  // Sixty words and five gaps, a long word among them, and two extra words: the most a game has.
+  const longest = 'ტყე ჩვენი ძალიან საიმედო და ერთგული მეგობარია. ის გვაძლევს სუფთა [ჰაერს], წყაროს წყალს და გემრიელ კენკრას. ტყეში ბევრი ცხოველი და ფრინველი [ბინადრობს], ზაფხულში აქ ყოველთვის გრილა და მშვიდი ჩრდილი დგას. შემოდგომაზე ხეებს ფოთლები [სცვივა], ციყვები თხილს, წაბლს და რკოს ზამთრისთვის [აგროვებენ]. ადამიანებმა ტყეს უნდა [გაუფრთხილდნენ], რადგან ტყე ჩვენი სახლის ნაწილია და მის გარეშე სიცოცხლე ძნელია. ბავშვებო, ტყე ყველამ ერთად დავიცვათ.';
+  check('the longest paragraph has the most words a game takes', longest.replace(/[[\]]/g, '').split(/\s+/).length === rules.TEXT_GAPS_WORDS_MAX);
+  const configs = [
+    ka,
+    rules.normalizeTextGapsConfig({ text: longest, extra: 'ბინადრობენ\nაგროვებს' }),
+    rules.normalizeTextGapsConfig({ text: longest, extra: 'ბინადრობენ', show_example: 1 }),
+    rules.normalizeTextGapsConfig({ text: 'Осень пришла. Листья [желтеют]. Белка [собирает] орехи. Птицы [улетают] на юг.', extra: 'собирают' }),
+    rules.normalizeTextGapsConfig({ text: 'The [cat] sat on the [mat]. It was [happy].', extra: 'dog\nhat' }),
+  ];
+  const stages = [[852, 393, { top: 56, left: 115, right: 59, bottom: 21 }], [667, 375, { top: 56, left: 64 }], [640, 360, { top: 52, left: 60 }], [568, 320, { top: 52, left: 56 }], [1250, 750, {}], [1024, 768, { top: 70 }], [390, 700, { top: 60 }]];
+  let whole = true;
+  let readable = true;
+  let detail = '';
+  stages.forEach(([w, h, insets]) => configs.forEach((config, index) => {
+    const layout = rules.layoutTextGaps(w, h, config, insets);
+    const stage = { left: insets.left || 0, top: insets.top || 0, width: w - (insets.left || 0) - (insets.right || 0), height: h - (insets.top || 0) - (insets.bottom || 0) };
+    const gap = layout && layout.gaps[0];
+    const written = config.pieces.flatMap((piece) => piece.parts.filter((part) => part.type === 'text').map((part) => part.text));
+    const boxes = layout ? [...layout.texts.map((item) => item.rect), ...layout.gaps] : [];
+    const ok = layout && layout.gaps.length === config.answers.length
+      && layout.gaps.every((rect) => rect && Math.abs(rect.width - gap.width) < 1e-6 && Math.abs(rect.height - gap.height) < 1e-6 && inside(rect, layout.sheet))
+      && layout.texts.map((item) => item.text).join('|') === written.join('|')
+      && layout.texts.every((item) => inside(item.rect, layout.sheet) && Math.abs(item.rect.width - rules.textLineUnits(item.text) * layout.line) < 1e-6)
+      && boxes.every((a, i) => boxes.every((b, j) => i === j || !overlap(a, b)))
+      && [...config.answers, ...config.bank.map((chip) => chip.text)].every((word) => rules.textLineUnits(word) * layout.line <= gap.width + 1e-6)
+      && layout.chips.length === config.bank.length
+      && layout.chips.every((rect, i) => rect.height >= 44 - 1e-6 && inside(rect, stage) && !overlap(rect, layout.sheet)
+        && rules.textLineUnits(config.bank[i].text) * layout.line <= rect.width + 1e-6
+        && layout.chips.every((other, j) => i === j || !overlap(rect, other)))
+      && inside(layout.sheet, stage) && inside(layout.bounds, stage);
+    if (!ok && whole) { whole = false; detail = `${w}x${h} config ${index}: ${JSON.stringify(layout)}`; }
+    // A phone on its side writes the longest paragraph at a book's size at least, a short one bigger: judged by
+    // how tall the small letters stand (ა's height), as text_order's strips are.
+    const small = -rules.glyphShape('ა').box.y / rules.OUTLINE_EM;
+    // Sixty words and seven words in the bank on the smallest phone, 568 by 320, are the one case under a book's size.
+    const least = index === 1 || index === 2 ? (w < 600 ? 7.5 : 9) : 10.5;
+    if (layout && w >= 560 && h < 450 && layout.line * small < least && readable) { readable = false; detail = `${w}x${h} config ${index}: small letters ${layout.line * small} px`; }
+  }));
+  check('on every stage the paragraph is written whole on its sheet, every gap of one size, the bank under it, apart, a finger high', whole, detail);
+  check('on a phone on its side sixty words are read (at 9 px from 640 by 360 up), a short paragraph bigger', readable, detail);
+  const wide = rules.layoutTextGaps(1250, 750, configs[4], {});
+  check('a short paragraph writes at its biggest on a big screen', wide.line > rules.TEXT_GAPS_LAYOUT.maxLine - 0.01);
+  const squat = rules.layoutTextGaps(568, 260, configs[1], { top: 40 });
+  check('a stage too short for the bank a finger high takes it lower, never none', squat !== null && squat.chips.every((rect) => rect.height >= rules.TEXT_GAPS_LAYOUT.leastChip - 1e-6));
+  check('no gaps, no layout', rules.layoutTextGaps(852, 393, { pieces: [], answers: [], bank: [] }, {}) === null);
+}
+
 section('word_sort: words sorted into baskets');
 
 {
