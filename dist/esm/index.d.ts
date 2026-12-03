@@ -2972,9 +2972,12 @@ export declare const TEXT_FIND_LAYOUT: {
     /** Between the question and the sheet, in lines, never under `minGap` px. */
     readonly headGap: 0.35;
     readonly minGap: 6;
-    /** A word found is underlined: the line's thickness, and how far under the writing, in lines. */
+    /**
+     * A word found is underlined: the line's thickness, and where its middle stands from the bottom of the
+     * piece's box, in lines — just under the letters that hang below the line (ფ, ყ), where the workbook's pen goes.
+     */
     readonly underline: 0.13;
-    readonly underlineDrop: 0.12;
+    readonly underlineDrop: -0.06;
     /** A sentence's band: its height, and its air at either end, in lines. */
     readonly band: 1.3;
     readonly bandPad: 0.08;
