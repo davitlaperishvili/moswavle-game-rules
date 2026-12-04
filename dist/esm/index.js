@@ -8266,6 +8266,8 @@ export const WORD_FORM_LAYOUT = {
     minKey: 34,
     leastKey: 28,
     keyGap: 6,
+    /** Keys this high, in px, are a finger's whole: under the sheet they give up height past it for a sentence in fewer lines, never under it. */
+    comfortKey: 42,
 };
 /**
  * Where what is typed stands in a gap's plate at a line of `line` px: from its
@@ -8290,7 +8292,9 @@ export function wordFormEntryRect(slot, line, text, centred = false) {
  * across the bottom or as a block at the right, and the sheet with the
  * sentence in the rest, the dots over it — whichever writes the sentences
  * biggest, up to a size that reads well (`comfortLine`); past it the one that
- * sets them in fewer lines, then the bigger writing, then the bigger keys. Every sentence is set at one size on one sheet, each
+ * sets the sentences in fewer lines — keys under the sheet may give up height
+ * for it down to a finger's whole (`comfortKey`) — then the bigger keys, then
+ * the bigger writing. Every sentence is set at one size on one sheet, each
  * in its middle, the tag over its gap, so nothing moves as the next comes.
  * `voice` is how far the instruction voice's speaker reaches into the stage
  * from its bottom-left corner: nothing goes there, and only what stands that
@@ -8380,22 +8384,34 @@ export function layoutWordForm(stageWidth, stageHeight, config, insets = {}, voi
         }
         return low > 1 ? fits(low, region) : null;
     };
+    // A region at its biggest writing, and at the size that reads well where that sets the sentences in fewer lines.
+    const fitsOf = (region) => {
+        const most = biggest(region);
+        if (!most)
+            return [];
+        const comfortable = most.line > L.comfortLine + 0.5 ? fits(L.comfortLine, region) : null;
+        return comfortable && comfortable.lines < most.lines ? [most, comfortable] : [most];
+    };
     const plans = (minKey) => {
         const found = [];
         // The keys in rows across the bottom, clear of the speaker; the sheet over them across the whole width unless it reaches as low.
         const keysWidth = area.left + area.width - clearLeft;
         for (let rows = 2; rows <= 4; rows += 1) {
             const columns = Math.ceil(keys.length / rows);
-            const key = Math.min(L.maxKey, (keysWidth - L.keyGap * (columns - 1)) / columns / L.keyAspect);
-            if (key < minKey)
-                continue;
-            const height = rows * key + (rows - 1) * L.keyGap;
-            const bottom = area.top + area.height - height - gap;
-            const left = bottom > cornerTop ? clearLeft : area.left;
-            const region = { left, top: area.top, width: area.left + area.width - left, height: bottom - area.top };
-            const fit = biggest(region);
-            if (fit)
-                found.push({ fit, region, keysBeside: false, columns, rows, key });
+            const widest = Math.min(L.maxKey, (keysWidth - L.keyGap * (columns - 1)) / columns / L.keyAspect);
+            // As wide as the row lets them, or lower, down to a finger's whole, to leave the sentence more height.
+            const sizes = [widest];
+            for (let lower = widest - 2; lower >= Math.max(minKey, L.comfortKey); lower -= 2)
+                sizes.push(lower);
+            for (const key of sizes) {
+                if (key < minKey)
+                    continue;
+                const height = rows * key + (rows - 1) * L.keyGap;
+                const bottom = area.top + area.height - height - gap;
+                const left = bottom > cornerTop ? clearLeft : area.left;
+                const region = { left, top: area.top, width: area.left + area.width - left, height: bottom - area.top };
+                fitsOf(region).forEach((fit) => found.push({ fit, region, keysBeside: false, columns, rows, key }));
+            }
         }
         // The keys as a block at the right; the sheet at the left, clear of the speaker's strip or above its corner.
         for (let columns = 4; columns <= 9; columns += 1) {
@@ -8409,24 +8425,25 @@ export function layoutWordForm(stageWidth, stageHeight, config, insets = {}, voi
             if (hasVoice)
                 regions.push({ left: area.left, top: area.top, width: right - area.left, height: Math.min(area.height, cornerTop - area.top) });
             for (const region of regions) {
-                const fit = biggest(region);
-                if (fit)
-                    found.push({ fit, region, keysBeside: true, columns, rows, key });
+                fitsOf(region).forEach((fit) => found.push({ fit, region, keysBeside: true, columns, rows, key }));
             }
         }
         return found;
     };
     // The biggest writing wins up to a size that reads well; past it the fewer lines (a sentence read whole, not a
-    // word a line), then the bigger writing, then the bigger keys.
+    // word a line), then the bigger keys up to a finger's whole, then the bigger keys, then the bigger writing.
     const better = (plan, best) => {
         const comfort = (fit) => Math.min(fit.line, L.comfortLine);
         if (Math.abs(comfort(plan.fit) - comfort(best.fit)) > 0.5)
             return comfort(plan.fit) > comfort(best.fit);
         if (plan.fit.lines !== best.fit.lines)
             return plan.fit.lines < best.fit.lines;
-        if (Math.abs(plan.fit.line - best.fit.line) > 0.5)
-            return plan.fit.line > best.fit.line;
-        return plan.key > best.key + 1e-6;
+        const finger = (candidate) => Math.min(candidate.key, L.comfortKey);
+        if (Math.abs(finger(plan) - finger(best)) > 0.5)
+            return finger(plan) > finger(best);
+        if (Math.abs(plan.key - best.key) > 0.5)
+            return plan.key > best.key;
+        return plan.fit.line > best.fit.line + 1e-6;
     };
     const choose = (found) => found.reduce((best, plan) => (!best || better(plan, best) ? plan : best), null);
     let plan = choose(plans(L.minKey));

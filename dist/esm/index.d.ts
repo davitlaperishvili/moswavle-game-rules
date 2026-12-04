@@ -3690,6 +3690,8 @@ export declare const WORD_FORM_LAYOUT: {
     readonly minKey: 34;
     readonly leastKey: 28;
     readonly keyGap: 6;
+    /** Keys this high, in px, are a finger's whole: under the sheet they give up height past it for a sentence in fewer lines, never under it. */
+    readonly comfortKey: 42;
 };
 export type WordFormText = {
     text: string;
@@ -3737,7 +3739,9 @@ export declare function wordFormEntryRect(slot: BoardRect, line: number, text: s
  * across the bottom or as a block at the right, and the sheet with the
  * sentence in the rest, the dots over it — whichever writes the sentences
  * biggest, up to a size that reads well (`comfortLine`); past it the one that
- * sets them in fewer lines, then the bigger writing, then the bigger keys. Every sentence is set at one size on one sheet, each
+ * sets the sentences in fewer lines — keys under the sheet may give up height
+ * for it down to a finger's whole (`comfortKey`) — then the bigger keys, then
+ * the bigger writing. Every sentence is set at one size on one sheet, each
  * in its middle, the tag over its gap, so nothing moves as the next comes.
  * `voice` is how far the instruction voice's speaker reaches into the stage
  * from its bottom-left corner: nothing goes there, and only what stands that

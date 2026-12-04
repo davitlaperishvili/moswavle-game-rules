@@ -3687,6 +3687,10 @@ section('word_form: a word written in the form its sentence needs');
       && sizes['667x323:' + index].sentences.every((set) => linesOf(set) === 1)),
     [0, 1].map((index) => sizes['667x323:' + index].sentences.map(linesOf).join()).join(' | '));
   check('a long sentence takes more lines rather than smaller letters', sizes['667x323:3'].line >= rules.WORD_FORM_LAYOUT.comfortLine);
+  const bare = rules.layoutWordForm(667, 323, verbs, {}, {});
+  check('with no speaker the keys under the sheet give up a little height rather than set a sentence a word a line beside them',
+    bare && !bare.keysBeside && bare.keys[0].height >= rules.WORD_FORM_LAYOUT.comfortKey - 1e-6 && bare.line >= rules.WORD_FORM_LAYOUT.comfortLine
+      && Math.max(...bare.sentences.map(linesOf)) <= 2, bare && `${bare.line} ${bare.keys[0].height} ${bare.sentences.map(linesOf)}`);
   check('keys under the sheet start right of the speaker', Object.entries(sizes).filter(([key, layout]) => key.startsWith('568x272') && !layout.keysBeside)
     .every(([, layout]) => layout.keys.every((rect) => rect.left >= 59)));
   check('no sentences, no layout', rules.layoutWordForm(852, 393, { sentences: [], keys: [] }, {}) === null);
