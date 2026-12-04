@@ -11184,6 +11184,8 @@ export function resolveWordFormEntry(
 export const WORD_FORM_LAYOUT = {
   /** A line of writing is never taller than this, in px: past it a sentence only breaks into more lines. */
   maxLine: 30,
+  /** Writing this big, in px, reads well: past it a sentence set in fewer lines wins over bigger letters. */
+  comfortLine: 24,
   /** Under this, in px, the keys give up their height first. */
   minLine: 14,
   /** A line of the sentence, in lines: room for the gap's plate. */
@@ -11265,8 +11267,8 @@ export function wordFormEntryRect(slot: BoardRect, line: number, text: string, c
  * covers the stage; in what `insets` leave, the keys stand either in rows
  * across the bottom or as a block at the right, and the sheet with the
  * sentence in the rest, the dots over it — whichever writes the sentences
- * biggest; of two as big, the one that sets them in fewer lines, then the one
- * with the bigger keys. Every sentence is set at one size on one sheet, each
+ * biggest, up to a size that reads well (`comfortLine`); past it the one that
+ * sets them in fewer lines, then the bigger writing, then the bigger keys. Every sentence is set at one size on one sheet, each
  * in its middle, the tag over its gap, so nothing moves as the next comes.
  * `voice` is how far the instruction voice's speaker reaches into the stage
  * from its bottom-left corner: nothing goes there, and only what stands that
@@ -11394,10 +11396,13 @@ export function layoutWordForm(
     return found;
   };
 
-  // The biggest writing wins; of two as big, the fewer lines, then the bigger keys.
+  // The biggest writing wins up to a size that reads well; past it the fewer lines (a sentence read whole, not a
+  // word a line), then the bigger writing, then the bigger keys.
   const better = (plan: Plan, best: Plan) => {
-    if (Math.abs(plan.fit.line - best.fit.line) > 0.5) return plan.fit.line > best.fit.line;
+    const comfort = (fit: Fit) => Math.min(fit.line, L.comfortLine);
+    if (Math.abs(comfort(plan.fit) - comfort(best.fit)) > 0.5) return comfort(plan.fit) > comfort(best.fit);
     if (plan.fit.lines !== best.fit.lines) return plan.fit.lines < best.fit.lines;
+    if (Math.abs(plan.fit.line - best.fit.line) > 0.5) return plan.fit.line > best.fit.line;
     return plan.key > best.key + 1e-6;
   };
   const choose = (found: Plan[]) => found.reduce<Plan | null>((best, plan) => (!best || better(plan, best) ? plan : best), null);

@@ -3681,8 +3681,12 @@ section('word_form: a word written in the form its sentence needs');
   }));
   check('on a phone on its side the sentence is written at 11 px small letters at least (9.5 on the smallest), the keys a finger high',
     readable, phones.map((phone) => configs.map((_c, index) => `${phone}:${index} ${sizes[`${phone}:${index}`]?.line.toFixed(1)}`).join(' ')).join(' | '));
-  check('a short sentence is set in one line at the biggest writing on a phone on its side', sizes['667x323:0'].line > rules.WORD_FORM_LAYOUT.maxLine - 0.01
-    && new Set(sizes['667x323:1'].sentences[0].texts.map((text) => Math.round(text.rect.top))).size === 1);
+  const linesOf = (set) => new Set(set.texts.map((text) => Math.round(text.rect.top + text.rect.height / 2))).size;
+  check('on a phone on its side the workbook\x27s sentences are read whole: each in one line, at a size that reads well, the keys under them',
+    [0, 1].every((index) => sizes['667x323:' + index].line >= rules.WORD_FORM_LAYOUT.comfortLine && !sizes['667x323:' + index].keysBeside
+      && sizes['667x323:' + index].sentences.every((set) => linesOf(set) === 1)),
+    [0, 1].map((index) => sizes['667x323:' + index].sentences.map(linesOf).join()).join(' | '));
+  check('a long sentence takes more lines rather than smaller letters', sizes['667x323:3'].line >= rules.WORD_FORM_LAYOUT.comfortLine);
   check('keys under the sheet start right of the speaker', Object.entries(sizes).filter(([key, layout]) => key.startsWith('568x272') && !layout.keysBeside)
     .every(([, layout]) => layout.keys.every((rect) => rect.left >= 59)));
   check('no sentences, no layout', rules.layoutWordForm(852, 393, { sentences: [], keys: [] }, {}) === null);

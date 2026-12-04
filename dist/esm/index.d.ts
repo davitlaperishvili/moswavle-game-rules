@@ -3661,6 +3661,8 @@ export declare function resolveWordFormEntry(config: Pick<WordFormConfig, "sente
 export declare const WORD_FORM_LAYOUT: {
     /** A line of writing is never taller than this, in px: past it a sentence only breaks into more lines. */
     readonly maxLine: 30;
+    /** Writing this big, in px, reads well: past it a sentence set in fewer lines wins over bigger letters. */
+    readonly comfortLine: 24;
     /** Under this, in px, the keys give up their height first. */
     readonly minLine: 14;
     /** A line of the sentence, in lines: room for the gap's plate. */
@@ -3734,8 +3736,8 @@ export declare function wordFormEntryRect(slot: BoardRect, line: number, text: s
  * covers the stage; in what `insets` leave, the keys stand either in rows
  * across the bottom or as a block at the right, and the sheet with the
  * sentence in the rest, the dots over it — whichever writes the sentences
- * biggest; of two as big, the one that sets them in fewer lines, then the one
- * with the bigger keys. Every sentence is set at one size on one sheet, each
+ * biggest, up to a size that reads well (`comfortLine`); past it the one that
+ * sets them in fewer lines, then the bigger writing, then the bigger keys. Every sentence is set at one size on one sheet, each
  * in its middle, the tag over its gap, so nothing moves as the next comes.
  * `voice` is how far the instruction voice's speaker reaches into the stage
  * from its bottom-left corner: nothing goes there, and only what stands that
