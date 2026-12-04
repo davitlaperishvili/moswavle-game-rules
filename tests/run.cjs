@@ -2251,7 +2251,7 @@ section('reading_text: a text to read and questions about it');
   check('no more than three answers, the right one kept', make([q('რა?', 'a', 'b', 'c', 'd', 'e')]).questions[0].answers.length === rules.READING_TEXT_ANSWERS_MAX
     && make([{ question: 'რა?', answers: [{ text: 'b' }, { text: 'c' }, { text: 'd' }, { text: 'a', is_correct: true }] }]).questions[0].answers.some((answer) => answer.text === 'a'));
   check('no more than three questions', make([q('1', 'a', 'b'), q('2', 'a', 'b'), q('3', 'a', 'b'), q('4', 'a', 'b')]).questions.length === rules.READING_TEXT_QUESTIONS_MAX);
-  check('the text may come as a passage, its line breaks as spaces', rules.normalizeReadingTextConfig({ id: 1 }, { passage: ' one\ntwo  three ', questions: [] }).text === 'one two three');
+  check('the text may come as a passage, its lines kept and the spaces of each made one', rules.normalizeReadingTextConfig({ id: 1 }, { passage: ' one \r\n two  three \n \n\n four ', questions: [] }).text === 'one\ntwo three\n\nfour');
 
   const tap = rules.resolveReadingTextTap;
   const first = game.questions[0];
@@ -2296,6 +2296,40 @@ section('reading_text: a text to read and questions about it');
   check('the lines of the text start at one edge', new Set(phone.lines.map((line) => Math.round(line.left))).size === 1);
   check('no text or no question, no game', rules.layoutReadingText(852, 393, { text: '', questions: game.questions }, {}) === null
     && rules.layoutReadingText(852, 393, { text: story, questions: [] }, {}) === null);
+
+  // A poem keeps its lines and stanzas (2026-12-04): grade 4 learns the line, the rhyme at its end and the stanza.
+  check('keepAuthorLines: lines kept, a stanza after one empty line, the spaces of a line made one', rules.keepAuthorLines('  ა  ბ \r\n გ\r\rდ\n \n\n\nე ') === 'ა ბ\nგ\n\nდ\n\nე' && rules.keepAuthorLines('ა ბ') === 'ა ბ');
+  const poemQuestions = [
+    q('რომელი სიტყვები ერითმება ერთმანეთს?', 'ცივი — ხტივით', 'ტყე — ქვეყანას', 'თეთრი — მინდორი'),
+    q('რამდენი სტრიქონია ლექსში?', 'ოთხი', 'სამი', 'ხუთი'),
+    q('რომელ დროზეა ლექსი?', 'ზამთარზე', 'ზაფხულზე'),
+  ].map((item) => ({ question: item.question, answers: item.answers }));
+  const verse4 = 'ზამთარი მოვიდა თეთრი და ცივი,\nთოვლით დაფარა მინდორი, ტყე.\nბავშვები გარბიან ციგებით ხტივით,\nსიცილით ავსებენ მთელ ქვეყანას.';
+  const verse8 = `${verse4}\n\nფანჯარასთან ზის პატარა ნინო,\nუყურებს თოვლის ფანტელებს ჩუმად.\nდედა უმღერის ტკბილ ნანას ისევ,\nცეცხლი კი ღუღუნებს ბუხარში წყნარად.`;
+  const poem4 = make(poemQuestions, { text: verse4 });
+  const poem8 = make(poemQuestions, { text: verse8 });
+  let poemWhole = true;
+  let poemDetail = '';
+  // The smallest phone on its side (568 by 320, its stage 568 by 272), 667 by 375 (its stage 667 by 323), and the screens themselves.
+  [[568, 272, {}], [667, 323, {}], [568, 320, { top: 52, left: 56 }], [667, 375, { top: 56, left: 64 }]].forEach(([w, h, insets]) => [[poem4, 22], [poem8, 17]].forEach(([config, least], index) => {
+    const layout = rules.layoutReadingText(w, h, config, insets);
+    const stage = { left: insets.left || 0, top: insets.top || 0, width: w - (insets.left || 0), height: h - (insets.top || 0) };
+    const authored = config.text.split('\n').filter(Boolean);
+    const size = layout && layout.lines[0].height;
+    const stanzaAt = 4;
+    const ok = layout && layout.lines.map((line) => line.text).join('|') === authored.join('|')
+      && layout.lines.every((line) => inside(line, layout.sheet) && Math.abs(line.left - layout.lines[0].left) < 1e-6) && inside(layout.sheet, stage)
+      && layout.lines.slice(1).every((line, i) => Math.abs(line.top - layout.lines[i].top - size * (i + 1 === stanzaAt && index === 1 ? 1 + rules.READING_TEXT_LAYOUT.stanzaGap : 1)) < 1e-6)
+      && layout.steps.every((step) => !overlap(step.panel, layout.sheet) && step.cards.every((card) => inside(card, stage) && !overlap(card, layout.sheet)))
+      && size >= least;
+    if (!ok && poemWhole) { poemWhole = false; poemDetail = `${w}x${h} poem ${index}: ${layout && layout.arrangement} ${size} ${layout && layout.lines.map((line) => line.text).join('|')}`; }
+  }));
+  check('a poem stands in its lines, whole, a stanza after a little air, big on a phone on its side (4 lines 22 px, 8 lines 17 px a line)', poemWhole, poemDetail);
+  const longVerse = make(poemQuestions, { text: 'ზამთარი მოვიდა თეთრი და ცივი, თოვლით დაფარა მინდორი და ტყე, ბავშვები გარბიან ციგებით ხტივით,\nსიცილით ავსებენ.' });
+  const narrowVerse = rules.layoutReadingText(390, 700, longVerse, { top: 60 });
+  check('a line too long to keep goes on on the next, and the author\'s next line still starts its own', narrowVerse.lines.length > 2 && narrowVerse.lines[narrowVerse.lines.length - 1].text === 'სიცილით ავსებენ.', narrowVerse.lines.map((line) => line.text).join('|'));
+  const proseLines = rules.layoutReadingText(852, 393, game, { top: 56, left: 59, right: 59, bottom: 21 });
+  check('a text with no line break is set as one paragraph, as before', proseLines.lines.map((line) => line.text).join(' ') === story && proseLines.lines.slice(1).every((line, i) => Math.abs(line.top - proseLines.lines[i].top - line.height) < 1e-6));
   check('the timings and the gesture are there', rules.GAME_TIMINGS.readingText.nextQuestionMs > 0 && rules.GAME_TIMINGS_BY_KIND['reading-text'] === rules.GAME_TIMINGS.readingText && rules.GAME_GESTURES['reading-text'] === 'pick');
 }
 
@@ -3090,7 +3124,17 @@ section('text_find: words or a sentence found in a text');
   check('among words a bracket of four words stands written in', long.targets.length === 1 && long.pieces.length === 7 && long.pieces[6].text === 'და');
   const seven = rules.parseTextFind('[ა] [ბ] [გ] [დ] [ე] [ვ] [ზ] [თ]');
   check('six words to find at most: the rest stand written in', seven.targets.length === rules.TEXT_FIND_WORD_TARGETS_MAX && seven.pieces.length === 8);
-  check('lines made one; an empty bracket or one left open is dropped', rules.parseTextFind(' ა [ბ]\n\nგ [] დ [ე ').pieces.map((piece) => piece.text).join('|') === 'ა|ბ|გ|დ|ე' && rules.parseTextFind('ა [ბ]\nგ [] დ [ე ').targets.length === 1);
+  check('spaces made one; an empty bracket or one left open is dropped', rules.parseTextFind(' ა [ბ]\n\nგ [] დ [ე ').pieces.map((piece) => piece.text).join('|') === 'ა|ბ|გ|დ|ე' && rules.parseTextFind('ა [ბ]\nგ [] დ [ე ').targets.length === 1);
+  // A poem keeps its lines (2026-12-04): a piece that starts one says so, a stanza's too; a text in one line has neither.
+  const verse = rules.parseTextFind('ზამთარი [თეთრი]\r\nმოვიდა  ჩუმად,\n\n\nთოვლი [ცივი] და\n[დიდი] არის.');
+  check('a poem\'s lines are kept: a piece that starts one says so, a stanza\'s too', verse.pieces.map((piece) => `${piece.text}${piece.newLine ? (piece.stanza ? '2' : '1') : ''}`).join(' ') === 'ზამთარი თეთრი მოვიდა1 ჩუმად, თოვლი2 ცივი და დიდი1 არის.'
+    && verse.targets.join() === '1,5,7');
+  check('a text in one line has no line marks', belura && ka.pieces.every((piece) => !('newLine' in piece) && !('stanza' in piece)));
+  const acrossLine = rules.parseTextFind('ის [ძალიან\nცელქი] იყო', 'word');
+  check('among words a bracket over a line break stays one piece, on the line it starts', acrossLine.pieces.length === 3 && acrossLine.pieces[1].text === 'ძალიან ცელქი' && !acrossLine.pieces[1].newLine && !acrossLine.pieces[2].newLine);
+  const verseSentences = rules.parseTextFind('მოვიდა ზამთარი,\nთოვლი მოიტანა.\n[ბავშვები გარბიან\nციგებით მთაზე.]', 'sentence');
+  check('a line break ends no sentence: a sentence over two lines is one thing, its second line marked', verseSentences.items === 2 && verseSentences.targets.join() === '1'
+    && verseSentences.pieces.filter((piece) => piece.item === 0).length === 4 && verseSentences.pieces[2].newLine === true && verseSentences.pieces[6].newLine === true && verseSentences.pieces[6].item === 1);
   check('a bracket inside a word makes the word the thing', rules.parseTextFind('ფიც[არ]ის').pieces.length === 1 && rules.parseTextFind('ფიც[არ]ის').targets.join() === '0' && rules.parseTextFind('ფიც[არ]ის').pieces[0].text === 'ფიცარის');
 
   const story = 'ერთ სოფელში გლეხი ცხოვრობდა. მას დიდი ოჯახი ჰყავდა! [სახლში ხშირად პურიც კი არ ჰქონდათ.] ერთ დღეს გლეხი ქალაქში წავიდა… «რა ვქნა?» — ფიქრობდა ის.';
@@ -3138,6 +3182,9 @@ section('text_find: words or a sentence found in a text');
     fixed,
     rules.normalizeTextFindConfig({ text: 'Белка [собирает] орехи, а птицы [улетают] на юг.', question: 'Найди все глаголы' }),
     rules.normalizeTextFindConfig({ text: 'The [cat] sat on the mat.', question: '' }),
+    // Poems in their lines and stanzas: words found, and a sentence over two lines.
+    rules.normalizeTextFindConfig({ text: 'ზამთარი მოვიდა [თეთრი] და [ცივი],\nთოვლით დაფარა მინდორი, ტყე.\n\nბავშვები გარბიან [მხიარული],\nსიცილით ავსებენ მთელ ქვეყანას.', question: 'შეეხე სიტყვებს, რომლებიც პასუხობს კითხვას: როგორი?' }),
+    rules.normalizeTextFindConfig({ text: 'მოვიდა ზამთარი თეთრი და ცივი,\nთოვლით დაფარა მინდორი და ტყე.\n[ბავშვები გარბიან ციგებით მთაზე,\nსიცილით ავსებენ მთელ ქვეყანას.]\n\nსაღამოს ბრუნდებიან სახლში,\nბუხართან თბებიან დედასთან ერთად.', unit: 'sentence', question: 'რომელი წინადადება მოგვითხრობს ბავშვებზე?' }),
   ];
   const stages = [[852, 393, { top: 56, left: 115, right: 59, bottom: 21 }], [667, 375, { top: 56, left: 64 }], [640, 360, { top: 52, left: 60 }], [568, 320, { top: 52, left: 56 }], [1250, 750, {}], [1024, 768, { top: 70 }], [390, 700, { top: 60 }]];
   let whole = true;
@@ -3179,6 +3226,32 @@ section('text_find: words or a sentence found in a text');
   check('a sentence is a band on each line it holds', Array.from({ length: configs[1].items }, (_x, item) => item).every((item) => across.bands.filter((band) => band.item === item).length === linesOf(item))
     && across.bands.length > configs[1].items);
   check('nothing to find, no layout', rules.layoutTextFind(852, 393, { unit: 'word', question: '', pieces: [], targets: [] }, {}) === null);
+  // A poem on the smallest phone on its side (568 by 320, its stage 568 by 272) and 667 by 375 (its stage 667 by 323).
+  const rowsOf = (config, layout) => {
+    const rows = [];
+    config.pieces.forEach((piece, i) => {
+      const top = Math.round(layout.pieces[i].top * 100) / 100;
+      if (!rows.length || rows[rows.length - 1].top !== top) rows.push({ top, first: i });
+    });
+    return rows;
+  };
+  let poemRows = true;
+  let poemDetail = '';
+  [[568, 272], [667, 323], [568, 320], [667, 375]].forEach(([w, h]) => [configs[5], configs[6]].forEach((config) => {
+    const layout = rules.layoutTextFind(w, h, config, {});
+    const rows = rowsOf(config, layout);
+    const lineStarts = config.pieces.map((piece, i) => (i === 0 || piece.newLine ? i : -1)).filter((i) => i >= 0);
+    const row = layout.line * (config.unit === 'word' ? rules.TEXT_FIND_LAYOUT.wordSpacing : rules.TEXT_FIND_LAYOUT.sentenceSpacing);
+    const air = rules.TEXT_FIND_LAYOUT.stanzaGap * layout.line;
+    const ok = rows.map((item) => item.first).join() === lineStarts.join()
+      && rows.slice(1).every((item, i) => Math.abs(item.top - rows[i].top - row - (config.pieces[item.first].stanza ? air : 0)) < 0.02)
+      && layout.line >= (config.unit === 'word' ? 24 : 20);
+    if (!ok && poemRows) { poemRows = false; poemDetail = `${w}x${h} ${config.unit}: rows ${JSON.stringify(rows)} line ${layout.line}`; }
+  }));
+  check('a poem stands in its lines, whole, a stanza after a little air, big on a phone on its side', poemRows, poemDetail);
+  const narrowPoem = rules.normalizeTextFindConfig({ text: 'ზამთარი მოვიდა თეთრი და ცივი, თოვლით დაფარა მინდორი და ტყე,\n[ბავშვები] გარბიან.', question: '' });
+  const narrow = rules.layoutTextFind(390, 700, narrowPoem, { top: 60 });
+  check('a line too long for a narrow stage goes on on the next', rowsOf(narrowPoem, narrow).length > 2 && narrow.line > 14, JSON.stringify([rowsOf(narrowPoem, narrow).length, narrow.line]));
   check('the timings and the gesture are there', rules.GAME_TIMINGS.textFind.markMs > 0 && rules.GAME_TIMINGS_BY_KIND['text-find'] === rules.GAME_TIMINGS.textFind && rules.GAME_GESTURES['text-find'] === 'pick' && rules.GAME_KIND_KEYS['text-find'] === 'textFind');
 }
 
@@ -4697,7 +4770,7 @@ section('the text games keep a long number whole: true_false, text_choice, readi
     questions: [{ question: 'Сколько живут в городе: 396 425 или 369 425?', answers: [{ text: '396 425', correct: true }, { text: '369 425' }] }],
   });
   check('reading_text: the text, its question and its answers keep their numbers whole',
-    reading.text === `В городе живут 396${NB}425 человек, а в селе — 2${NB}974.`
+    reading.text === `В городе живут 396${NB}425 человек,\nа в селе — 2${NB}974.`
       && reading.questions[0].question.includes(`396${NB}425 или 369${NB}425`)
       && reading.questions[0].answers.every((answer) => answer.text.includes(NB)));
 

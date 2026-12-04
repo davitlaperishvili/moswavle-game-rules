@@ -6492,12 +6492,15 @@ function readTextFindUnit(value) {
  * Among words, a bracket is one thing to tap (up to three words, with the marks
  * that cling to it) and may hold a misspelt word's right form after a bar,
  * `[ფიცარის|ფიცრის]`; among sentences, a bracket holds a sentence, and every
- * other sentence is a thing of its own. Lines and spaces are made one; brackets
- * past the most a game finds, and a bracket too long, stand written in; a bracket
- * with nothing in it, or left open, is dropped.
+ * other sentence is a thing of its own. The author's lines are kept (a poem's:
+ * `keepAuthorLines`), a piece that starts one marked `newLine` — a line break
+ * ends no sentence, and among words a bracket's words stay one piece on one
+ * line; other spaces are made one. Brackets past the most a game finds, and a
+ * bracket too long, stand written in; a bracket with nothing in it, or left
+ * open, is dropped.
  */
 export function parseTextFind(source, unit = "word") {
-    const text = (extractText(source) ?? "").replace(/\s+/g, " ").trim();
+    const text = keepAuthorLines(extractText(source) ?? "");
     const most = unit === "sentence" ? TEXT_FIND_SENTENCE_TARGETS_MAX : TEXT_FIND_WORD_TARGETS_MAX;
     // Every character with the bracket it stands in (-1 outside one); each bracket's right form, if it has one.
     const chars = [];
@@ -6515,7 +6518,7 @@ export function parseTextFind(source, unit = "word") {
         const [asWritten, ...rest] = match[1].split("|");
         const wrong = asWritten.trim();
         const right = rest.join("|").trim();
-        const length = wrong.split(" ").filter(Boolean).length;
+        const length = wrong.split(/\s+/).filter(Boolean).length;
         if (wrong && fixes.length < most && (unit === "sentence" || length <= TEXT_FIND_TARGET_WORDS_MAX)) {
             fixes.push(unit === "word" && right && right !== wrong ? right : null);
             words.push(length);
@@ -6528,31 +6531,42 @@ export function parseTextFind(source, unit = "word") {
         from = match.index + match[0].length;
     }
     pushOutside(text.slice(from));
-    // Cut at the spaces; a word belongs to the bracket any of its letters stands in.
+    // Cut at the spaces; a word belongs to the bracket any of its letters stands in. A line break
+    // before a word is kept with it: 1 a line, 2 a stanza.
     const cut = [];
     let current = [];
+    let pending = 0;
     const close = () => {
         if (current.length > 0) {
-            cut.push({ chars: current, bracket: current.find((item) => item.bracket >= 0)?.bracket ?? -1 });
+            cut.push({ chars: current, bracket: current.find((item) => item.bracket >= 0)?.bracket ?? -1, breakBefore: cut.length > 0 ? pending : 0 });
+            pending = 0;
         }
         current = [];
     };
     for (const item of chars) {
-        if (item.ch === " ")
+        if (item.ch === "\n") {
             close();
-        else
+            pending = Math.min(pending + 1, 2);
+        }
+        else if (item.ch === " ") {
+            close();
+        }
+        else {
             current.push(item);
+        }
     }
     close();
     const pieces = [];
     const targets = [];
     const textOf = (list) => list.map((item) => item.ch).join("");
+    // Only a piece that starts a line says so: a text with no line break is as it always was.
+    const lineOf = (breakBefore) => breakBefore > 0 ? { newLine: true, stanza: breakBefore > 1 } : {};
     if (unit === "word") {
         // A bracket's words are one piece: one thing to tap, its right form in place of what is written.
         for (let index = 0; index < cut.length; index += 1) {
             const word = cut[index];
             if (word.bracket < 0) {
-                pieces.push({ text: textOf(word.chars), fixed: null, item: pieces.length });
+                pieces.push({ text: textOf(word.chars), fixed: null, item: pieces.length, ...lineOf(word.breakBefore) });
                 continue;
             }
             const group = [word];
@@ -6569,6 +6583,7 @@ export function parseTextFind(source, unit = "word") {
                 text: textOf(all),
                 fixed: right ? textOf(all.slice(0, first)) + right + textOf(all.slice(last + 1)) : null,
                 item: pieces.length,
+                ...lineOf(word.breakBefore),
             });
         }
         return { pieces, items: pieces.length, targets };
@@ -6588,7 +6603,7 @@ export function parseTextFind(source, unit = "word") {
         }
         inBracket = word.bracket;
         ended = TEXT_FIND_SENTENCE_END.test(written);
-        pieces.push({ text: written, fixed: null, item });
+        pieces.push({ text: written, fixed: null, item, ...lineOf(word.breakBefore) });
     }
     return { pieces, items: item + 1, targets };
 }
@@ -6677,6 +6692,10 @@ export const TEXT_FIND_LAYOUT = {
     /** A sentence's band: its height, and its air at either end, in lines. */
     band: 1.3,
     bandPad: 0.08,
+    /** The air before a stanza of a poem, in lines of the text's writing. */
+    stanzaGap: 0.5,
+    /** A text in the author's lines keeps them whole unless breaking them writes it at least this much bigger (1 / 0.8). */
+    wholeLines: 0.8,
 };
 /**
  * Where the question, its rings and the text go. The background covers the
@@ -6684,7 +6703,10 @@ export const TEXT_FIND_LAYOUT = {
  * rings at its right, the two as one group a little above the middle. The text's
  * pieces are set in lines as a book sets them, each as wide as the wider of its
  * two forms so a word turning right moves nothing, at the biggest writing for
- * which the question, in three lines at most, and the sheet both fit.
+ * which the question, in three lines at most, and the sheet both fit. A text
+ * written in lines (a poem) starts each where its author does, a stanza after a
+ * little air, and keeps its lines whole unless breaking them writes it a quarter
+ * bigger.
  */
 export function layoutTextFind(stageWidth, stageHeight, config, insets = {}) {
     const L = TEXT_FIND_LAYOUT;
@@ -6708,30 +6730,45 @@ export function layoutTextFind(stageWidth, stageHeight, config, insets = {}) {
     const questionUnits = questionWords.map((word) => textLineUnits(word));
     const spacing = config.unit === "sentence" ? L.sentenceSpacing : L.wordSpacing;
     const rings = config.targets.length;
-    // Everything at a line of `line` px; null when it does not fit.
-    const place = (line) => {
+    const authored = config.pieces.some((piece) => piece.newLine);
+    // Everything at a line of `line` px; null when it does not fit, or with `whole` when a line of the author's is broken.
+    const place = (line, whole = false) => {
         const textRoom = area.width - L.sheetPadX * 2 * line;
         if (textRoom <= 0 || pieceUnits.some((units) => units * line > textRoom + 1e-6)) {
             return null;
         }
-        // The text's lines, as a book sets them: as many pieces as go.
+        // The text's lines, as a book sets them: as many pieces as go, a new one where the author starts one.
         const lines = [];
+        // The air above each line: a stanza's, else none.
+        const airs = [];
         let width = 0;
+        let broken = false;
         pieceUnits.forEach((units, index) => {
             const current = lines[lines.length - 1];
-            if (current && (width + space + units) * line <= textRoom + 1e-6) {
+            const piece = config.pieces[index];
+            if (current && !piece.newLine && (width + space + units) * line <= textRoom + 1e-6) {
                 current.push(index);
                 width += space + units;
             }
             else {
+                broken = broken || (current !== undefined && !piece.newLine);
                 lines.push([index]);
+                airs.push(current && piece.stanza ? L.stanzaGap * line : 0);
                 width = units;
             }
         });
+        if (whole && broken) {
+            return null;
+        }
         const lineWidths = lines.map((indexes) => indexes.reduce((sum, index, at) => sum + pieceUnits[index] + (at > 0 ? space : 0), 0) * line);
         const row = line * spacing;
+        const rowTops = [];
+        airs.reduce((top, air, index) => {
+            rowTops[index] = top + air;
+            return top + air + row;
+        }, 0);
         const sheetWidth = Math.max(...lineWidths) + L.sheetPadX * 2 * line;
-        const sheetHeight = lines.length * row + L.sheetPadY * 2 * line;
+        const sheetHeight = rowTops[lines.length - 1] + row + L.sheetPadY * 2 * line;
         // The question's lines beside its rings.
         const questionLine = line * L.question;
         const ring = L.ring * questionLine;
@@ -6798,7 +6835,7 @@ export function layoutTextFind(stageWidth, stageHeight, config, insets = {}) {
         const bandHeight = Math.min(row, L.band * line);
         const bandPad = L.bandPad * line;
         lines.forEach((indexes, lineIndex) => {
-            const rowTop = sheet.top + padY + lineIndex * row;
+            const rowTop = sheet.top + padY + rowTops[lineIndex];
             let x = sheet.left + padX;
             indexes.forEach((pieceIndex, at) => {
                 if (at > 0)
@@ -6807,8 +6844,9 @@ export function layoutTextFind(stageWidth, stageHeight, config, insets = {}) {
                 pieces[pieceIndex] = { left: x, top: rowTop + (row - line) / 2, width: pieceWidth, height: line };
                 const hitLeft = at === 0 ? x - padX : x - halfSpace;
                 const hitRight = at === indexes.length - 1 ? x + pieceWidth + padX : x + pieceWidth + halfSpace;
-                const hitTop = lineIndex === 0 ? rowTop - padY : rowTop;
-                const hitBottom = lineIndex === lines.length - 1 ? rowTop + row + padY : rowTop + row;
+                // A stanza's air is shared by the rows on either side of it.
+                const hitTop = lineIndex === 0 ? rowTop - padY : rowTop - airs[lineIndex] / 2;
+                const hitBottom = lineIndex === lines.length - 1 ? rowTop + row + padY : rowTop + row + airs[lineIndex + 1] / 2;
                 hits[pieceIndex] = { left: hitLeft, top: hitTop, width: hitRight - hitLeft, height: hitBottom - hitTop };
                 const item = config.pieces[pieceIndex].item;
                 const last = bands[bands.length - 1];
@@ -6833,17 +6871,25 @@ export function layoutTextFind(stageWidth, stageHeight, config, insets = {}) {
             bounds: { left: Math.min(headLeft, sheet.left), top, width: Math.max(headWidth, sheetWidth), height: total },
         };
     };
-    // The biggest writing that fits.
-    let low = 0;
-    let high = L.maxLine;
-    for (let step = 0; step < 20; step++) {
-        const middle = (low + high) / 2;
-        if (place(middle))
-            low = middle;
-        else
-            high = middle;
+    // The biggest writing that fits: with the author's lines kept whole too, which wins unless it is much smaller.
+    const biggest = (whole) => {
+        let low = 0;
+        let high = L.maxLine;
+        for (let step = 0; step < 20; step++) {
+            const middle = (low + high) / 2;
+            if (place(middle, whole))
+                low = middle;
+            else
+                high = middle;
+        }
+        return low;
+    };
+    const free = biggest(false);
+    const kept = authored ? biggest(true) : 0;
+    if (kept > 1 && kept >= free * L.wholeLines) {
+        return place(kept, true);
     }
-    return low > 1 ? place(low) : null;
+    return free > 1 ? place(free) : null;
 }
 // --- punctuation: the marks of a text put in their places ---------------------
 //
@@ -8897,6 +8943,22 @@ export function layoutLabelDiagram(stageWidth, stageHeight, config, insets = {})
 // answers in words and one of them is right. A right answer brings the next
 // question; a wrong one is crossed out and costs a life. Everything written
 // arrives in the language the game is played in: the server has chosen it.
+// A poem keeps its lines and stanzas as the author wrote them (2026-12-04):
+// the line, the rhyme at its end and the stanza are what grade 4 learns of it.
+/**
+ * A text in the lines its author set it in, for a text a child reads (a poem's
+ * lines, a story's paragraphs): a line break starts a line, an empty line
+ * between two starts a stanza (several are one), and the spaces of a line are
+ * made one. A text with no line break is one line of words, as it always was.
+ */
+export function keepAuthorLines(text) {
+    return text
+        .replace(/\r\n?/g, "\n")
+        .replace(/[^\S\n]+/g, " ")
+        .replace(/ *\n */g, "\n")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
+}
 export const READING_TEXT_QUESTIONS_MAX = 3;
 export const READING_TEXT_ANSWERS_MIN = 2;
 /** Beside a text, a fourth answer would not fit a phone at a size a child reads. */
@@ -8947,8 +9009,9 @@ export function normalizeReadingTextConfig(game, config) {
         .slice(0, READING_TEXT_QUESTIONS_MAX);
     const bg = normalizeBackground(config);
     return {
-        // The collapse reads U+202F as a space too; keepNumbersWhole puts it back, so a number is never split.
-        text: keepNumbersWhole((extractText(config.text) ?? extractText(config.passage) ?? "").replace(/\s+/g, " ").trim()),
+        // The author's lines kept, the spaces of each made one. That reads U+202F as a space too;
+        // keepNumbersWhole puts it back, so a number is never split.
+        text: keepNumbersWhole(keepAuthorLines(extractText(config.text) ?? extractText(config.passage) ?? "")),
         questions,
         bg_image: bg,
         time_limit: extractNumber(config.time_limit),
@@ -8985,22 +9048,33 @@ export const READING_TEXT_LAYOUT = {
     stackShares: [0.42, 0.5, 0.58],
     /** The question and its answers: a text game of its own, its lines kept near the text's. */
     question: { maxQuestionLine: 50, maxAnswerLine: 56, answerLines: 2, questionShare: 0.42 },
+    /** The air before a stanza, in lines of the text. */
+    stanzaGap: 0.5,
+    /**
+     * A text set in the author's lines keeps them whole — a poem's line and its rhyme —
+     * unless breaking them writes everything at least this much bigger (1 / 0.8: a quarter).
+     */
+    wholeLines: 0.8,
 };
 /**
  * A text's words set from the left into lines no wider than `units`, as a
- * book sets them. `advances` are the words' own widths in ems, measured once.
+ * book sets them. `advances` are the words' own widths in ems, measured once;
+ * `breaks` say where the author starts a line (1) or a stanza (2) before a word.
  */
-function wrapTextLines(words, advances, units) {
+function wrapTextLines(words, advances, breaks, units) {
     const space = textLineAdvance(" ");
     // The widest a line's letters may be, in ems: `textLineUnits` turned round.
     const room = units * TEXT_ART.lineHeight - TEXT_ART.pad * 2;
     const lines = [];
     let from = 0;
     let width = 0;
+    const close = (to) => {
+        lines.push({ text: words.slice(from, to).join(" "), stanza: lines.length > 0 && breaks[from] === 2, continued: lines.length > 0 && breaks[from] === 0 });
+        from = to;
+    };
     words.forEach((word, index) => {
-        if (index > from && width + space + advances[index] > room) {
-            lines.push(words.slice(from, index).join(" "));
-            from = index;
+        if (index > from && (breaks[index] > 0 || width + space + advances[index] > room)) {
+            close(index);
             width = advances[index];
         }
         else {
@@ -9008,27 +9082,50 @@ function wrapTextLines(words, advances, units) {
         }
     });
     if (from < words.length) {
-        lines.push(words.slice(from).join(" "));
+        close(words.length);
     }
     return lines;
 }
 /**
  * A text set as big as it goes into `width` × `height`, with its paddings:
- * the biggest size at which its lines, filled from the left, are no more than
- * the height holds — found by halving.
+ * the biggest size at which its lines, filled from the left and starting
+ * where the author starts one, are no more than the height holds — found by
+ * halving. `whole`: no line of the author's may be broken. `wrapped` when one
+ * of a text set in the author's lines is.
  */
-function fitPassage(text, width, height) {
+function fitAuthorPassage(text, width, height, whole = false) {
     const L = READING_TEXT_LAYOUT;
-    const words = text.split(" ").filter(Boolean);
+    const words = [];
+    const breaks = [];
+    text.split("\n").forEach((line, index, all) => {
+        line.split(" ").filter(Boolean).forEach((word, at) => {
+            words.push(word);
+            breaks.push(at > 0 || words.length === 1 ? 0 : index > 0 && all[index - 1] === "" ? 2 : 1);
+        });
+    });
+    const none = { lines: [], size: 0, wrapped: false };
     if (words.length === 0) {
-        return { lines: [], size: 0 };
+        return none;
     }
+    const authored = breaks.some((item) => item > 0);
     const advances = words.map((word) => textLineAdvance(word));
     const widest = Math.max(...words.map((word) => textLineUnits(word)));
-    const set = (size) => wrapTextLines(words, advances, width / size - L.passagePadX * 2);
-    const fits = (size) => widest <= width / size - L.passagePadX * 2 && (set(size).length + L.passagePadY * 2) * size <= height;
+    const set = (size) => wrapTextLines(words, advances, breaks, width / size - L.passagePadX * 2);
+    const fits = (size) => {
+        if (widest > width / size - L.passagePadX * 2) {
+            return false;
+        }
+        const lines = set(size);
+        const stanzas = lines.filter((line) => line.stanza).length;
+        return (!whole || !lines.some((line) => line.continued))
+            && (lines.length + stanzas * L.stanzaGap + L.passagePadY * 2) * size <= height;
+    };
+    const result = (size) => {
+        const lines = set(size);
+        return { lines, size, wrapped: authored && lines.some((line) => line.continued) };
+    };
     if (fits(L.maxPassageLine)) {
-        return { lines: set(L.maxPassageLine), size: L.maxPassageLine };
+        return result(L.maxPassageLine);
     }
     let low = 0;
     let high = L.maxPassageLine;
@@ -9041,7 +9138,12 @@ function fitPassage(text, width, height) {
             high = middle;
         }
     }
-    return low > 0 ? { lines: set(low), size: low } : { lines: [], size: 0 };
+    return low > 0 ? result(low) : none;
+}
+/** A text of one paragraph (a problem, a statement, a caption) set as big as it goes into `width` × `height`: `fitAuthorPassage` with no line of the author's. */
+function fitPassage(text, width, height) {
+    const passage = fitAuthorPassage(text.replace(/\n/g, " "), width, height);
+    return { lines: passage.lines.map((line) => line.text), size: passage.size };
 }
 /**
  * Where everything of a reading game goes on its stage. The background covers
@@ -9053,6 +9155,9 @@ function fitPassage(text, width, height) {
  * How much room the text takes is chosen so that the smallest of the three
  * writings — the text, a question, an answer — is as big as it can be, over
  * every question of the game: the text never moves when the next one is asked.
+ * A text written in lines (a poem) starts each where its author does, a stanza
+ * after a little air, and keeps its lines whole unless breaking them makes
+ * everything a quarter bigger: then a line too long goes on on the next.
  */
 export function layoutReadingText(stageWidth, stageHeight, config, insets = {}) {
     const L = READING_TEXT_LAYOUT;
@@ -9080,10 +9185,13 @@ export function layoutReadingText(stageWidth, stageHeight, config, insets = {}) 
         if (slot.width <= 0 || slot.height <= 0 || column.width <= 0 || column.height <= 0) {
             return;
         }
-        const passage = fitPassage(config.text, slot.width, slot.height);
-        if (passage.size <= 0) {
+        // A text in the author's lines is tried with none of them broken too.
+        const set = fitAuthorPassage(config.text, slot.width, slot.height);
+        if (set.size <= 0) {
             return;
         }
+        const whole = set.wrapped ? fitAuthorPassage(config.text, slot.width, slot.height, true) : null;
+        const passages = whole && whole.size > 0 ? [set, whole] : [set];
         // The question's own layout, given exactly the column: its edge is ours.
         const columnInsets = {
             left: column.left - edge,
@@ -9092,41 +9200,48 @@ export function layoutReadingText(stageWidth, stageHeight, config, insets = {}) 
             bottom: stageHeight - (column.top + column.height) - edge,
         };
         const steps = [];
-        let smallest = passage.size;
+        let asked = Infinity;
         for (const question of config.questions) {
             const step = layoutTextChoice(stageWidth, stageHeight, { question: question.question, questionImage: null, answers: question.answers }, columnInsets, L.question);
             if (!step) {
                 return;
             }
             steps.push(step);
-            smallest = Math.min(smallest, step.question[0]?.height ?? smallest, ...step.cards.map((card) => card.lines[0]?.height ?? smallest));
+            asked = Math.min(asked, step.question[0]?.height ?? asked, ...step.cards.map((card) => card.lines[0]?.height ?? asked));
         }
-        const textWidth = Math.max(...passage.lines.map((line) => textLineUnits(line))) * passage.size;
-        const sheetWidth = Math.min(slot.width, textWidth + L.passagePadX * 2 * passage.size);
-        const sheetHeight = Math.min(slot.height, (passage.lines.length + L.passagePadY * 2) * passage.size);
-        // Beside the questions the sheet stands in the middle of its height; over them, at the top.
-        const sheet = {
-            left: slot.left + (slot.width - sheetWidth) / 2,
-            top: slot.top + (arrangement === "side" ? (slot.height - sheetHeight) / 2 : slot.height - sheetHeight),
-            width: sheetWidth,
-            height: sheetHeight,
-        };
-        const lines = passage.lines.map((text, index) => {
-            const width = Math.min(textLineUnits(text) * passage.size, sheet.width - L.passagePadX * 2 * passage.size);
-            // A text is read from the left: its lines start at one edge.
-            return {
-                text,
-                left: sheet.left + L.passagePadX * passage.size,
-                top: sheet.top + L.passagePadY * passage.size + index * passage.size,
-                width,
-                height: passage.size,
+        for (const passage of passages) {
+            const smallest = Math.min(passage.size, asked);
+            const stanzas = passage.lines.filter((line) => line.stanza).length;
+            const textWidth = Math.max(...passage.lines.map((line) => textLineUnits(line.text))) * passage.size;
+            const sheetWidth = Math.min(slot.width, textWidth + L.passagePadX * 2 * passage.size);
+            const sheetHeight = Math.min(slot.height, (passage.lines.length + stanzas * L.stanzaGap + L.passagePadY * 2) * passage.size);
+            // Beside the questions the sheet stands in the middle of its height; over them, at the top.
+            const sheet = {
+                left: slot.left + (slot.width - sheetWidth) / 2,
+                top: slot.top + (arrangement === "side" ? (slot.height - sheetHeight) / 2 : slot.height - sheetHeight),
+                width: sheetWidth,
+                height: sheetHeight,
             };
-        });
-        // Of two as good, the questions beside the text: a phone on its side has the width.
-        // Where every writing is at its biggest already, the text in fewer lines.
-        const score = smallest + (arrangement === "side" ? 0.25 : 0) - passage.lines.length * 1e-3;
-        if (!best || score > best.score + 1e-9) {
-            best = { score, layout: { sheet, lines, arrangement, steps } };
+            let gaps = 0;
+            const lines = passage.lines.map((line, index) => {
+                gaps += line.stanza ? L.stanzaGap : 0;
+                const width = Math.min(textLineUnits(line.text) * passage.size, sheet.width - L.passagePadX * 2 * passage.size);
+                // A text is read from the left: its lines start at one edge.
+                return {
+                    text: line.text,
+                    left: sheet.left + L.passagePadX * passage.size,
+                    top: sheet.top + L.passagePadY * passage.size + (index + gaps) * passage.size,
+                    width,
+                    height: passage.size,
+                };
+            });
+            // Of two as good, the questions beside the text: a phone on its side has the width.
+            // Where every writing is at its biggest already, the text in fewer lines. A line of
+            // the author's broken costs the whole layout a share, so it wins only by being bigger.
+            const score = (smallest + (arrangement === "side" ? 0.25 : 0) - passage.lines.length * 1e-3) * (passage.wrapped ? L.wholeLines : 1);
+            if (!best || score > best.score + 1e-9) {
+                best = { score, layout: { sheet, lines, arrangement, steps } };
+            }
         }
     };
     L.sideShares.forEach((share) => tryArrangement("side", share));

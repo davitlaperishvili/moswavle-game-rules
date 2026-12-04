@@ -2930,6 +2930,9 @@ export type TextFindPiece = {
     fixed: string | null;
     /** The thing it belongs to and is tapped with: a word (with words, a piece is its own) or a sentence. */
     item: number;
+    /** A line of the author's (a poem's) starts with it; `stanza` when an empty line stands before it too. */
+    newLine?: boolean;
+    stanza?: boolean;
 };
 export type TextFindConfig = {
     unit: TextFindUnit;
@@ -2954,9 +2957,12 @@ export type TextFindConfig = {
  * Among words, a bracket is one thing to tap (up to three words, with the marks
  * that cling to it) and may hold a misspelt word's right form after a bar,
  * `[ფიცარის|ფიცრის]`; among sentences, a bracket holds a sentence, and every
- * other sentence is a thing of its own. Lines and spaces are made one; brackets
- * past the most a game finds, and a bracket too long, stand written in; a bracket
- * with nothing in it, or left open, is dropped.
+ * other sentence is a thing of its own. The author's lines are kept (a poem's:
+ * `keepAuthorLines`), a piece that starts one marked `newLine` — a line break
+ * ends no sentence, and among words a bracket's words stay one piece on one
+ * line; other spaces are made one. Brackets past the most a game finds, and a
+ * bracket too long, stand written in; a bracket with nothing in it, or left
+ * open, is dropped.
  */
 export declare function parseTextFind(source: unknown, unit?: TextFindUnit): Pick<TextFindConfig, "pieces" | "items" | "targets">;
 /**
@@ -3025,6 +3031,10 @@ export declare const TEXT_FIND_LAYOUT: {
     /** A sentence's band: its height, and its air at either end, in lines. */
     readonly band: 1.3;
     readonly bandPad: 0.08;
+    /** The air before a stanza of a poem, in lines of the text's writing. */
+    readonly stanzaGap: 0.5;
+    /** A text in the author's lines keeps them whole unless breaking them writes it at least this much bigger (1 / 0.8). */
+    readonly wholeLines: 0.8;
 };
 export type TextFindLayout = {
     /** The height of a line of the text's writing: its pieces are drawn at it. */
@@ -3058,7 +3068,10 @@ export type TextFindLayout = {
  * rings at its right, the two as one group a little above the middle. The text's
  * pieces are set in lines as a book sets them, each as wide as the wider of its
  * two forms so a word turning right moves nothing, at the biggest writing for
- * which the question, in three lines at most, and the sheet both fit.
+ * which the question, in three lines at most, and the sheet both fit. A text
+ * written in lines (a poem) starts each where its author does, a stanza after a
+ * little air, and keeps its lines whole unless breaking them writes it a quarter
+ * bigger.
  */
 export declare function layoutTextFind(stageWidth: number, stageHeight: number, config: Pick<TextFindConfig, "unit" | "question" | "pieces" | "targets">, insets?: SceneInsets): TextFindLayout | null;
 /** The marks a tray may hold, in the one order it shows them. */
@@ -3892,6 +3905,13 @@ export type LabelDiagramLayout = {
  * writing big, the writing first. Nothing on the sheet is ever moved.
  */
 export declare function layoutLabelDiagram(stageWidth: number, stageHeight: number, config: Pick<LabelDiagramConfig, "parts" | "order" | "labels" | "board">, insets?: SceneInsets): LabelDiagramLayout | null;
+/**
+ * A text in the lines its author set it in, for a text a child reads (a poem's
+ * lines, a story's paragraphs): a line break starts a line, an empty line
+ * between two starts a stanza (several are one), and the spaces of a line are
+ * made one. A text with no line break is one line of words, as it always was.
+ */
+export declare function keepAuthorLines(text: string): string;
 export declare const READING_TEXT_QUESTIONS_MAX = 3;
 export declare const READING_TEXT_ANSWERS_MIN = 2;
 /** Beside a text, a fourth answer would not fit a phone at a size a child reads. */
@@ -3905,7 +3925,10 @@ export type ReadingTextQuestion = {
     correctId: string;
 };
 export type ReadingTextConfig = {
-    /** The text the child reads, in the game's language. */
+    /**
+     * The text the child reads, in the game's language: one line of words, or the
+     * author's lines split by "\n" with "\n\n" before a stanza (`keepAuthorLines`).
+     */
     text: string;
     /** In the order they are asked. */
     questions: ReadingTextQuestion[];
@@ -3961,6 +3984,13 @@ export declare const READING_TEXT_LAYOUT: {
         readonly answerLines: 2;
         readonly questionShare: 0.42;
     };
+    /** The air before a stanza, in lines of the text. */
+    readonly stanzaGap: 0.5;
+    /**
+     * A text set in the author's lines keeps them whole — a poem's line and its rhyme —
+     * unless breaking them writes everything at least this much bigger (1 / 0.8: a quarter).
+     */
+    readonly wholeLines: 0.8;
 };
 export type ReadingTextLayout = {
     /** The sheet the text is written on, and its lines. */
@@ -3984,6 +4014,9 @@ export type ReadingTextLayout = {
  * How much room the text takes is chosen so that the smallest of the three
  * writings — the text, a question, an answer — is as big as it can be, over
  * every question of the game: the text never moves when the next one is asked.
+ * A text written in lines (a poem) starts each where its author does, a stanza
+ * after a little air, and keeps its lines whole unless breaking them makes
+ * everything a quarter bigger: then a line too long goes on on the next.
  */
 export declare function layoutReadingText(stageWidth: number, stageHeight: number, config: Pick<ReadingTextConfig, "text" | "questions">, insets?: SceneInsets): ReadingTextLayout | null;
 export type WordProblemConfig = {
