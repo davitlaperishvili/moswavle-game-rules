@@ -3423,6 +3423,131 @@ section('table_fill: a table filled from a bank of words');
   check('the timings and the gesture are there', rules.GAME_TIMINGS.tableFill.flyMs > 0 && rules.GAME_TIMINGS_BY_KIND['table-fill'] === rules.GAME_TIMINGS.tableFill && rules.GAME_GESTURES['table-fill'] === 'tap' && rules.GAME_KIND_KEYS['table-fill'] === 'tableFill');
 }
 
+section('crossword: words found by their meaning, crossing a key word');
+
+{
+  ['crossword', 'Crossword', 'cross_word', 'krossvord'].forEach((type) => {
+    check(`${type} resolves to crossword`, rules.resolveGameKind(type, {}) === 'crossword');
+  });
+  check('a dictation and a table are still their own games', rules.resolveGameKind('word_dictation', {}) === 'word-dictation' && rules.resolveGameKind('table_fill', {}) === 'table-fill');
+
+  const batRows = [
+    '[ღ]ამით | როდის ფხიზლობს ღამურა?',
+    'ბრმ[ა] | როგორ დაახასიათებდი ღამურას მხედველობას?',
+    'მწერით | რით იკვებება ღამურა?',
+    'ფირუზი | რა ჰქვია ლურჯი ფერის ძვირფას ქვას?',
+    'ზურმუხტი | რა ჰქვია მწვანე ფერის ძვირფას თვალს?',
+    'დ[ა]ცინვა | „მასხრად აგდება“ — ერთი სიტყვით',
+  ].join('\n');
+  const bat = rules.normalizeCrosswordConfig({ key: 'ღამურა', rows: batRows, bg_image: 'https://x/bg.webp', time_limit: 150 });
+  check('a row a letter of the key word, each crossing it where the bracket or its only letter says',
+    bat.key.join('') === 'ღამურა' && bat.rows.length === 6 && bat.rows.map((row) => row.cross).join() === '0,3,0,3,2,1'
+      && bat.rows.map((row) => row.letters.join('')).join('|') === 'ღამით|ბრმა|მწერით|ფირუზი|ზურმუხტი|დაცინვა'
+      && bat.rows.every((row, index) => row.letters[row.cross] === bat.key[index]));
+  check('the key word down one column, every row placed by it, the grid as wide as its rows reach',
+    bat.keyColumn === 3 && bat.rows.map((row) => row.start).join() === '3,0,3,0,1,2' && bat.columns === 9
+      && bat.rows.every((row) => row.start + row.cross === bat.keyColumn));
+  check('the questions read whole, the key word\'s alphabet the keys', bat.rows[0].question === 'როდის ფხიზლობს ღამურა?'
+    && bat.rows[5].question === '„მასხრად აგდება“ — ერთი სიტყვით' && bat.keys.join('') === rules.LETTER_ALPHABETS.ka);
+  check('defaults: lives 3, the background to preload', bat.lives === 3 && bat.time_limit === 150 && bat.imageUris.join() === 'https://x/bg.webp');
+  const ru = rules.normalizeCrosswordConfig({ key: 'Кот', rows: 'Кит | большой зверь в море\nПОЛЁТ | путь птицы по небу\nутёнок | детёныш утки', lives: 2 });
+  check('Russian, capitals read small, ё a letter of its own; the alphabet of the key word', ru.rows.map((row) => row.cross).join() === '0,1,1'
+    && ru.keys.length === 33 && ru.keys.includes('ё') && ru.rows[1].letters.join('') === 'полёт' && ru.lives === 2);
+  check('е is not ё: a word with ё alone does not cross an е', rules.normalizeCrosswordConfig({ key: 'ле', rows: 'лиса | ?\nёлка | ?' }).rows.length === 0);
+  const en = rules.normalizeCrosswordConfig({ key: 'tree', rows: 'cat | a pet\nred | a colour\nsweet | like sugar\nme | not you' });
+  check('English: a word with the key letter twice and no bracket crosses at its first', en.rows.map((row) => row.cross).join() === '2,0,2,1' && en.keys.length === 26);
+  check('a word that lacks its key letter, a bracket on another letter, a row too many or too few, is no game',
+    rules.normalizeCrosswordConfig({ key: 'ცა', rows: 'ცხენი | ?\nმზე | ?' }).rows.length === 0
+      && rules.normalizeCrosswordConfig({ key: 'ცა', rows: 'ცხენი | ?\n[ბ]ანანი | ?' }).rows.length === 0
+      && rules.normalizeCrosswordConfig({ key: 'ცა', rows: 'ცხენი | ?\nბანანი | ?\nსახლი | ?' }).rows.length === 0
+      && rules.normalizeCrosswordConfig({ key: 'ცა', rows: 'ცხენი | ?' }).keys.length === 0
+      && rules.normalizeCrosswordConfig({}).rows.length === 0);
+  const parsed = rules.parseCrosswordRows('  ბ ა-ნ[ა]ნი  |  ყვითელი   ხილი \n\nცა');
+  check('a word read letter by letter, the first bracketed letter marked, a line with no question', parsed.length === 2
+    && parsed[0].letters.join('') === 'ბანანი' && parsed[0].marked === 3 && parsed[0].question === 'ყვითელი ხილი' && parsed[1].question === '' && parsed[1].marked === null);
+  check('which letter crosses', rules.crosswordCrossing({ letters: [...'დაცინვა'], marked: 6 }, 'ა') === 6 && rules.crosswordCrossing({ letters: [...'დაცინვა'], marked: null }, 'ა') === 1
+    && rules.crosswordCrossing({ letters: [...'დაცინვა'], marked: 0 }, 'ა') === -1 && rules.crosswordCrossing({ letters: [...'ცა'], marked: null }, 'ბ') === -1);
+
+  const press = rules.pressCrosswordKey;
+  check('a letter fills the next cell, never past the last; the arrow wipes the last', press([], 'ღ', 2).join('') === 'ღ' && press(['ღ', 'ა'], 'მ', 2).join('') === 'ღა'
+    && press(['ღ', 'ა'], rules.CROSSWORD_ERASE, 2).join('') === 'ღ' && press([], rules.CROSSWORD_ERASE, 2).length === 0);
+  const resolve = rules.resolveCrosswordEntry;
+  check('a row is checked once full: right, or wrong with its wrong letters', resolve(bat, 1, [...'ბრმ']).type === 'ignored' && resolve(bat, 1, [...'ბრმა']).type === 'right'
+    && JSON.stringify(resolve(bat, 1, [...'ბრმე'])) === '{"type":"wrong","wrongAt":[3]}' && resolve(bat, 9, [...'ბრმა']).type === 'ignored');
+  check('the next row not yet solved, going on past the last', rules.crosswordNextRow([true, false, true, false], 1) === 3 && rules.crosswordNextRow([false, true, true, true], 3) === 0
+    && rules.crosswordNextRow([true, true, false], 2) === 2 && rules.crosswordNextRow([true, true, true], 0) === -1);
+
+  // The workbook's widest: five words of up to ten letters, fifteen cells across.
+  const fairy = rules.normalizeCrosswordConfig({ key: 'ფერია', rows: [
+    'ფარშევანგი | რომელი ფრინველის ბოლოსგან დაწნული კალათები ჰქონდათ ფერიებს?',
+    'ცეცხლი | ვინ მიიჩნევს ბედნიერებად ადამიანების გათბობას?',
+    'ძლიერი | „სუსტის“ ანტონიმი',
+    'მშვენ[ი]ერი | „ლამაზის“ სინონიმი',
+    'დ[ა]ინახავს | „თვალს მოჰკრავს“ — ერთი სიტყვით',
+  ].join('\n') });
+  check('the widest crossword is fifteen cells, the most a game has', fairy.columns === rules.CROSSWORD_COLUMNS_MAX && fairy.keyColumn === 5);
+  const short = rules.normalizeCrosswordConfig({ key: 'ცხენი', rows: 'ცა | რა არის ჩვენს თავზე?\nხე | რა იზრდება ტყეში?\nმზე | რა ანათებს დღისით?\nნავი | რით ცურავენ წყალზე?\nწვიმა | რა მოდის ღრუბლიდან?' });
+  check('short words crossing at their ends', short.rows.length === 5 && short.columns === 6 &&short.rows[2].cross === 2);
+
+  const overlap = (a, b) => Math.min(a.left + a.width, b.left + b.width) > Math.max(a.left, b.left) + 1e-6
+    && Math.min(a.top + a.height, b.top + b.height) > Math.max(a.top, b.top) + 1e-6;
+  const inside = (inner, outer) => inner.left >= outer.left - 1e-6 && inner.top >= outer.top - 1e-6
+    && inner.left + inner.width <= outer.left + outer.width + 1e-6 && inner.top + inner.height <= outer.top + outer.height + 1e-6;
+  const configs = [bat, fairy, short, ru, en];
+  // Stages: the player's on phones on their side (the header taken), an iPhone's cut-outs, the desktop window, a tablet held upright.
+  const stages = [
+    [667, 323, {}, { x: 66, y: 61 }], [568, 272, {}, { x: 59, y: 54 }], [852, 341, { left: 59, right: 59, bottom: 21 }, { x: 115, y: 82 }],
+    [640, 312, {}, { x: 60, y: 56 }], [1000, 560, {}, { x: 70, y: 66 }], [768, 520, {}, { x: 66, y: 61 }], [390, 640, {}, {}],
+  ];
+  let whole = true;
+  let detail = '';
+  const sizes = {};
+  stages.forEach(([w, h, insets, voice]) => configs.forEach((config, index) => {
+    const layout = rules.layoutCrossword(w, h, config, insets, voice);
+    const stage = { left: insets.left || 0, top: insets.top || 0, width: w - (insets.left || 0) - (insets.right || 0), height: h - (insets.top || 0) - (insets.bottom || 0) };
+    const corner = voice.x ? { left: 0, top: h - voice.y, width: voice.x, height: voice.y } : null;
+    const cells = layout ? layout.cells.flat() : [];
+    const things = layout ? [layout.sheet, layout.question, ...layout.keys] : [];
+    const ok = layout && layout.cells.length === config.rows.length && layout.cells.every((row, i) => row.length === config.rows[i].letters.length)
+      && cells.every((rect) => inside(rect, layout.sheet) && Math.abs(rect.width - layout.cell) < 1e-6)
+      && cells.every((a, i) => cells.every((b, j) => i === j || !overlap(a, b)))
+      && layout.cells.every((row, i) => Math.abs(row[config.rows[i].cross].left - layout.cells[0][config.rows[0].cross].left) < 1e-6)
+      && layout.rowBands.every((band, i) => inside(band, layout.sheet) && layout.cells[i].every((rect) => inside(rect, band)))
+      && layout.keys.length === config.keys.length + 1 && layout.keys[layout.keys.length - 1].key === rules.CROSSWORD_ERASE
+      && layout.keys.every((rect) => rect.height >= rules.CROSSWORD_LAYOUT.leastKey - 1e-6)
+      && things.every((rect) => inside(rect, stage) && (!corner || !overlap(rect, corner)))
+      && things.every((a, i) => things.every((b, j) => i === j || !overlap(a, b)))
+      && layout.questions.length === config.rows.length
+      && layout.questions.every((lines, i) => lines.map((text) => text.text).join(' ') === config.rows[i].question
+        && lines.every((text) => inside(text.rect, layout.question) && !overlap(text.rect, layout.badge)
+          && Math.abs(text.rect.width - rules.textLineUnits(text.text) * layout.questionLine) < 1e-6))
+      && inside(layout.badge, layout.question);
+    if (!ok && whole) { whole = false; detail = `${w}x${h} config ${index}: ${JSON.stringify(layout)}`; }
+    if (layout) sizes[`${w}x${h}:${index}`] = layout;
+  }));
+  check('on every stage the grid stands whole on its sheet, its rows across the key column, the question and the keys apart from it and from the speaker', whole, detail);
+  // A phone on its side: cells big enough to write a letter in, the question read at a book's size, keys a finger wide.
+  const small = -rules.glyphShape('ა').box.y / rules.OUTLINE_EM;
+  const phones = ['667x323', '568x272', '640x312', '852x341'];
+  const readable = phones.every((phone) => [0, 1, 2].every((index) => {
+    const layout = sizes[`${phone}:${index}`];
+    const want = phone === '568x272' ? (index === 1 ? 19 : 23) : (index === 1 ? 22 : 26);
+    return layout && layout.cell >= want && layout.questionLine * small >= 9.5 && layout.keys[0].height >= rules.CROSSWORD_LAYOUT.minKey;
+  }));
+  check('on a phone on its side the cells are 23 px at least (19 for the widest on the smallest phone), the question at 9.5 px small letters, the keys a finger high',
+    readable, phones.map((phone) => [0, 1, 2].map((index) => `${phone}:${index} ${sizes[`${phone}:${index}`]?.cell.toFixed(1)}`).join(' ')).join(' | '));
+  check('a narrow grid has the keys beside it, the widest has them under it on the smallest phone', sizes['667x323:0'].keysBeside === true && sizes['568x272:1'].keysBeside === false
+    && Math.min(...sizes['568x272:1'].keys.map((rect) => rect.top)) > sizes['568x272:1'].sheet.top + sizes['568x272:1'].sheet.height);
+  check('keys under the grid start right of the speaker; the grid over them may use the whole width', sizes['568x272:1'].keys.every((rect) => rect.left >= 59)
+    && sizes['568x272:1'].sheet.left < 59);
+  const lines = (layout) => layout.questions.map((set) => set.length);
+  check('a question is set in four lines at most, every question in one box', Object.values(sizes).every((layout) => lines(layout).every((count) => count >= 1 && count <= rules.CROSSWORD_LAYOUT.questionLines)));
+  check('a crossword is drawn at its biggest on a big screen', sizes['1000x560:2'].cell > rules.CROSSWORD_LAYOUT.maxCell - 0.01);
+  check('no rows, no layout', rules.layoutCrossword(852, 393, { rows: [], columns: 0, keys: [] }, {}) === null);
+  check('the timings and the gesture are there', rules.GAME_TIMINGS.crossword.checkDelayMs > 0 && rules.GAME_TIMINGS_BY_KIND.crossword === rules.GAME_TIMINGS.crossword
+    && rules.GAME_GESTURES.crossword === 'pick' && rules.GAME_KIND_KEYS.crossword === 'crossword');
+}
+
 section('word_sort: words sorted into baskets');
 
 {

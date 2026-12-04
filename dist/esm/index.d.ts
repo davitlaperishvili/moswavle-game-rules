@@ -43,7 +43,7 @@ export type SuccessState = {
     pointsBase: number;
     isFirstAttemptBonus: boolean;
 };
-export type RuntimeGameKind = "catch-correct" | "shadow-match" | "memory-cards" | "images_order" | "drag-drop-match" | "select-option" | "answer-choice" | "svg-assemble" | "jigsaw" | "count-pick" | "pattern-next" | "sort-bins" | "size-order" | "connect-pairs" | "math-equation" | "text-choice" | "math-input" | "word-build" | "label-diagram" | "reading-text" | "word-problem" | "money-pay" | "clock-set" | "fraction-pick" | "sentence-build" | "syllable-build" | "word-dictation" | "letter-trace" | "text-order" | "text-gaps" | "text-find" | "punctuation" | "table-fill" | "word-sort" | "number-line" | "true-false" | "grid-route" | "chart-read" | "find-in-scene" | "map-place" | "story-scene" | "hidden-light" | "sound-match" | "generic";
+export type RuntimeGameKind = "catch-correct" | "shadow-match" | "memory-cards" | "images_order" | "drag-drop-match" | "select-option" | "answer-choice" | "svg-assemble" | "jigsaw" | "count-pick" | "pattern-next" | "sort-bins" | "size-order" | "connect-pairs" | "math-equation" | "text-choice" | "math-input" | "word-build" | "label-diagram" | "reading-text" | "word-problem" | "money-pay" | "clock-set" | "fraction-pick" | "sentence-build" | "syllable-build" | "word-dictation" | "letter-trace" | "text-order" | "text-gaps" | "text-find" | "punctuation" | "table-fill" | "crossword" | "word-sort" | "number-line" | "true-false" | "grid-route" | "chart-read" | "find-in-scene" | "map-place" | "story-scene" | "hidden-light" | "sound-match" | "generic";
 export type AnswerChoiceOption = {
     id: string;
     image: string;
@@ -1553,6 +1553,17 @@ export declare const GAME_TIMINGS: {
         readonly flyMs: 420;
         readonly successSettleMs: 1400;
         readonly livesOutDelayMs: 320;
+    };
+    /**
+     * crossword: a row's last letter is seen for `checkDelayMs` before the row is checked; a wrong word stays red
+     * and shakes for `wrongFeedbackMs`, then the row is wiped. Once every row is right the key word lights and the
+     * grid stays `successSettleMs`.
+     */
+    readonly crossword: {
+        readonly checkDelayMs: 260;
+        readonly wrongFeedbackMs: 900;
+        readonly successSettleMs: 2000;
+        readonly livesOutDelayMs: 600;
     };
     /**
      * A right word flies into its basket over `flyMs` and the next comes;
@@ -3396,6 +3407,164 @@ export type TableFillLayout = {
  * the bank's words are as big as the cells'.
  */
 export declare function layoutTableFill(stageWidth: number, stageHeight: number, config: Pick<TableFillConfig, "columns" | "rowHeaders" | "rows" | "bank">, insets?: SceneInsets): TableFillLayout | null;
+/** The key word has 4 to 6 letters, a word of a row 2 to 10 (the letter keys' cells), its question 10 words; a grid is 15 cells wide at most. */
+export declare const CROSSWORD_KEY_LETTERS: {
+    readonly min: 4;
+    readonly max: 6;
+};
+export declare const CROSSWORD_WORD_LETTERS: {
+    readonly min: 2;
+    readonly max: 10;
+};
+export declare const CROSSWORD_QUESTION_WORDS_MAX = 10;
+export declare const CROSSWORD_COLUMNS_MAX = 15;
+/** The key that wipes the last letter typed; every other key types its letter. */
+export declare const CROSSWORD_ERASE = "erase";
+export type CrosswordKey = string;
+export type CrosswordRow = {
+    /** The word, a letter a cell, in small letters. */
+    letters: string[];
+    /** Which of its letters lies in the key word's column. */
+    cross: number;
+    /** The grid's column its first letter stands in. */
+    start: number;
+    /** What the row asks: the word's meaning, a synonym or antonym, the form asked. */
+    question: string;
+};
+export type CrosswordConfig = {
+    /** The key word, a letter a row, down the key column. */
+    key: string[];
+    rows: CrosswordRow[];
+    /** The grid's width in cells, and the key word's column in it. */
+    columns: number;
+    keyColumn: number;
+    /** The letter keys: the alphabet of the crossword's language, in its order. */
+    keys: string[];
+    bg_image: string | null;
+    time_limit: number | null;
+    lives: number;
+    /** The background: preload before the clock. */
+    imageUris: string[];
+};
+/** A row as the author writes it: the word's letters, the bracketed letter (or none), the question. */
+export type CrosswordSourceRow = {
+    letters: string[];
+    marked: number | null;
+    question: string;
+};
+/**
+ * The rows as written, a row a line: the word, a `|`, its question. The word is
+ * read in small letters, every character that is no letter of the three
+ * alphabets dropped; the first letter in square brackets is `marked`, the one
+ * the author says crosses the key word. A line with no `|` is a word with no
+ * question.
+ */
+export declare function parseCrosswordRows(source: unknown): CrosswordSourceRow[];
+/**
+ * Which letter of a row's word crosses the key word, whose letter for the row
+ * is `keyLetter`: the bracketed one when it is that letter, else the word's
+ * only such letter — or, for a word that has it more than once and no
+ * bracket, its first (the Check refuses that). -1: the word does not cross.
+ */
+export declare function crosswordCrossing(row: Pick<CrosswordSourceRow, "letters" | "marked">, keyLetter: string): number;
+/**
+ * The game as the players draw it. `key` is the key word and `rows` the rows,
+ * a line each, in the language of the game. A row for every letter of the key
+ * word, each crossing it: else there is no game (the Check refuses it). The
+ * keys are the whole alphabet of the key word's language.
+ */
+export declare function normalizeCrosswordConfig(config: Record<string, unknown>): CrosswordConfig;
+/** What is typed in a row after a key: a letter fills its next cell while one is empty, the arrow wipes the last letter. */
+export declare function pressCrosswordKey(entry: readonly string[], key: CrosswordKey, cells: number): string[];
+export type CrosswordEntryResult = 
+/** A cell of the row is still empty: nothing to check yet. */
+{
+    type: "ignored";
+} | {
+    type: "right";
+}
+/** `wrongAt` are the cells whose letter is not the word's: the row is wiped, a life lost. */
+ | {
+    type: "wrong";
+    wrongAt: number[];
+};
+/** Whether what is typed in `row` is its word: asked as its last cell fills (owner: checked at once). */
+export declare function resolveCrosswordEntry(config: Pick<CrosswordConfig, "rows">, row: number, entry: readonly string[]): CrosswordEntryResult;
+/** The row chosen after `from` is solved: the next not yet solved, going on from the first past the last; -1 when every row is. */
+export declare function crosswordNextRow(solved: readonly boolean[], from: number): number;
+/** Proportions of the grid, the question and the keys. Shares in cells are of a cell's side, in lines of a line of the question. */
+export declare const CROSSWORD_LAYOUT: {
+    /** A cell's side, in px: never bigger than this; the search starts no smaller than `minCell`. */
+    readonly maxCell: 52;
+    readonly minCell: 10;
+    /** The sheet under the grid: its air round the cells, in cells. */
+    readonly sheetPad: 0.3;
+    /** A line of the question's writing: this many cells high, kept between `minLine` and `maxLine` px. */
+    readonly questionScale: 0.82;
+    readonly minLine: 18;
+    readonly maxLine: 30;
+    /** A question takes this many lines at most, and a line of it this many of its heights at most. */
+    readonly questionLines: 4;
+    readonly questionMeasure: 18;
+    /** The question's box: its air (in lines), the ring of the row's number (in lines) and the room after it. */
+    readonly questionPad: 0.42;
+    readonly badge: 1.2;
+    readonly badgeGap: 0.35;
+    readonly lineStep: 1.05;
+    /** Between the question and the grid when it stands over it, in lines. */
+    readonly questionGap: 0.4;
+    /** A key: this wide for its height, between `minKey` and `maxKey` px high (`leastKey` on a stage too short); the keys this far apart, in px. */
+    readonly keyAspect: 0.92;
+    readonly maxKey: 52;
+    readonly minKey: 34;
+    readonly leastKey: 28;
+    readonly keyGap: 6;
+};
+export type CrosswordText = {
+    text: string;
+    rect: BoardRect;
+};
+export type CrosswordKeyRect = BoardRect & {
+    key: CrosswordKey;
+};
+export type CrosswordLayout = {
+    /** A cell's side. */
+    cell: number;
+    /** The sheet the grid is drawn on. */
+    sheet: BoardRect;
+    /** Every row's cells, letter by letter. */
+    cells: BoardRect[][];
+    /** Each row's band across the sheet: a tap anywhere along it chooses the row. */
+    rowBands: BoardRect[];
+    /** The question's box — as big as the longest question asks, so nothing moves from row to row — and the ring of the row's number. */
+    question: BoardRect;
+    badge: BoardRect;
+    /** A line of the question's writing, and each row's question set in the box, line by line. */
+    questionLine: number;
+    questions: CrosswordText[][];
+    /** Whether the question stands beside the grid (else over it). */
+    questionBeside: boolean;
+    /** The keys: the letters in the alphabet's order, then the arrow that wipes. */
+    keys: CrosswordKeyRect[];
+    /** Whether the keys stand as a block beside the grid (else in rows under it). */
+    keysBeside: boolean;
+};
+/**
+ * Where the grid, the question and the keys go. The background covers the
+ * stage; in what `insets` leave, the keys stand either in rows across the
+ * bottom or as a block at the right, and the grid on its sheet with the
+ * question beside or over it in the rest — whichever of these makes the cells
+ * biggest (owner), the keys a finger high. The question's box is as big as the
+ * longest question needs, every question set in it, so nothing moves as the
+ * rows are chosen. `voice` is how far the instruction voice's speaker reaches
+ * into the stage from its bottom-left corner: nothing goes there, and only
+ * what stands that low keeps clear of its strip — a grid over the keys has the
+ * stage's whole width.
+ */
+export declare function layoutCrossword(stageWidth: number, stageHeight: number, config: Pick<CrosswordConfig, "rows" | "columns" | "keys">, insets?: SceneInsets, voice?: {
+    x: number;
+    y: number;
+}): CrosswordLayout | null;
 export declare const LABEL_DIAGRAM_PARTS_MIN = 2;
 /** More pins than this and their names do not fit a phone at a size a child reads. */
 export declare const LABEL_DIAGRAM_PARTS_MAX = 6;
@@ -5668,6 +5837,13 @@ export type PunctuationMetrics = BaseGameMetrics & {
     placed: number;
     livesRemaining: number;
 };
+export type CrosswordMetrics = BaseGameMetrics & {
+    /** Rows (words) the crossword has, how many are solved, and how many full rows were checked. */
+    words: number;
+    solved: number;
+    attempts: number;
+    livesRemaining: number;
+};
 export type TableFillMetrics = BaseGameMetrics & {
     /** Cells the table has to fill, and how many are filled. */
     cells: number;
@@ -5821,6 +5997,7 @@ export declare const GAME_KIND_KEYS: {
     readonly "text-find": "textFind";
     readonly punctuation: "punctuation";
     readonly "table-fill": "tableFill";
+    readonly crossword: "crossword";
     readonly "word-sort": "wordSort";
     readonly "number-line": "numberLine";
     readonly "true-false": "trueFalse";
@@ -5887,6 +6064,7 @@ export declare const GAME_GESTURES: {
     readonly "text-find": "pick";
     readonly punctuation: "tap";
     readonly "table-fill": "tap";
+    readonly crossword: "pick";
     readonly "word-sort": "tap";
     readonly "number-line": "tap";
     readonly "true-false": "pick";
@@ -5977,6 +6155,7 @@ export type GameMetricsByKind = {
     "text-find": TextFindMetrics;
     punctuation: PunctuationMetrics;
     "table-fill": TableFillMetrics;
+    crossword: CrosswordMetrics;
     "word-sort": WordSortMetrics;
     "number-line": NumberLineMetrics;
     "true-false": TrueFalseMetrics;

@@ -85,6 +85,7 @@ export type RuntimeGameKind =
   | "text-find"
   | "punctuation"
   | "table-fill"
+  | "crossword"
   | "word-sort"
   | "number-line"
   | "true-false"
@@ -1706,6 +1707,15 @@ export function resolveGameKind(
     "table_bank",
   ].includes(normalizedType)) {
     return "table-fill";
+  }
+
+  if ([
+    "crossword",
+    "cross_word",
+    "crossword_puzzle",
+    "krossvord",
+  ].includes(normalizedType)) {
+    return "crossword";
   }
 
   if ([
@@ -5346,6 +5356,12 @@ export const GAME_TIMINGS = {
    * right one flies into its cell over `flyMs`. The table stays `successSettleMs` once every cell is filled.
    */
   tableFill: { wrongFeedbackMs: 520, flyMs: 420, successSettleMs: 1400, livesOutDelayMs: 320 },
+  /**
+   * crossword: a row's last letter is seen for `checkDelayMs` before the row is checked; a wrong word stays red
+   * and shakes for `wrongFeedbackMs`, then the row is wiped. Once every row is right the key word lights and the
+   * grid stays `successSettleMs`.
+   */
+  crossword: { checkDelayMs: 260, wrongFeedbackMs: 900, successSettleMs: 2000, livesOutDelayMs: 600 },
   /**
    * A right word flies into its basket over `flyMs` and the next comes;
    * a wrong tap shakes the card for `wrongFeedbackMs`. After the last word
@@ -10503,6 +10519,488 @@ export function layoutTableFill(
 
   // A stage too short for rows and words a finger high takes them lower rather than none.
   return arrange(L.minRow, L.minChip) ?? arrange(L.leastRow, L.leastChip);
+}
+
+// --- crossword: words found by their meaning, crossing a key word -------------
+//
+// «შეავსე კროსვორდი» of the reading course «კითხვა და წერა», grade 4 (owner,
+// 2026-12-04, on an interactive mock): the workbook's crosswords. Four to six
+// words lie across, one a row, each crossing a key word that runs down one
+// column — ღამურა, ფრედი, ფერია — whose cells are marked and show its letters
+// pale (owner: the workbook's help, but typed like the rest). Each row asks for
+// its word: by its meaning, a synonym, an antonym, the sense of an expression,
+// the form asked. The child taps a row, any row in any order (owner), reads its
+// question and types the word on the letter keys of word_dictation — the whole
+// alphabet of its language (owner: spelt letter by letter, nothing given away),
+// the arrow wiping the last letter. A full row is checked at once (owner): right,
+// its letters turn green and the next row not yet solved is chosen; wrong, it
+// costs a life and the row is wiped. Once every row is right the key word
+// lights. The crossword arrives in the language the game is played in: the key
+// word, and a row a line, the word before a `|` and its question after it, the
+// letter that crosses the key word in square brackets when the word has it more
+// than once:
+//   [ღ]ამით | როდის ფხიზლობს ღამურა?
+//   ბრმ[ა] | როგორ დაახასიათებდი ღამურას მხედველობას?
+// Nothing is read aloud but the instruction; every letter and every question is
+// drawn by DrawnText.
+
+/** The key word has 4 to 6 letters, a word of a row 2 to 10 (the letter keys' cells), its question 10 words; a grid is 15 cells wide at most. */
+export const CROSSWORD_KEY_LETTERS = { min: 4, max: 6 } as const;
+export const CROSSWORD_WORD_LETTERS = { min: 2, max: 10 } as const;
+export const CROSSWORD_QUESTION_WORDS_MAX = 10;
+export const CROSSWORD_COLUMNS_MAX = 15;
+
+/** The key that wipes the last letter typed; every other key types its letter. */
+export const CROSSWORD_ERASE = "erase";
+export type CrosswordKey = string;
+
+export type CrosswordRow = {
+  /** The word, a letter a cell, in small letters. */
+  letters: string[];
+  /** Which of its letters lies in the key word's column. */
+  cross: number;
+  /** The grid's column its first letter stands in. */
+  start: number;
+  /** What the row asks: the word's meaning, a synonym or antonym, the form asked. */
+  question: string;
+};
+
+export type CrosswordConfig = {
+  /** The key word, a letter a row, down the key column. */
+  key: string[];
+  rows: CrosswordRow[];
+  /** The grid's width in cells, and the key word's column in it. */
+  columns: number;
+  keyColumn: number;
+  /** The letter keys: the alphabet of the crossword's language, in its order. */
+  keys: string[];
+  bg_image: string | null;
+  time_limit: number | null;
+  lives: number;
+  /** The background: preload before the clock. */
+  imageUris: string[];
+};
+
+/** A row as the author writes it: the word's letters, the bracketed letter (or none), the question. */
+export type CrosswordSourceRow = { letters: string[]; marked: number | null; question: string };
+
+/**
+ * The rows as written, a row a line: the word, a `|`, its question. The word is
+ * read in small letters, every character that is no letter of the three
+ * alphabets dropped; the first letter in square brackets is `marked`, the one
+ * the author says crosses the key word. A line with no `|` is a word with no
+ * question.
+ */
+export function parseCrosswordRows(source: unknown): CrosswordSourceRow[] {
+  const known = Object.values(LETTER_ALPHABETS).join("");
+  return (extractText(source) ?? "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((line) => {
+    const bar = line.indexOf("|");
+    const word = bar >= 0 ? line.slice(0, bar) : line;
+    const question = bar >= 0 ? line.slice(bar + 1).replace(/\s+/g, " ").trim() : "";
+    const letters: string[] = [];
+    let marked: number | null = null;
+    let inside = false;
+    for (const char of [...word.toLowerCase()]) {
+      if (char === "[") {
+        inside = true;
+      } else if (char === "]") {
+        inside = false;
+      } else if (known.includes(char)) {
+        if (inside && marked === null) marked = letters.length;
+        letters.push(char);
+      }
+    }
+    return { letters, marked, question };
+  });
+}
+
+/**
+ * Which letter of a row's word crosses the key word, whose letter for the row
+ * is `keyLetter`: the bracketed one when it is that letter, else the word's
+ * only such letter — or, for a word that has it more than once and no
+ * bracket, its first (the Check refuses that). -1: the word does not cross.
+ */
+export function crosswordCrossing(row: Pick<CrosswordSourceRow, "letters" | "marked">, keyLetter: string): number {
+  if (row.marked !== null) {
+    return row.letters[row.marked] === keyLetter ? row.marked : -1;
+  }
+  return row.letters.indexOf(keyLetter);
+}
+
+/**
+ * The game as the players draw it. `key` is the key word and `rows` the rows,
+ * a line each, in the language of the game. A row for every letter of the key
+ * word, each crossing it: else there is no game (the Check refuses it). The
+ * keys are the whole alphabet of the key word's language.
+ */
+export function normalizeCrosswordConfig(config: Record<string, unknown>): CrosswordConfig {
+  const known = Object.values(LETTER_ALPHABETS).join("");
+  const key = [...(extractText(config.key) ?? "").toLowerCase()].filter((char) => known.includes(char));
+  const source = parseCrosswordRows(config.rows);
+  const crossings = source.map((row, index) => crosswordCrossing(row, key[index] ?? ""));
+  const playable = key.length >= 2 && source.length === key.length
+    && crossings.every((cross) => cross >= 0) && source.every((row) => row.letters.length >= CROSSWORD_WORD_LETTERS.min);
+  const keyColumn = playable ? Math.max(...crossings) : 0;
+  const rows: CrosswordRow[] = playable
+    ? source.map((row, index) => ({ letters: row.letters, cross: crossings[index], start: keyColumn - crossings[index], question: row.question }))
+    : [];
+  const columns = rows.length > 0 ? Math.max(...rows.map((row) => row.start + row.letters.length)) : 0;
+  const alphabet = Object.values(LETTER_ALPHABETS).find((set) => key.length > 0 && set.includes(key[0])) ?? "";
+  const bg = normalizeBackground(config);
+
+  return {
+    key: playable ? key : [],
+    rows,
+    columns,
+    keyColumn,
+    keys: rows.length > 0 ? [...alphabet] : [],
+    bg_image: bg,
+    time_limit: extractNumber(config.time_limit),
+    lives: Math.max(1, Math.floor(extractNumber(config.lives) ?? 3)),
+    imageUris: [bg].filter((uri): uri is string => Boolean(uri)),
+  };
+}
+
+/** What is typed in a row after a key: a letter fills its next cell while one is empty, the arrow wipes the last letter. */
+export function pressCrosswordKey(entry: readonly string[], key: CrosswordKey, cells: number): string[] {
+  if (key === CROSSWORD_ERASE) {
+    return entry.slice(0, -1);
+  }
+  return entry.length < cells ? [...entry, key] : [...entry];
+}
+
+export type CrosswordEntryResult =
+  /** A cell of the row is still empty: nothing to check yet. */
+  | { type: "ignored" }
+  | { type: "right" }
+  /** `wrongAt` are the cells whose letter is not the word's: the row is wiped, a life lost. */
+  | { type: "wrong"; wrongAt: number[] };
+
+/** Whether what is typed in `row` is its word: asked as its last cell fills (owner: checked at once). */
+export function resolveCrosswordEntry(
+  config: Pick<CrosswordConfig, "rows">,
+  row: number,
+  entry: readonly string[],
+): CrosswordEntryResult {
+  const word = config.rows[row]?.letters;
+  if (!word || entry.length < word.length) {
+    return { type: "ignored" };
+  }
+  const wrongAt = word.map((letter, index) => (entry[index] === letter ? -1 : index)).filter((index) => index >= 0);
+  return wrongAt.length === 0 ? { type: "right" } : { type: "wrong", wrongAt };
+}
+
+/** The row chosen after `from` is solved: the next not yet solved, going on from the first past the last; -1 when every row is. */
+export function crosswordNextRow(solved: readonly boolean[], from: number): number {
+  for (let step = 1; step <= solved.length; step += 1) {
+    const row = (from + step) % solved.length;
+    if (!solved[row]) return row;
+  }
+  return -1;
+}
+
+/** Proportions of the grid, the question and the keys. Shares in cells are of a cell's side, in lines of a line of the question. */
+export const CROSSWORD_LAYOUT = {
+  /** A cell's side, in px: never bigger than this; the search starts no smaller than `minCell`. */
+  maxCell: 52,
+  minCell: 10,
+  /** The sheet under the grid: its air round the cells, in cells. */
+  sheetPad: 0.3,
+  /** A line of the question's writing: this many cells high, kept between `minLine` and `maxLine` px. */
+  questionScale: 0.82,
+  minLine: 18,
+  maxLine: 30,
+  /** A question takes this many lines at most, and a line of it this many of its heights at most. */
+  questionLines: 4,
+  questionMeasure: 18,
+  /** The question's box: its air (in lines), the ring of the row's number (in lines) and the room after it. */
+  questionPad: 0.42,
+  badge: 1.2,
+  badgeGap: 0.35,
+  lineStep: 1.05,
+  /** Between the question and the grid when it stands over it, in lines. */
+  questionGap: 0.4,
+  /** A key: this wide for its height, between `minKey` and `maxKey` px high (`leastKey` on a stage too short); the keys this far apart, in px. */
+  keyAspect: 0.92,
+  maxKey: 52,
+  minKey: 34,
+  leastKey: 28,
+  keyGap: 6,
+} as const;
+
+export type CrosswordText = { text: string; rect: BoardRect };
+export type CrosswordKeyRect = BoardRect & { key: CrosswordKey };
+
+export type CrosswordLayout = {
+  /** A cell's side. */
+  cell: number;
+  /** The sheet the grid is drawn on. */
+  sheet: BoardRect;
+  /** Every row's cells, letter by letter. */
+  cells: BoardRect[][];
+  /** Each row's band across the sheet: a tap anywhere along it chooses the row. */
+  rowBands: BoardRect[];
+  /** The question's box — as big as the longest question asks, so nothing moves from row to row — and the ring of the row's number. */
+  question: BoardRect;
+  badge: BoardRect;
+  /** A line of the question's writing, and each row's question set in the box, line by line. */
+  questionLine: number;
+  questions: CrosswordText[][];
+  /** Whether the question stands beside the grid (else over it). */
+  questionBeside: boolean;
+  /** The keys: the letters in the alphabet's order, then the arrow that wipes. */
+  keys: CrosswordKeyRect[];
+  /** Whether the keys stand as a block beside the grid (else in rows under it). */
+  keysBeside: boolean;
+};
+
+/**
+ * Where the grid, the question and the keys go. The background covers the
+ * stage; in what `insets` leave, the keys stand either in rows across the
+ * bottom or as a block at the right, and the grid on its sheet with the
+ * question beside or over it in the rest — whichever of these makes the cells
+ * biggest (owner), the keys a finger high. The question's box is as big as the
+ * longest question needs, every question set in it, so nothing moves as the
+ * rows are chosen. `voice` is how far the instruction voice's speaker reaches
+ * into the stage from its bottom-left corner: nothing goes there, and only
+ * what stands that low keeps clear of its strip — a grid over the keys has the
+ * stage's whole width.
+ */
+export function layoutCrossword(
+  stageWidth: number,
+  stageHeight: number,
+  config: Pick<CrosswordConfig, "rows" | "columns" | "keys">,
+  insets: SceneInsets = {},
+  voice: { x: number; y: number } = { x: 0, y: 0 },
+): CrosswordLayout | null {
+  const L = CROSSWORD_LAYOUT;
+  const originX = insets.left ?? 0;
+  const originY = insets.top ?? 0;
+  const usableWidth = stageWidth - originX - (insets.right ?? 0);
+  const usableHeight = stageHeight - originY - (insets.bottom ?? 0);
+  const rowsCount = config.rows.length;
+
+  if (usableWidth <= 0 || usableHeight <= 0 || rowsCount === 0 || config.columns === 0 || config.keys.length === 0) {
+    return null;
+  }
+
+  const edge = sceneEdge(stageWidth, stageHeight);
+  const gap = sceneGap(stageWidth, stageHeight);
+  const area: BoardRect = {
+    left: originX + edge,
+    top: originY + edge,
+    width: Math.max(usableWidth - edge * 2, 1),
+    height: Math.max(usableHeight - edge * 2, 1),
+  };
+  const keys: CrosswordKey[] = [...config.keys, CROSSWORD_ERASE];
+  const questions = config.rows.map((row) => row.question);
+  // The speaker's corner: what stands below `cornerTop` starts at `clearLeft`.
+  const hasVoice = voice.x > 0 && voice.y > 0;
+  const clearLeft = hasVoice ? Math.max(area.left, voice.x + edge) : area.left;
+  const cornerTop = hasVoice ? stageHeight - voice.y - edge : stageHeight;
+
+  // Every question set in lines no wider than `width` at a line of `line` px: the fewest lines each takes.
+  const setQuestions = (line: number, width: number): { lines: string[][]; widest: number } | null => {
+    const lines: string[][] = [];
+    let widest = 0;
+    for (const question of questions) {
+      let set: string[] | null = null;
+      for (let count = 1; count <= L.questionLines && !set; count += 1) {
+        const broken = breakTextLines(question, count);
+        if (Math.max(0, ...broken.map((text) => textLineUnits(text))) * line <= width + 1e-6) set = broken;
+      }
+      if (!set) return null;
+      lines.push(set);
+      widest = Math.max(widest, ...set.map((text) => textLineUnits(text) * line));
+    }
+    return { lines, widest };
+  };
+
+  type Box = { width: number; height: number; line: number; lines: string[][] };
+  // The question's box at a cell of `cell` px, no wider than `room`.
+  const questionBox = (cell: number, room: number): Box | null => {
+    const line = Math.min(L.maxLine, Math.max(L.minLine, cell * L.questionScale));
+    const around = line * (L.questionPad * 2 + L.badge + L.badgeGap);
+    const textRoom = Math.min(room - around, line * L.questionMeasure);
+    if (textRoom < line * 3) return null;
+    const set = setQuestions(line, textRoom);
+    if (!set) return null;
+    const most = Math.max(1, ...set.lines.map((lines) => lines.length));
+    const textHeight = line + (most - 1) * line * L.lineStep;
+    return {
+      width: set.widest + around,
+      height: Math.max(textHeight, line * L.badge) + line * L.questionPad * 2,
+      line,
+      lines: set.lines,
+    };
+  };
+
+  const gridOf = (cell: number) => {
+    const pad = cell * L.sheetPad;
+    return { width: config.columns * cell + pad * 2, height: rowsCount * cell + pad * 2, pad };
+  };
+
+  type Fit = { cell: number; box: Box; beside: boolean };
+  // The biggest cell at which the grid and the question fit `region`, the question beside the grid or over it.
+  const biggest = (region: { width: number; height: number }, mayBeside: boolean): Fit | null => {
+    const fits = (cell: number, beside: boolean): Fit | null => {
+      const grid = gridOf(cell);
+      if (beside) {
+        if (grid.height > region.height + 1e-6) return null;
+        const box = questionBox(cell, region.width - grid.width - gap);
+        return box && box.height <= region.height + 1e-6 ? { cell, box, beside } : null;
+      }
+      if (grid.width > region.width + 1e-6) return null;
+      const box = questionBox(cell, region.width);
+      return box && box.height + box.line * L.questionGap + grid.height <= region.height + 1e-6 ? { cell, box, beside } : null;
+    };
+    let best: Fit | null = null;
+    for (const beside of mayBeside ? [true, false] : [false]) {
+      let low = 0;
+      let high: number = L.maxCell;
+      for (let step = 0; step < 20; step += 1) {
+        const middle = (low + high) / 2;
+        if (fits(middle, beside)) low = middle; else high = middle;
+      }
+      const found = low >= L.minCell ? fits(low, beside) : null;
+      if (found && (!best || found.cell > best.cell + 1e-3)) best = found;
+    }
+    return best;
+  };
+
+  type Plan = Fit & { keysBeside: boolean; columns: number; rows: number; key: number; region: BoardRect };
+  const plans = (minKey: number): Plan[] => {
+    const found: Plan[] = [];
+    // The keys in rows across the bottom.
+    // The keys in rows across the bottom, clear of the speaker; the grid over them across the whole width unless it reaches as low.
+    const keysWidth = area.left + area.width - clearLeft;
+    for (let rows = 2; rows <= 4; rows += 1) {
+      const columns = Math.ceil(keys.length / rows);
+      const key = Math.min(L.maxKey, (keysWidth - L.keyGap * (columns - 1)) / columns / L.keyAspect);
+      if (key < minKey) continue;
+      const height = rows * key + (rows - 1) * L.keyGap;
+      const bottom = area.top + area.height - height - gap;
+      const left = bottom > cornerTop ? clearLeft : area.left;
+      const region: BoardRect = { left, top: area.top, width: area.left + area.width - left, height: bottom - area.top };
+      const fit = region.height > 0 ? biggest(region, true) : null;
+      if (fit) found.push({ ...fit, keysBeside: false, columns, rows, key, region });
+    }
+    // The keys as a block at the right; the grid at the left, clear of the speaker's strip or above its corner.
+    for (let columns = 4; columns <= 9; columns += 1) {
+      const rows = Math.ceil(keys.length / columns);
+      const key = Math.min(L.maxKey, (area.height - L.keyGap * (rows - 1)) / rows);
+      if (key < minKey) continue;
+      const width = columns * key * L.keyAspect + (columns - 1) * L.keyGap;
+      const right = area.left + area.width - width - gap;
+      const regions: BoardRect[] = [{ left: clearLeft, top: area.top, width: right - clearLeft, height: area.height }];
+      if (hasVoice) regions.push({ left: area.left, top: area.top, width: right - area.left, height: Math.min(area.height, cornerTop - area.top) });
+      for (const region of regions) {
+        const fit = region.width > 0 && region.height > 0 ? biggest(region, false) : null;
+        if (fit) found.push({ ...fit, keysBeside: true, columns, rows, key, region });
+      }
+    }
+    return found;
+  };
+
+  // The biggest cells win; of two as big, the bigger keys.
+  const choose = (found: Plan[]) => found.reduce<Plan | null>((best, plan) =>
+    (!best || plan.cell > best.cell + 0.5 || (Math.abs(plan.cell - best.cell) <= 0.5 && plan.key > best.key + 1e-6) ? plan : best), null);
+  const plan = choose(plans(L.minKey)) ?? choose(plans(L.leastKey));
+  if (!plan) {
+    return null;
+  }
+
+  const cell = plan.cell;
+  const grid = gridOf(cell);
+  const box = plan.box;
+  const region = plan.region;
+  let sheet: BoardRect;
+  let question: BoardRect;
+  if (plan.beside) {
+    const total = grid.width + gap + box.width;
+    const left = region.left + (region.width - total) / 2;
+    sheet = { left, top: region.top + (region.height - grid.height) * 0.45, width: grid.width, height: grid.height };
+    question = { left: left + grid.width + gap, top: region.top + (region.height - box.height) * 0.45, width: box.width, height: box.height };
+  } else {
+    const between = box.line * L.questionGap;
+    const total = box.height + between + grid.height;
+    const top = region.top + (region.height - total) * 0.45;
+    question = { left: region.left + (region.width - box.width) / 2, top, width: box.width, height: box.height };
+    sheet = { left: region.left + (region.width - grid.width) / 2, top: top + box.height + between, width: grid.width, height: grid.height };
+  }
+
+  const cells = config.rows.map((row, index) => row.letters.map((_letter, at): BoardRect => ({
+    left: sheet.left + grid.pad + (row.start + at) * cell,
+    top: sheet.top + grid.pad + index * cell,
+    width: cell,
+    height: cell,
+  })));
+  const rowBands = config.rows.map((_row, index): BoardRect => {
+    const top = index === 0 ? sheet.top : sheet.top + grid.pad + index * cell;
+    const bottom = index === rowsCount - 1 ? sheet.top + sheet.height : sheet.top + grid.pad + (index + 1) * cell;
+    return { left: sheet.left, top, width: sheet.width, height: bottom - top };
+  });
+
+  const line = box.line;
+  const pad = line * L.questionPad;
+  const badgeSize = line * L.badge;
+  const badge: BoardRect = { left: question.left + pad, top: question.top + (question.height - badgeSize) / 2, width: badgeSize, height: badgeSize };
+  const textLeft = badge.left + badgeSize + line * L.badgeGap;
+  const questionTexts = box.lines.map((lines) => {
+    const height = line + (lines.length - 1) * line * L.lineStep;
+    const top = question.top + (question.height - height) / 2;
+    return lines.map((text, index): CrosswordText => ({
+      text,
+      rect: { left: textLeft, top: top + index * line * L.lineStep, width: textLineUnits(text) * line, height: line },
+    }));
+  });
+
+  const keyHeight = plan.key;
+  const keyWidth = keyHeight * L.keyAspect;
+  let placed: CrosswordKeyRect[];
+  if (plan.keysBeside) {
+    const blockWidth = plan.columns * keyWidth + (plan.columns - 1) * L.keyGap;
+    const blockHeight = plan.rows * keyHeight + (plan.rows - 1) * L.keyGap;
+    const left = area.left + area.width - blockWidth;
+    const top = area.top + (area.height - blockHeight) / 2;
+    placed = keys.map((name, index) => ({
+      key: name,
+      left: left + (index % plan.columns) * (keyWidth + L.keyGap),
+      top: top + Math.floor(index / plan.columns) * (keyHeight + L.keyGap),
+      width: keyWidth,
+      height: keyHeight,
+    }));
+  } else {
+    const top = area.top + area.height - (plan.rows * keyHeight + (plan.rows - 1) * L.keyGap);
+    placed = keys.map((name, index) => {
+      const row = Math.floor(index / plan.columns);
+      // The last row may hold fewer keys: it is centred like the others.
+      const inRow = Math.min(plan.columns, keys.length - row * plan.columns);
+      const rowWidth = inRow * keyWidth + L.keyGap * (inRow - 1);
+      const across = area.left + area.width - clearLeft;
+      return {
+        key: name,
+        left: clearLeft + (across - rowWidth) / 2 + (index - row * plan.columns) * (keyWidth + L.keyGap),
+        top: top + row * (keyHeight + L.keyGap),
+        width: keyWidth,
+        height: keyHeight,
+      };
+    });
+  }
+
+  return {
+    cell,
+    sheet,
+    cells,
+    rowBands,
+    question,
+    badge,
+    questionLine: line,
+    questions: questionTexts,
+    questionBeside: plan.beside,
+    keys: placed,
+    keysBeside: plan.keysBeside,
+  };
 }
 
 // --- Label diagram ----------------------------------------------------------
@@ -16528,6 +17026,14 @@ export type PunctuationMetrics = BaseGameMetrics & {
   livesRemaining: number;
 };
 
+export type CrosswordMetrics = BaseGameMetrics & {
+  /** Rows (words) the crossword has, how many are solved, and how many full rows were checked. */
+  words: number;
+  solved: number;
+  attempts: number;
+  livesRemaining: number;
+};
+
 export type TableFillMetrics = BaseGameMetrics & {
   /** Cells the table has to fill, and how many are filled. */
   cells: number;
@@ -16705,6 +17211,7 @@ export const GAME_KIND_KEYS = {
   "text-find": "textFind",
   punctuation: "punctuation",
   "table-fill": "tableFill",
+  crossword: "crossword",
   "word-sort": "wordSort",
   "number-line": "numberLine",
   "true-false": "trueFalse",
@@ -16756,6 +17263,7 @@ export const GAME_TIMINGS_BY_KIND: {
   "text-find": GAME_TIMINGS.textFind,
   punctuation: GAME_TIMINGS.punctuation,
   "table-fill": GAME_TIMINGS.tableFill,
+  crossword: GAME_TIMINGS.crossword,
   "word-sort": GAME_TIMINGS.wordSort,
   "number-line": GAME_TIMINGS.numberLine,
   "true-false": GAME_TIMINGS.trueFalse,
@@ -16828,6 +17336,8 @@ export const GAME_GESTURES = {
   punctuation: "tap",
   // A word tapped in the bank goes to the cell tapped in the table.
   "table-fill": "tap",
+  // A key types its letter into the row chosen: nothing goes anywhere.
+  crossword: "pick",
   "word-sort": "tap",
   "number-line": "tap",
   "true-false": "pick",
@@ -16941,6 +17451,7 @@ export type GameMetricsByKind = {
   "text-find": TextFindMetrics;
   punctuation: PunctuationMetrics;
   "table-fill": TableFillMetrics;
+  crossword: CrosswordMetrics;
   "word-sort": WordSortMetrics;
   "number-line": NumberLineMetrics;
   "true-false": TrueFalseMetrics;
