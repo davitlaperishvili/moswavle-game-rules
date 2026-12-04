@@ -48,8 +48,8 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.WORD_DICTATION_LAYOUT = exports.WORD_DICTATION_ENTER = exports.WORD_DICTATION_ERASE = exports.WORD_DICTATION_LETTERS = exports.WORD_BUILD_LAYOUT = exports.WORD_BUILD_LETTER_UNITS = exports.WORD_BUILD_EXTRA_MAX = exports.WORD_BUILD_LETTERS_MAX = exports.WORD_BUILD_LETTERS_MIN = exports.MATH_INPUT_LAYOUT = exports.MATH_INPUT_DIGITS_MIN = exports.MATH_INPUT_KEYS = exports.TEXT_CHOICE_LAYOUT = exports.TEXT_CHOICE_ANSWERS_MAX = exports.TEXT_CHOICE_ANSWERS_MIN = exports.MEMORY_CARD_FACE = exports.TEXT_ART = exports.LETTER_ALPHABETS = exports.LETTER_TONE_COUNT = exports.MATH_EQUATION_LAYOUT = exports.MATH_NUMBER_SPACE = exports.MATH_EQUATION_TERMS_MAX = exports.MATH_EQUATION_NUMBER_MAX = exports.MATH_EQUATION_PICTURES_MAX = exports.MATH_EQUATION_CHOICES_MAX = exports.MATH_EQUATION_CHOICES_MIN = exports.MATH_EQUATION_BLANKS_MAX = exports.CONNECT_PAIRS_CARD = exports.CONNECT_PAIRS_LAYOUT = exports.CONNECT_PAIRS_MAX = exports.GAME_TIMINGS = exports.SHADOW_MATCH_MISS_TOLERANCE = exports.SHADOW_MATCH_DROP_TOLERANCE = exports.MEMORY_CARD_COLORS = exports.MEMORY_CARD_MAX_SIDE = exports.IMAGE_ORDER_TILE_MAX = exports.SORT_BINS_TILE_MAX = exports.DEFAULT_CATCH_CORRECT_ITEMS = exports.CATCH_CORRECT_MAX_FALL_MS = exports.CATCH_CORRECT_MIN_FALL_MS = exports.CATCH_CORRECT_MIN_FREQUENCY_MS = exports.FAILURE_REASON = exports.SVG_ASSEMBLE_CARD = exports.SCENE_SAFE_AREA = exports.fitCountPickBoard = exports.ANSWER_CHAIN = exports.ANSWER_CHOICE_STACK = exports.PICTURE_COPIES_GAP = exports.CATCH_CORRECT_COPIES_MAX = exports.PICTURE_COPIES_MAX = void 0;
-exports.SYLLABLE_BUILD_SYLLABLES = exports.SENTENCE_BUILD_LAYOUT = exports.SENTENCE_BUILD_EXTRA_MAX = exports.SENTENCE_BUILD_WORDS_MAX = exports.FRACTION_PICK_LAYOUT = exports.FRACTION_PICK_OPTIONS = exports.FRACTION_PARTS = exports.CLOCK_SET_LAYOUT = exports.CLOCK_READ_OPTIONS = exports.CLOCK_MINUTE_STEP = exports.MONEY_PAY_LAYOUT = exports.MONEY_WORDS = exports.MONEY_PAY_PIECES_MAX = exports.MONEY_DENOMINATIONS = exports.WORD_PROBLEM_LAYOUT = exports.READING_TEXT_LAYOUT = exports.READING_TEXT_ANSWERS_MAX = exports.READING_TEXT_ANSWERS_MIN = exports.READING_TEXT_QUESTIONS_MAX = exports.LABEL_DIAGRAM_LAYOUT = exports.LABEL_DIAGRAM_LABELS_MAX = exports.LABEL_DIAGRAM_PARTS_MAX = exports.LABEL_DIAGRAM_PARTS_MIN = exports.PUNCTUATION_LAYOUT = exports.PUNCTUATION_LINES_MAX = exports.PUNCTUATION_WORDS_MAX = exports.PUNCTUATION_EXTRA_MAX = exports.PUNCTUATION_MARKS_MAX = exports.PUNCTUATION_MARKS_MIN = exports.PUNCTUATION_MARKS = exports.TEXT_FIND_LAYOUT = exports.TEXT_FIND_TARGET_WORDS_MAX = exports.TEXT_FIND_SENTENCE_TARGETS_MAX = exports.TEXT_FIND_WORD_TARGETS_MAX = exports.TEXT_FIND_SENTENCE_WORDS_MAX = exports.TEXT_FIND_WORDS_MAX = exports.TEXT_GAPS_LAYOUT = exports.TEXT_GAPS_WORDS_MAX = exports.TEXT_GAPS_EXTRA_MAX = exports.TEXT_GAPS_GAPS_MAX = exports.TEXT_GAPS_GAPS_MIN = exports.TEXT_ORDER_LAYOUT = exports.TEXT_ORDER_CHARS_MAX = exports.TEXT_ORDER_STRIPS_MAX = exports.TEXT_ORDER_STRIPS_MIN = exports.LETTER_TRACE_LAYOUT = exports.LETTER_TRACE = exports.LETTER_TRACE_GUIDES = exports.LETTER_TRACE_LETTERS_MAX = exports.LETTER_TRACE_ROUNDS = void 0;
-exports.panorama = exports.GESTURE_HINT = exports.GAME_GESTURES = exports.GAME_TIMINGS_BY_KIND = exports.GAME_KIND_KEYS = exports.SOUND_MATCH_LAYOUT = exports.SOUND_MATCH_RIGHT = exports.SOUND_MATCH_ANSWERS = exports.HIDDEN_LIGHT_LAYOUT = exports.HIDDEN_LIGHT_ANSWERS = exports.HIDDEN_LIGHT_QUESTIONS = exports.STORY_SCENE_LAYOUT = exports.STORY_SCENE_PIECES = exports.MAP_PLACE_LAYOUT = exports.MAP_PLACE_ITEMS = exports.FIND_IN_SCENE_LAYOUT = exports.FIND_IN_SCENE_TARGETS = exports.CHART_READ_LAYOUT = exports.CHART_KEY_WORDS = exports.CHART_WORDS = exports.CHART_BAR_COLORS = exports.CHART_READ_SIZE = exports.GRID_ROUTE_LAYOUT = exports.GRID_DIRECTIONS = exports.GRID_ROUTE_SIZE = exports.TRUE_FALSE_LAYOUT = exports.TRUE_FALSE_STATEMENTS = exports.NUMBER_LINE_LAYOUT = exports.NUMBER_LINE_TICKS_MAX = exports.WORD_SORT_LAYOUT = exports.WORD_SORT_WORDS = exports.WORD_SORT_BINS = exports.SYLLABLE_BUILD_LAYOUT = exports.SYLLABLE_BUILD_EXTRA_MAX = void 0;
+exports.MONEY_PAY_PIECES_MAX = exports.MONEY_DENOMINATIONS = exports.WORD_PROBLEM_LAYOUT = exports.READING_TEXT_LAYOUT = exports.READING_TEXT_ANSWERS_MAX = exports.READING_TEXT_ANSWERS_MIN = exports.READING_TEXT_QUESTIONS_MAX = exports.LABEL_DIAGRAM_LAYOUT = exports.LABEL_DIAGRAM_LABELS_MAX = exports.LABEL_DIAGRAM_PARTS_MAX = exports.LABEL_DIAGRAM_PARTS_MIN = exports.TABLE_FILL_LAYOUT = exports.TABLE_FILL_TALL_ROW_LETTERS_MAX = exports.TABLE_FILL_ROW_LETTERS_MAX = exports.TABLE_FILL_WORD_LETTERS_MAX = exports.TABLE_FILL_CELL_WORDS_MAX = exports.TABLE_FILL_EXTRA_MAX = exports.TABLE_FILL_EXTRA_MIN = exports.TABLE_FILL_CELLS_MAX = exports.TABLE_FILL_CELLS_MIN = exports.TABLE_FILL_COLUMNS_MAX = exports.TABLE_FILL_ROWS_MAX = exports.TABLE_FILL_ROWS_MIN = exports.PUNCTUATION_LAYOUT = exports.PUNCTUATION_LINES_MAX = exports.PUNCTUATION_WORDS_MAX = exports.PUNCTUATION_EXTRA_MAX = exports.PUNCTUATION_MARKS_MAX = exports.PUNCTUATION_MARKS_MIN = exports.PUNCTUATION_MARKS = exports.TEXT_FIND_LAYOUT = exports.TEXT_FIND_TARGET_WORDS_MAX = exports.TEXT_FIND_SENTENCE_TARGETS_MAX = exports.TEXT_FIND_WORD_TARGETS_MAX = exports.TEXT_FIND_SENTENCE_WORDS_MAX = exports.TEXT_FIND_WORDS_MAX = exports.TEXT_GAPS_LAYOUT = exports.TEXT_GAPS_WORDS_MAX = exports.TEXT_GAPS_EXTRA_MAX = exports.TEXT_GAPS_GAPS_MAX = exports.TEXT_GAPS_GAPS_MIN = exports.TEXT_ORDER_LAYOUT = exports.TEXT_ORDER_CHARS_MAX = exports.TEXT_ORDER_STRIPS_MAX = exports.TEXT_ORDER_STRIPS_MIN = exports.LETTER_TRACE_LAYOUT = exports.LETTER_TRACE = exports.LETTER_TRACE_GUIDES = exports.LETTER_TRACE_LETTERS_MAX = exports.LETTER_TRACE_ROUNDS = void 0;
+exports.panorama = exports.GESTURE_HINT = exports.GAME_GESTURES = exports.GAME_TIMINGS_BY_KIND = exports.GAME_KIND_KEYS = exports.SOUND_MATCH_LAYOUT = exports.SOUND_MATCH_RIGHT = exports.SOUND_MATCH_ANSWERS = exports.HIDDEN_LIGHT_LAYOUT = exports.HIDDEN_LIGHT_ANSWERS = exports.HIDDEN_LIGHT_QUESTIONS = exports.STORY_SCENE_LAYOUT = exports.STORY_SCENE_PIECES = exports.MAP_PLACE_LAYOUT = exports.MAP_PLACE_ITEMS = exports.FIND_IN_SCENE_LAYOUT = exports.FIND_IN_SCENE_TARGETS = exports.CHART_READ_LAYOUT = exports.CHART_KEY_WORDS = exports.CHART_WORDS = exports.CHART_BAR_COLORS = exports.CHART_READ_SIZE = exports.GRID_ROUTE_LAYOUT = exports.GRID_DIRECTIONS = exports.GRID_ROUTE_SIZE = exports.TRUE_FALSE_LAYOUT = exports.TRUE_FALSE_STATEMENTS = exports.NUMBER_LINE_LAYOUT = exports.NUMBER_LINE_TICKS_MAX = exports.WORD_SORT_LAYOUT = exports.WORD_SORT_WORDS = exports.WORD_SORT_BINS = exports.SYLLABLE_BUILD_LAYOUT = exports.SYLLABLE_BUILD_EXTRA_MAX = exports.SYLLABLE_BUILD_SYLLABLES = exports.SENTENCE_BUILD_LAYOUT = exports.SENTENCE_BUILD_EXTRA_MAX = exports.SENTENCE_BUILD_WORDS_MAX = exports.FRACTION_PICK_LAYOUT = exports.FRACTION_PICK_OPTIONS = exports.FRACTION_PARTS = exports.CLOCK_SET_LAYOUT = exports.CLOCK_READ_OPTIONS = exports.CLOCK_MINUTE_STEP = exports.MONEY_PAY_LAYOUT = exports.MONEY_WORDS = void 0;
 exports.normalizePictureCopies = normalizePictureCopies;
 exports.layoutPictureCopies = layoutPictureCopies;
 exports.getRuntimeConfig = getRuntimeConfig;
@@ -194,6 +194,12 @@ exports.punctuationRings = punctuationRings;
 exports.resolvePunctuationTap = resolvePunctuationTap;
 exports.layoutPunctuation = layoutPunctuation;
 exports.punctuationPlaceAt = punctuationPlaceAt;
+exports.tableFillRowLetters = tableFillRowLetters;
+exports.parseTableFill = parseTableFill;
+exports.normalizeTableFillConfig = normalizeTableFillConfig;
+exports.tableFillCellChip = tableFillCellChip;
+exports.resolveTableFillTap = resolveTableFillTap;
+exports.layoutTableFill = layoutTableFill;
 exports.normalizeLabelDiagramConfig = normalizeLabelDiagramConfig;
 exports.resolveLabelDiagramTap = resolveLabelDiagramTap;
 exports.layoutLabelDiagram = layoutLabelDiagram;
@@ -1221,6 +1227,15 @@ function resolveGameKind(type, config) {
         "put_the_marks",
     ].includes(normalizedType)) {
         return "punctuation";
+    }
+    if ([
+        "table_fill",
+        "tablefill",
+        "fill_table",
+        "fill_the_table",
+        "table_bank",
+    ].includes(normalizedType)) {
+        return "table-fill";
     }
     if ([
         "word_sort",
@@ -3936,6 +3951,11 @@ exports.GAME_TIMINGS = {
      * `successSettleMs` once every mark is in, read whole.
      */
     punctuation: { wrongFeedbackMs: 520, flyMs: 380, successSettleMs: 1400, livesOutDelayMs: 320 },
+    /**
+     * table_fill: a word put in a cell it does not belong to makes the cell shake for `wrongFeedbackMs`; a
+     * right one flies into its cell over `flyMs`. The table stays `successSettleMs` once every cell is filled.
+     */
+    tableFill: { wrongFeedbackMs: 520, flyMs: 420, successSettleMs: 1400, livesOutDelayMs: 320 },
     /**
      * A right word flies into its basket over `flyMs` and the next comes;
      * a wrong tap shakes the card for `wrongFeedbackMs`. After the last word
@@ -7537,6 +7557,420 @@ function layoutPunctuation(stageWidth, stageHeight, config, insets = {}, placed 
 function punctuationPlaceAt(layout, x, y) {
     const hit = layout.hits.find(({ rect }) => x >= rect.left && x <= rect.left + rect.width && y >= rect.top && y <= rect.top + rect.height);
     return hit ? hit.place : -1;
+}
+// --- table_fill: a table filled from a bank of words -------------------------
+//
+// «შეავსე ცხრილი» of the reading course «კითხვა და წერა», grade 4 (owner,
+// 2026-12-04, on an interactive mock): the workbook's tables. A table stands on
+// a sheet over the background — its columns' headers on top, its rows' headers
+// at the left (either may be missing), two to four columns of cells and two to
+// five rows. Some cells are written, three to eight are empty, and under the
+// table stands a bank: the words of the empty cells and one or two more that
+// fit none (in grammar the same stem in another form). The child taps a word —
+// it rises and stays chosen, as a mark does in punctuation — then a cell, any
+// cell in any order (owner). The word that belongs there flies in and stands
+// green, leaving its empty outline in the bank; a word out of place makes the
+// cell flash red and shake and costs a life (owner), the word staying chosen.
+// The table holds two things at once, its row and its column: a verb by person
+// and number (ვწერ / ვწერთ, წერ / წერთ, წერს / წერენ), one verb in three
+// tenses, a noun's forms by its question, «word — synonym — antonym», «two
+// words — the one word» (წითელი ნისკარტი → წითელნისკარტიანი). Its written cells
+// are the example (owner: no `show_example`). The bank stands under the table,
+// beside it only where under makes the writing smaller (owner); each column is as
+// wide as its own longest word, and a cell of two or three words may take two
+// lines (owner) — the Check keeps a row to 50 letters, 36 in a table of five
+// rows. The table arrives in the language the game is played in, a row a line,
+// its cells split by `|`, the first line the columns' headers (an empty first
+// cell where the rows have headers), the word of each cell to fill in square
+// brackets:
+//   | მხოლობითი | მრავლობითი
+//   I პირი | ვწერ | [ვწერთ]
+// Nothing is read aloud but the instruction; every word is drawn by DrawnText.
+/** Rows, columns (the rows' headers not counted) and cells to fill a table has; the extra words of its bank. */
+exports.TABLE_FILL_ROWS_MIN = 2;
+exports.TABLE_FILL_ROWS_MAX = 5;
+exports.TABLE_FILL_COLUMNS_MAX = 4;
+exports.TABLE_FILL_CELLS_MIN = 3;
+exports.TABLE_FILL_CELLS_MAX = 8;
+exports.TABLE_FILL_EXTRA_MIN = 1;
+exports.TABLE_FILL_EXTRA_MAX = 2;
+/**
+ * A cell holds three words at most, a word 18 letters at most; a row of the table — each column's longest cell,
+ * its header too, in letters, spaces not counted — 50 letters at most, 36 in a table of five rows: what a phone
+ * on its side (667×375) writes at a book's size with the bank beside or under it (owner: words of 16–18 letters fit).
+ */
+exports.TABLE_FILL_CELL_WORDS_MAX = 3;
+exports.TABLE_FILL_WORD_LETTERS_MAX = 18;
+exports.TABLE_FILL_ROW_LETTERS_MAX = 50;
+exports.TABLE_FILL_TALL_ROW_LETTERS_MAX = 36;
+/** How many letters a row of the table takes: each column's longest cell, its header too, spaces not counted. */
+function tableFillRowLetters(table) {
+    const width = table.rows[0]?.length ?? 0;
+    const letters = (text) => [...text.replace(/\s+/g, "")].length;
+    let sum = 0;
+    for (let column = 0; column < width; column += 1) {
+        sum += Math.max(letters(table.columns[column] ?? ""), ...table.rows.map((row) => letters(row[column]?.text ?? "")));
+    }
+    return sum;
+}
+/** A cell's writing as one line: its spaces made one, the brackets the author left stray dropped. */
+function cleanTableFillCell(value) {
+    return value.replace(/[[\]]/g, "").replace(/\s+/g, " ").trim();
+}
+/**
+ * A table as the author writes it: a row a line, its cells split by `|`, the
+ * first line the columns' headers — an empty first cell there where each row's
+ * first cell is its header, every cell empty (`| |`) for a table with no
+ * headers on top — and each cell the child fills in square brackets, the whole
+ * cell: `II პირი | [წერ] | [წერთ]`. Rows of fewer cells are filled out with
+ * empty ones; a header in brackets, a bracket round part of a cell, or cells
+ * past the most a game has stand written.
+ */
+function parseTableFill(source) {
+    const lines = (extractText(source) ?? "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    if (lines.length < 2) {
+        return { columns: [], rowHeaders: false, rows: [], answers: [] };
+    }
+    const head = lines[0].split("|").map(cleanTableFillCell);
+    const bodies = lines.slice(1).map((line) => line.split("|").map((cell) => cell.trim()));
+    const width = Math.max(head.length, ...bodies.map((cells) => cells.length));
+    const hasHeads = head.some(Boolean);
+    const rowHeaders = hasHeads && head[0] === "";
+    const answers = [];
+    const rows = bodies.map((cells) => Array.from({ length: width }, (_item, column) => {
+        const raw = cells[column] ?? "";
+        const header = rowHeaders && column === 0;
+        const bracket = /^\[([^[\]]*)\]$/.exec(raw);
+        const word = bracket ? cleanTableFillCell(bracket[1]) : "";
+        if (bracket && word && !header && answers.length < exports.TABLE_FILL_CELLS_MAX) {
+            answers.push(word);
+            return { text: word, fill: answers.length - 1, header };
+        }
+        return { text: cleanTableFillCell(raw), fill: null, header };
+    }));
+    return {
+        columns: hasHeads ? Array.from({ length: width }, (_item, column) => head[column] ?? "") : [],
+        rowHeaders,
+        rows,
+        answers,
+    };
+}
+/** Two words are the same word when they read the same, whatever their case. */
+function sameTableFillWord(a, b) {
+    return a.replace(/\s+/g, " ").trim().toLocaleLowerCase() === b.replace(/\s+/g, " ").trim().toLocaleLowerCase();
+}
+/**
+ * The game as the players draw it. `text` is the table in the language of the
+ * game; `extra` the words that fit no cell, a line each. The bank holds a word
+ * for every cell to fill and the extra ones (none that is a cell's word, none
+ * twice, two at most), mixed so that the words never stand in the cells'
+ * order. Fewer than two cells to fill are no game.
+ */
+function normalizeTableFillConfig(config) {
+    const parsed = parseTableFill(config.text);
+    const playable = parsed.answers.length >= 2;
+    const answers = playable ? parsed.answers : [];
+    const extra = [];
+    for (const word of readTextGapsExtra(config.extra)) {
+        if (extra.length >= exports.TABLE_FILL_EXTRA_MAX)
+            break;
+        if (answers.some((answer) => sameTableFillWord(answer, word)) || extra.some((other) => sameTableFillWord(other, word)))
+            continue;
+        extra.push(word);
+    }
+    const own = answers.map((text, index) => ({ id: `word_${index + 1}`, text }));
+    const all = answers.length > 0 ? [...own, ...extra.map((text, index) => ({ id: `extra_${index + 1}`, text }))] : [];
+    const inOrder = (chips) => own.length > 1 && own.every((chip, index) => sameTableFillWord(chips[index].text, chip.text));
+    let bank = shuffle(all);
+    for (let attempt = 0; attempt < 12 && inOrder(bank); attempt += 1) {
+        bank = shuffle(all);
+    }
+    if (inOrder(bank)) {
+        bank = [...all.slice(1), ...all.slice(0, 1)];
+    }
+    const bg = normalizeBackground(config);
+    return {
+        columns: playable ? parsed.columns : [],
+        rowHeaders: playable && parsed.rowHeaders,
+        rows: playable ? parsed.rows : [],
+        answers,
+        bank,
+        bg_image: bg,
+        time_limit: extractNumber(config.time_limit),
+        lives: Math.max(1, Math.floor(extractNumber(config.lives) ?? 3)),
+        imageUris: [bg].filter((uri) => Boolean(uri)),
+    };
+}
+/** The chip a cell to fill holds, or null while it is empty. `placed` are the child's moves, in order. */
+function tableFillCellChip(placed, cell) {
+    return placed.find((move) => move.cell === cell)?.chip ?? null;
+}
+/**
+ * What putting the bank's word `chipId` in the cell to fill `cell` does: the
+ * whole play rule, so both players follow it tap for tap. The cells are filled
+ * in any order; any word that reads as the cell's is right, so two cells of one
+ * word take either chip. `placed` are the moves so far.
+ */
+function resolveTableFillTap(config, placed, chipId, cell) {
+    const chip = config.bank.find((item) => item.id === chipId);
+    if (!chip || cell < 0 || cell >= config.answers.length
+        || placed.some((move) => move.chip === chipId || move.cell === cell)) {
+        return { type: "ignored" };
+    }
+    if (!sameTableFillWord(chip.text, config.answers[cell])) {
+        return { type: "wrong", cell };
+    }
+    const filled = new Set(placed.map((move) => move.cell));
+    filled.add(cell);
+    return { type: "place", cell, complete: config.answers.every((_answer, index) => filled.has(index)) };
+}
+/** Proportions of the table and its bank. Shares in lines are of a line of the cells' writing. */
+exports.TABLE_FILL_LAYOUT = {
+    /** A line of the cells' writing is never taller than this, in px. */
+    maxLine: 34,
+    /** The headers are written this many times smaller than the cells. */
+    headScale: 0.84,
+    /** A cell's air round its writing, in lines; a cell of two lines sets the second this far under the first. */
+    cellPadX: 0.42,
+    cellPadY: 0.26,
+    lineStep: 0.92,
+    /** A row of cells is never lower than `minRow` px (a small finger hits a cell), else `leastRow` on a stage too short. */
+    minRow: 36,
+    leastRow: 30,
+    /** The sheet the table is drawn on: its air round the cells, in lines. */
+    sheetPad: 0.32,
+    /** Between the sheet and the bank, in lines, never under `minGap` px. */
+    bankGap: 0.6,
+    minGap: 8,
+    /** A word of the bank: never lower than `minChip` px, else this many lines; `leastChip` on a stage too short. */
+    minChip: 44,
+    chipHeight: 1.8,
+    leastChip: 32,
+    /** A word of the bank: its air at either end, and between two words, in lines; never under `minChipGap` px apart. */
+    chipPadX: 0.45,
+    chipGap: 0.35,
+    minChipGap: 6,
+    /** The bank goes beside the table only when its writing comes out this many times bigger there (owner: under first). */
+    besideGain: 1.1,
+};
+/**
+ * Where the table and its bank go. The background covers the stage; in what
+ * `insets` leave, the table is drawn on a sheet, each column as wide as its
+ * longest word, and the bank stands under it in rows — beside it, in a column
+ * or two, only where that makes the writing bigger by a tenth (owner) — the two
+ * as one group a little above the middle. A cell of two or three words takes
+ * two lines where that makes the writing bigger. The writing is the biggest at
+ * which everything fits with each row and each word of the bank a finger high;
+ * the bank's words are as big as the cells'.
+ */
+function layoutTableFill(stageWidth, stageHeight, config, insets = {}) {
+    const L = exports.TABLE_FILL_LAYOUT;
+    const originX = insets.left ?? 0;
+    const originY = insets.top ?? 0;
+    const usableWidth = stageWidth - originX - (insets.right ?? 0);
+    const usableHeight = stageHeight - originY - (insets.bottom ?? 0);
+    const width = config.rows[0]?.length ?? 0;
+    if (usableWidth <= 0 || usableHeight <= 0 || config.rows.length === 0 || width === 0) {
+        return null;
+    }
+    const edge = sceneEdge(stageWidth, stageHeight);
+    const area = {
+        left: originX + edge,
+        top: originY + edge,
+        width: Math.max(usableWidth - edge * 2, 1),
+        height: Math.max(usableHeight - edge * 2, 1),
+    };
+    const heads = config.columns.length === width ? config.columns : [];
+    const twoLines = (text) => breakTextLines(text, 2);
+    const wordsOf = (text) => text.split(" ").filter(Boolean).length;
+    // A column may set its cells of more than one word in two lines.
+    const breakable = Array.from({ length: width }, (_item, column) => [heads[column] ?? "", ...config.rows.map((cells) => cells[column].text)].some((text) => wordsOf(text) > 1));
+    const linesOf = (text, broken) => (text === "" ? [] : broken ? twoLines(text) : [text]);
+    const unitsOf = (lines) => Math.max(0, ...lines.map((text) => textLineUnits(text)));
+    const chipUnits = config.bank.map((chip) => textLineUnits(chip.text) + L.chipPadX * 2);
+    // Everything at a line of `line` px, the columns broken as `broken` says, rows and chips at least as given.
+    const place = (line, broken, beside, minRow, minChip) => {
+        const headLine = line * L.headScale;
+        const padX = L.cellPadX * line;
+        const padY = L.cellPadY * line;
+        const headTexts = heads.map((text, column) => linesOf(text, broken[column]));
+        const cellTexts = config.rows.map((cells) => cells.map((cell, column) => linesOf(cell.text, broken[column])));
+        const columnWidths = Array.from({ length: width }, (_item, column) => Math.max(unitsOf(headTexts[column] ?? []) * headLine, ...cellTexts.map((texts, row) => unitsOf(texts[column]) * (config.rows[row][column].header ? headLine : line)), line) + padX * 2);
+        const stack = (count, size) => (count > 0 ? size + (count - 1) * size * L.lineStep : 0);
+        const headRows = headTexts.length > 0 ? Math.max(1, ...headTexts.map((texts) => texts.length)) : 0;
+        const bodyLines = Math.max(1, ...cellTexts.flatMap((texts) => texts.map((lines) => lines.length)));
+        const headHeight = headRows > 0 ? stack(headRows, headLine) + padY * 2 : 0;
+        const rowHeight = Math.max(minRow, stack(bodyLines, line) + padY * 2);
+        const sheetPad = L.sheetPad * line;
+        const tableWidth = columnWidths.reduce((sum, size) => sum + size, 0);
+        const tableHeight = headHeight + rowHeight * config.rows.length;
+        const sheetWidth = tableWidth + sheetPad * 2;
+        const sheetHeight = tableHeight + sheetPad * 2;
+        const chipHeight = Math.max(minChip, L.chipHeight * line);
+        const chipGap = Math.max(L.minChipGap, L.chipGap * line);
+        const chipWidths = chipUnits.map((units) => units * line);
+        const between = config.bank.length > 0 ? Math.max(L.minGap, L.bankGap * line) : 0;
+        // The bank's rows under the table, or its columns beside it: indexes of the bank, a row or a column each.
+        let groups = [];
+        let bankWidth = 0;
+        let bankHeight = 0;
+        if (!beside) {
+            if (chipWidths.some((chipWidth) => chipWidth > area.width + 1e-6))
+                return null;
+            let rowWidth = 0;
+            chipWidths.forEach((chipWidth, index) => {
+                const current = groups[groups.length - 1];
+                if (current && rowWidth + chipGap + chipWidth <= area.width + 1e-6) {
+                    current.push(index);
+                    rowWidth += chipGap + chipWidth;
+                }
+                else {
+                    groups.push([index]);
+                    rowWidth = chipWidth;
+                }
+            });
+            bankHeight = groups.length > 0 ? groups.length * chipHeight + (groups.length - 1) * chipGap : 0;
+            if (sheetWidth > area.width + 1e-6 || sheetHeight + between + bankHeight > area.height + 1e-6)
+                return null;
+        }
+        else {
+            const perColumn = Math.max(1, Math.floor((area.height + chipGap) / (chipHeight + chipGap)));
+            const count = Math.ceil(config.bank.length / perColumn);
+            if (count > 2)
+                return null;
+            const each = Math.ceil(config.bank.length / Math.max(count, 1));
+            groups = Array.from({ length: count }, (_item, column) => config.bank.map((_chip, index) => index).slice(column * each, (column + 1) * each));
+            const widths = groups.map((indexes) => Math.max(...indexes.map((index) => chipWidths[index])));
+            bankWidth = widths.reduce((sum, size) => sum + size, 0) + Math.max(0, widths.length - 1) * chipGap;
+            bankHeight = each * chipHeight + (each - 1) * chipGap;
+            if (sheetWidth + between + bankWidth > area.width + 1e-6 || Math.max(sheetHeight, bankHeight) > area.height + 1e-6)
+                return null;
+        }
+        const totalWidth = beside ? sheetWidth + between + bankWidth : Math.max(sheetWidth, ...groups.map((indexes) => indexes.reduce((sum, index, at) => sum + chipWidths[index] + (at > 0 ? chipGap : 0), 0)));
+        const totalHeight = beside ? Math.max(sheetHeight, bankHeight) : sheetHeight + between + bankHeight;
+        const top = area.top + (area.height - totalHeight) * 0.45;
+        const groupLeft = area.left + (area.width - totalWidth) / 2;
+        const sheet = {
+            left: beside ? groupLeft : area.left + (area.width - sheetWidth) / 2,
+            top: beside ? top + (totalHeight - sheetHeight) / 2 : top,
+            width: sheetWidth,
+            height: sheetHeight,
+        };
+        // A cell's lines, set in its middle.
+        const setLines = (texts, rect, size) => {
+            const height = stack(texts.length, size);
+            return texts.map((text, index) => {
+                const textWidth = textLineUnits(text) * size;
+                return {
+                    text,
+                    rect: {
+                        left: rect.left + (rect.width - textWidth) / 2,
+                        top: rect.top + (rect.height - height) / 2 + index * size * L.lineStep,
+                        width: textWidth,
+                        height: size,
+                    },
+                };
+            });
+        };
+        const columnLefts = columnWidths.map((_size, column) => sheet.left + sheetPad + columnWidths.slice(0, column).reduce((sum, size) => sum + size, 0));
+        const headCells = [];
+        headTexts.forEach((texts, column) => {
+            if (texts.length === 0)
+                return;
+            const rect = { left: columnLefts[column], top: sheet.top + sheetPad, width: columnWidths[column], height: headHeight };
+            headCells.push({ column, rect, lines: setLines(texts, rect, headLine) });
+        });
+        const cells = [];
+        config.rows.forEach((row, rowIndex) => row.forEach((cell, column) => {
+            const rect = {
+                left: columnLefts[column],
+                top: sheet.top + sheetPad + headHeight + rowIndex * rowHeight,
+                width: columnWidths[column],
+                height: rowHeight,
+            };
+            cells.push({
+                row: rowIndex,
+                column,
+                fill: cell.fill,
+                header: cell.header,
+                rect,
+                lines: setLines(cellTexts[rowIndex][column], rect, cell.header ? headLine : line),
+            });
+        }));
+        const chips = [];
+        if (!beside) {
+            groups.forEach((indexes, rowIndex) => {
+                const across = indexes.reduce((sum, index, at) => sum + chipWidths[index] + (at > 0 ? chipGap : 0), 0);
+                let x = area.left + (area.width - across) / 2;
+                const rowTop = sheet.top + sheetHeight + between + rowIndex * (chipHeight + chipGap);
+                indexes.forEach((index) => {
+                    chips[index] = { left: x, top: rowTop, width: chipWidths[index], height: chipHeight };
+                    x += chipWidths[index] + chipGap;
+                });
+            });
+        }
+        else {
+            let x = sheet.left + sheetWidth + between;
+            groups.forEach((indexes) => {
+                const columnWidth = Math.max(...indexes.map((index) => chipWidths[index]));
+                const columnHeight = indexes.length * chipHeight + (indexes.length - 1) * chipGap;
+                indexes.forEach((index, at) => {
+                    chips[index] = {
+                        left: x,
+                        top: top + (totalHeight - columnHeight) / 2 + at * (chipHeight + chipGap),
+                        width: columnWidth,
+                        height: chipHeight,
+                    };
+                });
+                x += columnWidth + chipGap;
+            });
+        }
+        const boundsLeft = Math.min(sheet.left, ...chips.map((chip) => chip.left));
+        const boundsRight = Math.max(sheet.left + sheet.width, ...chips.map((chip) => chip.left + chip.width));
+        return {
+            line,
+            headLine,
+            sheet,
+            heads: headCells,
+            cells,
+            chips,
+            bankBeside: beside,
+            bounds: { left: boundsLeft, top, width: boundsRight - boundsLeft, height: totalHeight },
+        };
+    };
+    // The biggest writing that fits, of every way to break the columns that may be.
+    const choices = Array.from({ length: 2 ** breakable.filter(Boolean).length }, (_item, mask) => {
+        let bit = 0;
+        return breakable.map((can) => (can ? ((mask >> bit++) & 1) === 1 : false));
+    });
+    const search = (beside, minRow, minChip) => {
+        let best = null;
+        for (const broken of choices) {
+            let low = 0;
+            let high = L.maxLine;
+            for (let step = 0; step < 18; step++) {
+                const middle = (low + high) / 2;
+                if (place(middle, broken, beside, minRow, minChip))
+                    low = middle;
+                else
+                    high = middle;
+            }
+            const found = low > 1 ? place(low, broken, beside, minRow, minChip) : null;
+            // Fewer lines broken win a tie: the choices start with none.
+            if (found && (!best || found.line > best.line + 1e-3))
+                best = found;
+        }
+        return best;
+    };
+    const arrange = (minRow, minChip) => {
+        const under = search(false, minRow, minChip);
+        const beside = config.bank.length > 0 ? search(true, minRow, minChip) : null;
+        if (under && (!beside || beside.line < under.line * L.besideGain))
+            return under;
+        return beside ?? under;
+    };
+    // A stage too short for rows and words a finger high takes them lower rather than none.
+    return arrange(L.minRow, L.minChip) ?? arrange(L.leastRow, L.leastChip);
 }
 // --- Label diagram ----------------------------------------------------------
 //
@@ -11918,6 +12352,7 @@ exports.GAME_KIND_KEYS = {
     "text-gaps": "textGaps",
     "text-find": "textFind",
     punctuation: "punctuation",
+    "table-fill": "tableFill",
     "word-sort": "wordSort",
     "number-line": "numberLine",
     "true-false": "trueFalse",
@@ -11963,6 +12398,7 @@ exports.GAME_TIMINGS_BY_KIND = {
     "text-gaps": exports.GAME_TIMINGS.textGaps,
     "text-find": exports.GAME_TIMINGS.textFind,
     punctuation: exports.GAME_TIMINGS.punctuation,
+    "table-fill": exports.GAME_TIMINGS.tableFill,
     "word-sort": exports.GAME_TIMINGS.wordSort,
     "number-line": exports.GAME_TIMINGS.numberLine,
     "true-false": exports.GAME_TIMINGS.trueFalse,
@@ -12018,6 +12454,8 @@ exports.GAME_GESTURES = {
     "text-find": "pick",
     // A mark tapped in the tray goes to the place tapped in the text.
     punctuation: "tap",
+    // A word tapped in the bank goes to the cell tapped in the table.
+    "table-fill": "tap",
     "word-sort": "tap",
     "number-line": "tap",
     "true-false": "pick",

@@ -84,6 +84,7 @@ export type RuntimeGameKind =
   | "text-gaps"
   | "text-find"
   | "punctuation"
+  | "table-fill"
   | "word-sort"
   | "number-line"
   | "true-false"
@@ -1695,6 +1696,16 @@ export function resolveGameKind(
     "put_the_marks",
   ].includes(normalizedType)) {
     return "punctuation";
+  }
+
+  if ([
+    "table_fill",
+    "tablefill",
+    "fill_table",
+    "fill_the_table",
+    "table_bank",
+  ].includes(normalizedType)) {
+    return "table-fill";
   }
 
   if ([
@@ -5330,6 +5341,11 @@ export const GAME_TIMINGS = {
    * `successSettleMs` once every mark is in, read whole.
    */
   punctuation: { wrongFeedbackMs: 520, flyMs: 380, successSettleMs: 1400, livesOutDelayMs: 320 },
+  /**
+   * table_fill: a word put in a cell it does not belong to makes the cell shake for `wrongFeedbackMs`; a
+   * right one flies into its cell over `flyMs`. The table stays `successSettleMs` once every cell is filled.
+   */
+  tableFill: { wrongFeedbackMs: 520, flyMs: 420, successSettleMs: 1400, livesOutDelayMs: 320 },
   /**
    * A right word flies into its basket over `flyMs` and the next comes;
    * a wrong tap shakes the card for `wrongFeedbackMs`. After the last word
@@ -9976,6 +9992,517 @@ export function layoutPunctuation(
 export function punctuationPlaceAt(layout: Pick<PunctuationLayout, "hits">, x: number, y: number): number {
   const hit = layout.hits.find(({ rect }) => x >= rect.left && x <= rect.left + rect.width && y >= rect.top && y <= rect.top + rect.height);
   return hit ? hit.place : -1;
+}
+
+// --- table_fill: a table filled from a bank of words -------------------------
+//
+// «შეავსე ცხრილი» of the reading course «კითხვა და წერა», grade 4 (owner,
+// 2026-12-04, on an interactive mock): the workbook's tables. A table stands on
+// a sheet over the background — its columns' headers on top, its rows' headers
+// at the left (either may be missing), two to four columns of cells and two to
+// five rows. Some cells are written, three to eight are empty, and under the
+// table stands a bank: the words of the empty cells and one or two more that
+// fit none (in grammar the same stem in another form). The child taps a word —
+// it rises and stays chosen, as a mark does in punctuation — then a cell, any
+// cell in any order (owner). The word that belongs there flies in and stands
+// green, leaving its empty outline in the bank; a word out of place makes the
+// cell flash red and shake and costs a life (owner), the word staying chosen.
+// The table holds two things at once, its row and its column: a verb by person
+// and number (ვწერ / ვწერთ, წერ / წერთ, წერს / წერენ), one verb in three
+// tenses, a noun's forms by its question, «word — synonym — antonym», «two
+// words — the one word» (წითელი ნისკარტი → წითელნისკარტიანი). Its written cells
+// are the example (owner: no `show_example`). The bank stands under the table,
+// beside it only where under makes the writing smaller (owner); each column is as
+// wide as its own longest word, and a cell of two or three words may take two
+// lines (owner) — the Check keeps a row to 50 letters, 36 in a table of five
+// rows. The table arrives in the language the game is played in, a row a line,
+// its cells split by `|`, the first line the columns' headers (an empty first
+// cell where the rows have headers), the word of each cell to fill in square
+// brackets:
+//   | მხოლობითი | მრავლობითი
+//   I პირი | ვწერ | [ვწერთ]
+// Nothing is read aloud but the instruction; every word is drawn by DrawnText.
+
+/** Rows, columns (the rows' headers not counted) and cells to fill a table has; the extra words of its bank. */
+export const TABLE_FILL_ROWS_MIN = 2;
+export const TABLE_FILL_ROWS_MAX = 5;
+export const TABLE_FILL_COLUMNS_MAX = 4;
+export const TABLE_FILL_CELLS_MIN = 3;
+export const TABLE_FILL_CELLS_MAX = 8;
+export const TABLE_FILL_EXTRA_MIN = 1;
+export const TABLE_FILL_EXTRA_MAX = 2;
+/**
+ * A cell holds three words at most, a word 18 letters at most; a row of the table — each column's longest cell,
+ * its header too, in letters, spaces not counted — 50 letters at most, 36 in a table of five rows: what a phone
+ * on its side (667×375) writes at a book's size with the bank beside or under it (owner: words of 16–18 letters fit).
+ */
+export const TABLE_FILL_CELL_WORDS_MAX = 3;
+export const TABLE_FILL_WORD_LETTERS_MAX = 18;
+export const TABLE_FILL_ROW_LETTERS_MAX = 50;
+export const TABLE_FILL_TALL_ROW_LETTERS_MAX = 36;
+
+/** How many letters a row of the table takes: each column's longest cell, its header too, spaces not counted. */
+export function tableFillRowLetters(table: Pick<TableFillConfig, "columns" | "rows">): number {
+  const width = table.rows[0]?.length ?? 0;
+  const letters = (text: string) => [...text.replace(/\s+/g, "")].length;
+  let sum = 0;
+  for (let column = 0; column < width; column += 1) {
+    sum += Math.max(letters(table.columns[column] ?? ""), ...table.rows.map((row) => letters(row[column]?.text ?? "")));
+  }
+  return sum;
+}
+
+/** A cell of the table's rows. */
+export type TableFillCell = {
+  /** Its words as written, or the word that goes in. */
+  text: string;
+  /** A cell the child fills: its number, from 0, row by row; null when written. */
+  fill: number | null;
+  /** The row's header: the first cell of a row where the table has them. */
+  header: boolean;
+};
+
+export type TableFillChip = { id: string; text: string };
+
+export type TableFillConfig = {
+  /** The columns' headers, one a column (the rows' headers' column first, empty); none when the table has none. */
+  columns: string[];
+  /** Whether each row's first cell is its header. */
+  rowHeaders: boolean;
+  /** The rows, cell by cell, all of one length. */
+  rows: TableFillCell[][];
+  /** The words of the cells to fill, by their number. */
+  answers: string[];
+  /** The bank: a word for each cell to fill and the extra ones, mixed. */
+  bank: TableFillChip[];
+  bg_image: string | null;
+  time_limit: number | null;
+  lives: number;
+  /** The background: preload before the clock. */
+  imageUris: string[];
+};
+
+/** A word of the bank put in a cell: the cell's number and the word's chip. */
+export type TableFillMove = { cell: number; chip: string };
+
+/** A cell's writing as one line: its spaces made one, the brackets the author left stray dropped. */
+function cleanTableFillCell(value: string): string {
+  return value.replace(/[[\]]/g, "").replace(/\s+/g, " ").trim();
+}
+
+/**
+ * A table as the author writes it: a row a line, its cells split by `|`, the
+ * first line the columns' headers — an empty first cell there where each row's
+ * first cell is its header, every cell empty (`| |`) for a table with no
+ * headers on top — and each cell the child fills in square brackets, the whole
+ * cell: `II პირი | [წერ] | [წერთ]`. Rows of fewer cells are filled out with
+ * empty ones; a header in brackets, a bracket round part of a cell, or cells
+ * past the most a game has stand written.
+ */
+export function parseTableFill(source: unknown): Pick<TableFillConfig, "columns" | "rowHeaders" | "rows" | "answers"> {
+  const lines = (extractText(source) ?? "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  if (lines.length < 2) {
+    return { columns: [], rowHeaders: false, rows: [], answers: [] };
+  }
+
+  const head = lines[0].split("|").map(cleanTableFillCell);
+  const bodies = lines.slice(1).map((line) => line.split("|").map((cell) => cell.trim()));
+  const width = Math.max(head.length, ...bodies.map((cells) => cells.length));
+  const hasHeads = head.some(Boolean);
+  const rowHeaders = hasHeads && head[0] === "";
+  const answers: string[] = [];
+
+  const rows = bodies.map((cells) => Array.from({ length: width }, (_item, column): TableFillCell => {
+    const raw = cells[column] ?? "";
+    const header = rowHeaders && column === 0;
+    const bracket = /^\[([^[\]]*)\]$/.exec(raw);
+    const word = bracket ? cleanTableFillCell(bracket[1]) : "";
+    if (bracket && word && !header && answers.length < TABLE_FILL_CELLS_MAX) {
+      answers.push(word);
+      return { text: word, fill: answers.length - 1, header };
+    }
+    return { text: cleanTableFillCell(raw), fill: null, header };
+  }));
+
+  return {
+    columns: hasHeads ? Array.from({ length: width }, (_item, column) => head[column] ?? "") : [],
+    rowHeaders,
+    rows,
+    answers,
+  };
+}
+
+/** Two words are the same word when they read the same, whatever their case. */
+function sameTableFillWord(a: string, b: string): boolean {
+  return a.replace(/\s+/g, " ").trim().toLocaleLowerCase() === b.replace(/\s+/g, " ").trim().toLocaleLowerCase();
+}
+
+/**
+ * The game as the players draw it. `text` is the table in the language of the
+ * game; `extra` the words that fit no cell, a line each. The bank holds a word
+ * for every cell to fill and the extra ones (none that is a cell's word, none
+ * twice, two at most), mixed so that the words never stand in the cells'
+ * order. Fewer than two cells to fill are no game.
+ */
+export function normalizeTableFillConfig(config: Record<string, unknown>): TableFillConfig {
+  const parsed = parseTableFill(config.text);
+  const playable = parsed.answers.length >= 2;
+  const answers = playable ? parsed.answers : [];
+
+  const extra: string[] = [];
+  for (const word of readTextGapsExtra(config.extra)) {
+    if (extra.length >= TABLE_FILL_EXTRA_MAX) break;
+    if (answers.some((answer) => sameTableFillWord(answer, word)) || extra.some((other) => sameTableFillWord(other, word))) continue;
+    extra.push(word);
+  }
+
+  const own = answers.map((text, index) => ({ id: `word_${index + 1}`, text }));
+  const all: TableFillChip[] = answers.length > 0 ? [...own, ...extra.map((text, index) => ({ id: `extra_${index + 1}`, text }))] : [];
+  const inOrder = (chips: TableFillChip[]) => own.length > 1 && own.every((chip, index) => sameTableFillWord(chips[index].text, chip.text));
+  let bank = shuffle(all);
+  for (let attempt = 0; attempt < 12 && inOrder(bank); attempt += 1) {
+    bank = shuffle(all);
+  }
+  if (inOrder(bank)) {
+    bank = [...all.slice(1), ...all.slice(0, 1)];
+  }
+
+  const bg = normalizeBackground(config);
+
+  return {
+    columns: playable ? parsed.columns : [],
+    rowHeaders: playable && parsed.rowHeaders,
+    rows: playable ? parsed.rows : [],
+    answers,
+    bank,
+    bg_image: bg,
+    time_limit: extractNumber(config.time_limit),
+    lives: Math.max(1, Math.floor(extractNumber(config.lives) ?? 3)),
+    imageUris: [bg].filter((uri): uri is string => Boolean(uri)),
+  };
+}
+
+/** The chip a cell to fill holds, or null while it is empty. `placed` are the child's moves, in order. */
+export function tableFillCellChip(placed: readonly TableFillMove[], cell: number): string | null {
+  return placed.find((move) => move.cell === cell)?.chip ?? null;
+}
+
+export type TableFillTapResult =
+  /** The word is in a cell already or not the game's, or the cell is no cell to fill or is filled. */
+  | { type: "ignored" }
+  /** The cell's word: it goes in; `complete` when that was the last cell. */
+  | { type: "place"; cell: number; complete: boolean }
+  /** Not the cell's word: a mistake. */
+  | { type: "wrong"; cell: number };
+
+/**
+ * What putting the bank's word `chipId` in the cell to fill `cell` does: the
+ * whole play rule, so both players follow it tap for tap. The cells are filled
+ * in any order; any word that reads as the cell's is right, so two cells of one
+ * word take either chip. `placed` are the moves so far.
+ */
+export function resolveTableFillTap(
+  config: Pick<TableFillConfig, "answers" | "bank">,
+  placed: readonly TableFillMove[],
+  chipId: string,
+  cell: number,
+): TableFillTapResult {
+  const chip = config.bank.find((item) => item.id === chipId);
+  if (!chip || cell < 0 || cell >= config.answers.length
+    || placed.some((move) => move.chip === chipId || move.cell === cell)) {
+    return { type: "ignored" };
+  }
+
+  if (!sameTableFillWord(chip.text, config.answers[cell])) {
+    return { type: "wrong", cell };
+  }
+
+  const filled = new Set(placed.map((move) => move.cell));
+  filled.add(cell);
+  return { type: "place", cell, complete: config.answers.every((_answer, index) => filled.has(index)) };
+}
+
+/** Proportions of the table and its bank. Shares in lines are of a line of the cells' writing. */
+export const TABLE_FILL_LAYOUT = {
+  /** A line of the cells' writing is never taller than this, in px. */
+  maxLine: 34,
+  /** The headers are written this many times smaller than the cells. */
+  headScale: 0.84,
+  /** A cell's air round its writing, in lines; a cell of two lines sets the second this far under the first. */
+  cellPadX: 0.42,
+  cellPadY: 0.26,
+  lineStep: 0.92,
+  /** A row of cells is never lower than `minRow` px (a small finger hits a cell), else `leastRow` on a stage too short. */
+  minRow: 36,
+  leastRow: 30,
+  /** The sheet the table is drawn on: its air round the cells, in lines. */
+  sheetPad: 0.32,
+  /** Between the sheet and the bank, in lines, never under `minGap` px. */
+  bankGap: 0.6,
+  minGap: 8,
+  /** A word of the bank: never lower than `minChip` px, else this many lines; `leastChip` on a stage too short. */
+  minChip: 44,
+  chipHeight: 1.8,
+  leastChip: 32,
+  /** A word of the bank: its air at either end, and between two words, in lines; never under `minChipGap` px apart. */
+  chipPadX: 0.45,
+  chipGap: 0.35,
+  minChipGap: 6,
+  /** The bank goes beside the table only when its writing comes out this many times bigger there (owner: under first). */
+  besideGain: 1.1,
+} as const;
+
+/** A cell's writing as it is drawn: a line of DrawnText in its box. */
+export type TableFillText = { text: string; rect: BoardRect };
+
+export type TableFillLayout = {
+  /** The height of a line of the cells' writing, and of the headers': DrawnText draws at these. */
+  line: number;
+  headLine: number;
+  /** The sheet the table is drawn on. */
+  sheet: BoardRect;
+  /** The columns' headers, by column: their box and writing (none where a header is empty or the table has none). */
+  heads: Array<{ column: number; rect: BoardRect; lines: TableFillText[] }>;
+  /** Every cell of the rows, row by row: its box and its writing — for a cell to fill, where its word stands once it is in. */
+  cells: Array<{ row: number; column: number; fill: number | null; header: boolean; rect: BoardRect; lines: TableFillText[] }>;
+  /** Each word of the bank, in `bank` order: where it waits. */
+  chips: BoardRect[];
+  /** Whether the bank stands beside the table (else under it). */
+  bankBeside: boolean;
+  /** Around the sheet and the bank. */
+  bounds: BoardRect;
+};
+
+/**
+ * Where the table and its bank go. The background covers the stage; in what
+ * `insets` leave, the table is drawn on a sheet, each column as wide as its
+ * longest word, and the bank stands under it in rows — beside it, in a column
+ * or two, only where that makes the writing bigger by a tenth (owner) — the two
+ * as one group a little above the middle. A cell of two or three words takes
+ * two lines where that makes the writing bigger. The writing is the biggest at
+ * which everything fits with each row and each word of the bank a finger high;
+ * the bank's words are as big as the cells'.
+ */
+export function layoutTableFill(
+  stageWidth: number,
+  stageHeight: number,
+  config: Pick<TableFillConfig, "columns" | "rowHeaders" | "rows" | "bank">,
+  insets: SceneInsets = {},
+): TableFillLayout | null {
+  const L = TABLE_FILL_LAYOUT;
+  const originX = insets.left ?? 0;
+  const originY = insets.top ?? 0;
+  const usableWidth = stageWidth - originX - (insets.right ?? 0);
+  const usableHeight = stageHeight - originY - (insets.bottom ?? 0);
+  const width = config.rows[0]?.length ?? 0;
+
+  if (usableWidth <= 0 || usableHeight <= 0 || config.rows.length === 0 || width === 0) {
+    return null;
+  }
+
+  const edge = sceneEdge(stageWidth, stageHeight);
+  const area: BoardRect = {
+    left: originX + edge,
+    top: originY + edge,
+    width: Math.max(usableWidth - edge * 2, 1),
+    height: Math.max(usableHeight - edge * 2, 1),
+  };
+  const heads = config.columns.length === width ? config.columns : [];
+  const twoLines = (text: string) => breakTextLines(text, 2);
+  const wordsOf = (text: string) => text.split(" ").filter(Boolean).length;
+  // A column may set its cells of more than one word in two lines.
+  const breakable = Array.from({ length: width }, (_item, column) =>
+    [heads[column] ?? "", ...config.rows.map((cells) => cells[column].text)].some((text) => wordsOf(text) > 1));
+  const linesOf = (text: string, broken: boolean) => (text === "" ? [] : broken ? twoLines(text) : [text]);
+  const unitsOf = (lines: string[]) => Math.max(0, ...lines.map((text) => textLineUnits(text)));
+  const chipUnits = config.bank.map((chip) => textLineUnits(chip.text) + L.chipPadX * 2);
+
+  // Everything at a line of `line` px, the columns broken as `broken` says, rows and chips at least as given.
+  const place = (line: number, broken: boolean[], beside: boolean, minRow: number, minChip: number): TableFillLayout | null => {
+    const headLine = line * L.headScale;
+    const padX = L.cellPadX * line;
+    const padY = L.cellPadY * line;
+    const headTexts = heads.map((text, column) => linesOf(text, broken[column]));
+    const cellTexts = config.rows.map((cells) => cells.map((cell, column) => linesOf(cell.text, broken[column])));
+    const columnWidths = Array.from({ length: width }, (_item, column) => Math.max(
+      unitsOf(headTexts[column] ?? []) * headLine,
+      ...cellTexts.map((texts, row) => unitsOf(texts[column]) * (config.rows[row][column].header ? headLine : line)),
+      line,
+    ) + padX * 2);
+    const stack = (count: number, size: number) => (count > 0 ? size + (count - 1) * size * L.lineStep : 0);
+    const headRows = headTexts.length > 0 ? Math.max(1, ...headTexts.map((texts) => texts.length)) : 0;
+    const bodyLines = Math.max(1, ...cellTexts.flatMap((texts) => texts.map((lines) => lines.length)));
+    const headHeight = headRows > 0 ? stack(headRows, headLine) + padY * 2 : 0;
+    const rowHeight = Math.max(minRow, stack(bodyLines, line) + padY * 2);
+    const sheetPad = L.sheetPad * line;
+    const tableWidth = columnWidths.reduce((sum, size) => sum + size, 0);
+    const tableHeight = headHeight + rowHeight * config.rows.length;
+    const sheetWidth = tableWidth + sheetPad * 2;
+    const sheetHeight = tableHeight + sheetPad * 2;
+
+    const chipHeight = Math.max(minChip, L.chipHeight * line);
+    const chipGap = Math.max(L.minChipGap, L.chipGap * line);
+    const chipWidths = chipUnits.map((units) => units * line);
+    const between = config.bank.length > 0 ? Math.max(L.minGap, L.bankGap * line) : 0;
+
+    // The bank's rows under the table, or its columns beside it: indexes of the bank, a row or a column each.
+    let groups: number[][] = [];
+    let bankWidth = 0;
+    let bankHeight = 0;
+    if (!beside) {
+      if (chipWidths.some((chipWidth) => chipWidth > area.width + 1e-6)) return null;
+      let rowWidth = 0;
+      chipWidths.forEach((chipWidth, index) => {
+        const current = groups[groups.length - 1];
+        if (current && rowWidth + chipGap + chipWidth <= area.width + 1e-6) {
+          current.push(index);
+          rowWidth += chipGap + chipWidth;
+        } else {
+          groups.push([index]);
+          rowWidth = chipWidth;
+        }
+      });
+      bankHeight = groups.length > 0 ? groups.length * chipHeight + (groups.length - 1) * chipGap : 0;
+      if (sheetWidth > area.width + 1e-6 || sheetHeight + between + bankHeight > area.height + 1e-6) return null;
+    } else {
+      const perColumn = Math.max(1, Math.floor((area.height + chipGap) / (chipHeight + chipGap)));
+      const count = Math.ceil(config.bank.length / perColumn);
+      if (count > 2) return null;
+      const each = Math.ceil(config.bank.length / Math.max(count, 1));
+      groups = Array.from({ length: count }, (_item, column) =>
+        config.bank.map((_chip, index) => index).slice(column * each, (column + 1) * each));
+      const widths = groups.map((indexes) => Math.max(...indexes.map((index) => chipWidths[index])));
+      bankWidth = widths.reduce((sum, size) => sum + size, 0) + Math.max(0, widths.length - 1) * chipGap;
+      bankHeight = each * chipHeight + (each - 1) * chipGap;
+      if (sheetWidth + between + bankWidth > area.width + 1e-6 || Math.max(sheetHeight, bankHeight) > area.height + 1e-6) return null;
+    }
+
+    const totalWidth = beside ? sheetWidth + between + bankWidth : Math.max(sheetWidth, ...groups.map((indexes) =>
+      indexes.reduce((sum, index, at) => sum + chipWidths[index] + (at > 0 ? chipGap : 0), 0)));
+    const totalHeight = beside ? Math.max(sheetHeight, bankHeight) : sheetHeight + between + bankHeight;
+    const top = area.top + (area.height - totalHeight) * 0.45;
+    const groupLeft = area.left + (area.width - totalWidth) / 2;
+    const sheet: BoardRect = {
+      left: beside ? groupLeft : area.left + (area.width - sheetWidth) / 2,
+      top: beside ? top + (totalHeight - sheetHeight) / 2 : top,
+      width: sheetWidth,
+      height: sheetHeight,
+    };
+
+    // A cell's lines, set in its middle.
+    const setLines = (texts: string[], rect: BoardRect, size: number): TableFillText[] => {
+      const height = stack(texts.length, size);
+      return texts.map((text, index) => {
+        const textWidth = textLineUnits(text) * size;
+        return {
+          text,
+          rect: {
+            left: rect.left + (rect.width - textWidth) / 2,
+            top: rect.top + (rect.height - height) / 2 + index * size * L.lineStep,
+            width: textWidth,
+            height: size,
+          },
+        };
+      });
+    };
+    const columnLefts = columnWidths.map((_size, column) =>
+      sheet.left + sheetPad + columnWidths.slice(0, column).reduce((sum, size) => sum + size, 0));
+    const headCells: TableFillLayout["heads"] = [];
+    headTexts.forEach((texts, column) => {
+      if (texts.length === 0) return;
+      const rect = { left: columnLefts[column], top: sheet.top + sheetPad, width: columnWidths[column], height: headHeight };
+      headCells.push({ column, rect, lines: setLines(texts, rect, headLine) });
+    });
+    const cells: TableFillLayout["cells"] = [];
+    config.rows.forEach((row, rowIndex) => row.forEach((cell, column) => {
+      const rect = {
+        left: columnLefts[column],
+        top: sheet.top + sheetPad + headHeight + rowIndex * rowHeight,
+        width: columnWidths[column],
+        height: rowHeight,
+      };
+      cells.push({
+        row: rowIndex,
+        column,
+        fill: cell.fill,
+        header: cell.header,
+        rect,
+        lines: setLines(cellTexts[rowIndex][column], rect, cell.header ? headLine : line),
+      });
+    }));
+
+    const chips: BoardRect[] = [];
+    if (!beside) {
+      groups.forEach((indexes, rowIndex) => {
+        const across = indexes.reduce((sum, index, at) => sum + chipWidths[index] + (at > 0 ? chipGap : 0), 0);
+        let x = area.left + (area.width - across) / 2;
+        const rowTop = sheet.top + sheetHeight + between + rowIndex * (chipHeight + chipGap);
+        indexes.forEach((index) => {
+          chips[index] = { left: x, top: rowTop, width: chipWidths[index], height: chipHeight };
+          x += chipWidths[index] + chipGap;
+        });
+      });
+    } else {
+      let x = sheet.left + sheetWidth + between;
+      groups.forEach((indexes) => {
+        const columnWidth = Math.max(...indexes.map((index) => chipWidths[index]));
+        const columnHeight = indexes.length * chipHeight + (indexes.length - 1) * chipGap;
+        indexes.forEach((index, at) => {
+          chips[index] = {
+            left: x,
+            top: top + (totalHeight - columnHeight) / 2 + at * (chipHeight + chipGap),
+            width: columnWidth,
+            height: chipHeight,
+          };
+        });
+        x += columnWidth + chipGap;
+      });
+    }
+
+    const boundsLeft = Math.min(sheet.left, ...chips.map((chip) => chip.left));
+    const boundsRight = Math.max(sheet.left + sheet.width, ...chips.map((chip) => chip.left + chip.width));
+
+    return {
+      line,
+      headLine,
+      sheet,
+      heads: headCells,
+      cells,
+      chips,
+      bankBeside: beside,
+      bounds: { left: boundsLeft, top, width: boundsRight - boundsLeft, height: totalHeight },
+    };
+  };
+
+  // The biggest writing that fits, of every way to break the columns that may be.
+  const choices = Array.from({ length: 2 ** breakable.filter(Boolean).length }, (_item, mask) => {
+    let bit = 0;
+    return breakable.map((can) => (can ? ((mask >> bit++) & 1) === 1 : false));
+  });
+  const search = (beside: boolean, minRow: number, minChip: number): TableFillLayout | null => {
+    let best: TableFillLayout | null = null;
+    for (const broken of choices) {
+      let low = 0;
+      let high: number = L.maxLine;
+      for (let step = 0; step < 18; step++) {
+        const middle = (low + high) / 2;
+        if (place(middle, broken, beside, minRow, minChip)) low = middle; else high = middle;
+      }
+      const found = low > 1 ? place(low, broken, beside, minRow, minChip) : null;
+      // Fewer lines broken win a tie: the choices start with none.
+      if (found && (!best || found.line > best.line + 1e-3)) best = found;
+    }
+    return best;
+  };
+  const arrange = (minRow: number, minChip: number): TableFillLayout | null => {
+    const under = search(false, minRow, minChip);
+    const beside = config.bank.length > 0 ? search(true, minRow, minChip) : null;
+    if (under && (!beside || beside.line < under.line * L.besideGain)) return under;
+    return beside ?? under;
+  };
+
+  // A stage too short for rows and words a finger high takes them lower rather than none.
+  return arrange(L.minRow, L.minChip) ?? arrange(L.leastRow, L.leastChip);
 }
 
 // --- Label diagram ----------------------------------------------------------
@@ -16001,6 +16528,13 @@ export type PunctuationMetrics = BaseGameMetrics & {
   livesRemaining: number;
 };
 
+export type TableFillMetrics = BaseGameMetrics & {
+  /** Cells the table has to fill, and how many are filled. */
+  cells: number;
+  filled: number;
+  livesRemaining: number;
+};
+
 export type TextGapsMetrics = BaseGameMetrics & {
   /** Gaps the game has, and how many are filled (the example among them). */
   gaps: number;
@@ -16170,6 +16704,7 @@ export const GAME_KIND_KEYS = {
   "text-gaps": "textGaps",
   "text-find": "textFind",
   punctuation: "punctuation",
+  "table-fill": "tableFill",
   "word-sort": "wordSort",
   "number-line": "numberLine",
   "true-false": "trueFalse",
@@ -16220,6 +16755,7 @@ export const GAME_TIMINGS_BY_KIND: {
   "text-gaps": GAME_TIMINGS.textGaps,
   "text-find": GAME_TIMINGS.textFind,
   punctuation: GAME_TIMINGS.punctuation,
+  "table-fill": GAME_TIMINGS.tableFill,
   "word-sort": GAME_TIMINGS.wordSort,
   "number-line": GAME_TIMINGS.numberLine,
   "true-false": GAME_TIMINGS.trueFalse,
@@ -16290,6 +16826,8 @@ export const GAME_GESTURES = {
   "text-find": "pick",
   // A mark tapped in the tray goes to the place tapped in the text.
   punctuation: "tap",
+  // A word tapped in the bank goes to the cell tapped in the table.
+  "table-fill": "tap",
   "word-sort": "tap",
   "number-line": "tap",
   "true-false": "pick",
@@ -16402,6 +16940,7 @@ export type GameMetricsByKind = {
   "text-gaps": TextGapsMetrics;
   "text-find": TextFindMetrics;
   punctuation: PunctuationMetrics;
+  "table-fill": TableFillMetrics;
   "word-sort": WordSortMetrics;
   "number-line": NumberLineMetrics;
   "true-false": TrueFalseMetrics;

@@ -43,7 +43,7 @@ export type SuccessState = {
     pointsBase: number;
     isFirstAttemptBonus: boolean;
 };
-export type RuntimeGameKind = "catch-correct" | "shadow-match" | "memory-cards" | "images_order" | "drag-drop-match" | "select-option" | "answer-choice" | "svg-assemble" | "jigsaw" | "count-pick" | "pattern-next" | "sort-bins" | "size-order" | "connect-pairs" | "math-equation" | "text-choice" | "math-input" | "word-build" | "label-diagram" | "reading-text" | "word-problem" | "money-pay" | "clock-set" | "fraction-pick" | "sentence-build" | "syllable-build" | "word-dictation" | "letter-trace" | "text-order" | "text-gaps" | "text-find" | "punctuation" | "word-sort" | "number-line" | "true-false" | "grid-route" | "chart-read" | "find-in-scene" | "map-place" | "story-scene" | "hidden-light" | "sound-match" | "generic";
+export type RuntimeGameKind = "catch-correct" | "shadow-match" | "memory-cards" | "images_order" | "drag-drop-match" | "select-option" | "answer-choice" | "svg-assemble" | "jigsaw" | "count-pick" | "pattern-next" | "sort-bins" | "size-order" | "connect-pairs" | "math-equation" | "text-choice" | "math-input" | "word-build" | "label-diagram" | "reading-text" | "word-problem" | "money-pay" | "clock-set" | "fraction-pick" | "sentence-build" | "syllable-build" | "word-dictation" | "letter-trace" | "text-order" | "text-gaps" | "text-find" | "punctuation" | "table-fill" | "word-sort" | "number-line" | "true-false" | "grid-route" | "chart-read" | "find-in-scene" | "map-place" | "story-scene" | "hidden-light" | "sound-match" | "generic";
 export type AnswerChoiceOption = {
     id: string;
     image: string;
@@ -1541,6 +1541,16 @@ export declare const GAME_TIMINGS: {
     readonly punctuation: {
         readonly wrongFeedbackMs: 520;
         readonly flyMs: 380;
+        readonly successSettleMs: 1400;
+        readonly livesOutDelayMs: 320;
+    };
+    /**
+     * table_fill: a word put in a cell it does not belong to makes the cell shake for `wrongFeedbackMs`; a
+     * right one flies into its cell over `flyMs`. The table stays `successSettleMs` once every cell is filled.
+     */
+    readonly tableFill: {
+        readonly wrongFeedbackMs: 520;
+        readonly flyMs: 420;
         readonly successSettleMs: 1400;
         readonly livesOutDelayMs: 320;
     };
@@ -3216,6 +3226,176 @@ export type PunctuationLayout = {
 export declare function layoutPunctuation(stageWidth: number, stageHeight: number, config: Pick<PunctuationConfig, "pieces" | "places" | "marks" | "example" | "tray">, insets?: SceneInsets, placed?: readonly number[]): PunctuationLayout | null;
 /** The place a point of the sheet is in, or -1 off the text: what a tap on the sheet picks. */
 export declare function punctuationPlaceAt(layout: Pick<PunctuationLayout, "hits">, x: number, y: number): number;
+/** Rows, columns (the rows' headers not counted) and cells to fill a table has; the extra words of its bank. */
+export declare const TABLE_FILL_ROWS_MIN = 2;
+export declare const TABLE_FILL_ROWS_MAX = 5;
+export declare const TABLE_FILL_COLUMNS_MAX = 4;
+export declare const TABLE_FILL_CELLS_MIN = 3;
+export declare const TABLE_FILL_CELLS_MAX = 8;
+export declare const TABLE_FILL_EXTRA_MIN = 1;
+export declare const TABLE_FILL_EXTRA_MAX = 2;
+/**
+ * A cell holds three words at most, a word 18 letters at most; a row of the table — each column's longest cell,
+ * its header too, in letters, spaces not counted — 50 letters at most, 36 in a table of five rows: what a phone
+ * on its side (667×375) writes at a book's size with the bank beside or under it (owner: words of 16–18 letters fit).
+ */
+export declare const TABLE_FILL_CELL_WORDS_MAX = 3;
+export declare const TABLE_FILL_WORD_LETTERS_MAX = 18;
+export declare const TABLE_FILL_ROW_LETTERS_MAX = 50;
+export declare const TABLE_FILL_TALL_ROW_LETTERS_MAX = 36;
+/** How many letters a row of the table takes: each column's longest cell, its header too, spaces not counted. */
+export declare function tableFillRowLetters(table: Pick<TableFillConfig, "columns" | "rows">): number;
+/** A cell of the table's rows. */
+export type TableFillCell = {
+    /** Its words as written, or the word that goes in. */
+    text: string;
+    /** A cell the child fills: its number, from 0, row by row; null when written. */
+    fill: number | null;
+    /** The row's header: the first cell of a row where the table has them. */
+    header: boolean;
+};
+export type TableFillChip = {
+    id: string;
+    text: string;
+};
+export type TableFillConfig = {
+    /** The columns' headers, one a column (the rows' headers' column first, empty); none when the table has none. */
+    columns: string[];
+    /** Whether each row's first cell is its header. */
+    rowHeaders: boolean;
+    /** The rows, cell by cell, all of one length. */
+    rows: TableFillCell[][];
+    /** The words of the cells to fill, by their number. */
+    answers: string[];
+    /** The bank: a word for each cell to fill and the extra ones, mixed. */
+    bank: TableFillChip[];
+    bg_image: string | null;
+    time_limit: number | null;
+    lives: number;
+    /** The background: preload before the clock. */
+    imageUris: string[];
+};
+/** A word of the bank put in a cell: the cell's number and the word's chip. */
+export type TableFillMove = {
+    cell: number;
+    chip: string;
+};
+/**
+ * A table as the author writes it: a row a line, its cells split by `|`, the
+ * first line the columns' headers — an empty first cell there where each row's
+ * first cell is its header, every cell empty (`| |`) for a table with no
+ * headers on top — and each cell the child fills in square brackets, the whole
+ * cell: `II პირი | [წერ] | [წერთ]`. Rows of fewer cells are filled out with
+ * empty ones; a header in brackets, a bracket round part of a cell, or cells
+ * past the most a game has stand written.
+ */
+export declare function parseTableFill(source: unknown): Pick<TableFillConfig, "columns" | "rowHeaders" | "rows" | "answers">;
+/**
+ * The game as the players draw it. `text` is the table in the language of the
+ * game; `extra` the words that fit no cell, a line each. The bank holds a word
+ * for every cell to fill and the extra ones (none that is a cell's word, none
+ * twice, two at most), mixed so that the words never stand in the cells'
+ * order. Fewer than two cells to fill are no game.
+ */
+export declare function normalizeTableFillConfig(config: Record<string, unknown>): TableFillConfig;
+/** The chip a cell to fill holds, or null while it is empty. `placed` are the child's moves, in order. */
+export declare function tableFillCellChip(placed: readonly TableFillMove[], cell: number): string | null;
+export type TableFillTapResult = 
+/** The word is in a cell already or not the game's, or the cell is no cell to fill or is filled. */
+{
+    type: "ignored";
+}
+/** The cell's word: it goes in; `complete` when that was the last cell. */
+ | {
+    type: "place";
+    cell: number;
+    complete: boolean;
+}
+/** Not the cell's word: a mistake. */
+ | {
+    type: "wrong";
+    cell: number;
+};
+/**
+ * What putting the bank's word `chipId` in the cell to fill `cell` does: the
+ * whole play rule, so both players follow it tap for tap. The cells are filled
+ * in any order; any word that reads as the cell's is right, so two cells of one
+ * word take either chip. `placed` are the moves so far.
+ */
+export declare function resolveTableFillTap(config: Pick<TableFillConfig, "answers" | "bank">, placed: readonly TableFillMove[], chipId: string, cell: number): TableFillTapResult;
+/** Proportions of the table and its bank. Shares in lines are of a line of the cells' writing. */
+export declare const TABLE_FILL_LAYOUT: {
+    /** A line of the cells' writing is never taller than this, in px. */
+    readonly maxLine: 34;
+    /** The headers are written this many times smaller than the cells. */
+    readonly headScale: 0.84;
+    /** A cell's air round its writing, in lines; a cell of two lines sets the second this far under the first. */
+    readonly cellPadX: 0.42;
+    readonly cellPadY: 0.26;
+    readonly lineStep: 0.92;
+    /** A row of cells is never lower than `minRow` px (a small finger hits a cell), else `leastRow` on a stage too short. */
+    readonly minRow: 36;
+    readonly leastRow: 30;
+    /** The sheet the table is drawn on: its air round the cells, in lines. */
+    readonly sheetPad: 0.32;
+    /** Between the sheet and the bank, in lines, never under `minGap` px. */
+    readonly bankGap: 0.6;
+    readonly minGap: 8;
+    /** A word of the bank: never lower than `minChip` px, else this many lines; `leastChip` on a stage too short. */
+    readonly minChip: 44;
+    readonly chipHeight: 1.8;
+    readonly leastChip: 32;
+    /** A word of the bank: its air at either end, and between two words, in lines; never under `minChipGap` px apart. */
+    readonly chipPadX: 0.45;
+    readonly chipGap: 0.35;
+    readonly minChipGap: 6;
+    /** The bank goes beside the table only when its writing comes out this many times bigger there (owner: under first). */
+    readonly besideGain: 1.1;
+};
+/** A cell's writing as it is drawn: a line of DrawnText in its box. */
+export type TableFillText = {
+    text: string;
+    rect: BoardRect;
+};
+export type TableFillLayout = {
+    /** The height of a line of the cells' writing, and of the headers': DrawnText draws at these. */
+    line: number;
+    headLine: number;
+    /** The sheet the table is drawn on. */
+    sheet: BoardRect;
+    /** The columns' headers, by column: their box and writing (none where a header is empty or the table has none). */
+    heads: Array<{
+        column: number;
+        rect: BoardRect;
+        lines: TableFillText[];
+    }>;
+    /** Every cell of the rows, row by row: its box and its writing — for a cell to fill, where its word stands once it is in. */
+    cells: Array<{
+        row: number;
+        column: number;
+        fill: number | null;
+        header: boolean;
+        rect: BoardRect;
+        lines: TableFillText[];
+    }>;
+    /** Each word of the bank, in `bank` order: where it waits. */
+    chips: BoardRect[];
+    /** Whether the bank stands beside the table (else under it). */
+    bankBeside: boolean;
+    /** Around the sheet and the bank. */
+    bounds: BoardRect;
+};
+/**
+ * Where the table and its bank go. The background covers the stage; in what
+ * `insets` leave, the table is drawn on a sheet, each column as wide as its
+ * longest word, and the bank stands under it in rows — beside it, in a column
+ * or two, only where that makes the writing bigger by a tenth (owner) — the two
+ * as one group a little above the middle. A cell of two or three words takes
+ * two lines where that makes the writing bigger. The writing is the biggest at
+ * which everything fits with each row and each word of the bank a finger high;
+ * the bank's words are as big as the cells'.
+ */
+export declare function layoutTableFill(stageWidth: number, stageHeight: number, config: Pick<TableFillConfig, "columns" | "rowHeaders" | "rows" | "bank">, insets?: SceneInsets): TableFillLayout | null;
 export declare const LABEL_DIAGRAM_PARTS_MIN = 2;
 /** More pins than this and their names do not fit a phone at a size a child reads. */
 export declare const LABEL_DIAGRAM_PARTS_MAX = 6;
@@ -5488,6 +5668,12 @@ export type PunctuationMetrics = BaseGameMetrics & {
     placed: number;
     livesRemaining: number;
 };
+export type TableFillMetrics = BaseGameMetrics & {
+    /** Cells the table has to fill, and how many are filled. */
+    cells: number;
+    filled: number;
+    livesRemaining: number;
+};
 export type TextGapsMetrics = BaseGameMetrics & {
     /** Gaps the game has, and how many are filled (the example among them). */
     gaps: number;
@@ -5634,6 +5820,7 @@ export declare const GAME_KIND_KEYS: {
     readonly "text-gaps": "textGaps";
     readonly "text-find": "textFind";
     readonly punctuation: "punctuation";
+    readonly "table-fill": "tableFill";
     readonly "word-sort": "wordSort";
     readonly "number-line": "numberLine";
     readonly "true-false": "trueFalse";
@@ -5699,6 +5886,7 @@ export declare const GAME_GESTURES: {
     readonly "text-gaps": "tap";
     readonly "text-find": "pick";
     readonly punctuation: "tap";
+    readonly "table-fill": "tap";
     readonly "word-sort": "tap";
     readonly "number-line": "tap";
     readonly "true-false": "pick";
@@ -5788,6 +5976,7 @@ export type GameMetricsByKind = {
     "text-gaps": TextGapsMetrics;
     "text-find": TextFindMetrics;
     punctuation: PunctuationMetrics;
+    "table-fill": TableFillMetrics;
     "word-sort": WordSortMetrics;
     "number-line": NumberLineMetrics;
     "true-false": TrueFalseMetrics;

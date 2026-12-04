@@ -3295,6 +3295,134 @@ section('punctuation: the marks of a text put in their places');
   check('every mark of the tray has its own outline', rules.PUNCTUATION_MARKS.every((mark) => rules.glyphShape(mark) !== null));
 }
 
+section('table_fill: a table filled from a bank of words');
+
+{
+  ['table_fill', 'fill_table', 'Table Fill', 'tablefill'].forEach((type) => {
+    check(`${type} resolves to table-fill`, rules.resolveGameKind(type, {}) === 'table-fill');
+  });
+  check('a bank of words in a paragraph and baskets of words are still their own games', rules.resolveGameKind('text_gaps', {}) === 'text-gaps' && rules.resolveGameKind('word_sort', {}) === 'word-sort');
+
+  const write = ['| მხოლობითი | მრავლობითი', 'I პირი | ვწერ | [ვწერთ]', 'II პირი | [წერ] | [წერთ]', 'III პირი | [წერს] | წერენ'].join('\n');
+  const ka = rules.normalizeTableFillConfig({ text: write, extra: 'დაწერა\nწერდა', bg_image: 'https://x/bg.webp', time_limit: 150 });
+  check('the columns\' headers, the rows\' headers in the first column', ka.columns.join('|') === '|მხოლობითი|მრავლობითი' && ka.rowHeaders === true
+    && ka.rows.length === 3 && ka.rows.every((row) => row.length === 3 && row[0].header && !row[1].header && !row[2].header));
+  check('the cells to fill are numbered row by row, their words read in that order', ka.answers.join('|') === 'ვწერთ|წერ|წერთ|წერს'
+    && JSON.stringify(ka.rows[1]) === '[{"text":"II პირი","fill":null,"header":true},{"text":"წერ","fill":1,"header":false},{"text":"წერთ","fill":2,"header":false}]'
+    && ka.rows[0][1].fill === null && ka.rows[0][1].text === 'ვწერ');
+  check('the bank: a word a cell and the extra ones, each once', ka.bank.length === 6
+    && ka.bank.map((chip) => chip.text).sort().join('|') === ['ვწერთ', 'წერ', 'წერთ', 'წერს', 'დაწერა', 'წერდა'].sort().join('|')
+    && new Set(ka.bank.map((chip) => chip.id)).size === 6);
+  check('defaults: lives 3, the background to preload', ka.lives === 3 && ka.time_limit === 150 && ka.imageUris.join() === 'https://x/bg.webp');
+  let mixed = true;
+  for (let round = 0; round < 200; round += 1) {
+    const config = rules.normalizeTableFillConfig({ text: write });
+    if (config.answers.every((answer, index) => config.bank[index].text === answer)) mixed = false;
+  }
+  check('mixed: the words never stand in the cells\' order', mixed);
+
+  const synonyms = rules.parseTableFill('სიტყვა | სინონიმი | ანტონიმი\nდიდი | [უზარმაზარი] | [პატარა]\nსწრაფი | ჩქარი | [ნელი]');
+  check('a first header written: no rows\' headers, the first column is cells like the rest', synonyms.rowHeaders === false && synonyms.columns.length === 3
+    && synonyms.rows.every((row) => row.every((cell) => !cell.header)) && synonyms.answers.join('|') === 'უზარმაზარი|პატარა|ნელი');
+  const bare = rules.parseTableFill('| |\nდიდი | [პატარა] | ა\nსწრაფი | [ნელი] | ბ');
+  check('a first line of empty cells: no headers on top and none at the left', bare.columns.length === 0 && bare.rowHeaders === false && bare.answers.join('|') === 'პატარა|ნელი');
+  const odd = rules.parseTableFill('| ა | ბ | გ\n[დ] | ვ[წერ] | [ე]\nზ | [ თ   ი ]');
+  check('a short row is filled out, a header in brackets and a bracket round part of a cell stand written, spaces made one',
+    odd.rows[1].length === 4 && odd.rows[1][3].text === '' && odd.rows[1][3].fill === null && odd.rows[0][0].text === 'დ' && odd.rows[0][0].fill === null
+      && odd.rows[0][1].text === 'ვწერ' && odd.rows[0][1].fill === null && odd.answers.join('|') === 'ე|თ ი');
+  const nine = rules.parseTableFill('ა | ბ | გ\n[1] | [2] | [3]\n[4] | [5] | [6]\n[7] | [8] | [9]');
+  check('eight cells to fill at most: the rest stand written', nine.answers.length === rules.TABLE_FILL_CELLS_MAX && nine.rows[2][2].fill === null && nine.rows[2][2].text === '9');
+  check('one cell to fill, or one line, is no game', rules.normalizeTableFillConfig({ text: 'ა | ბ\nგ | [დ]' }).rows.length === 0
+    && rules.normalizeTableFillConfig({ text: '[ა] | [ბ]' }).answers.length === 0 && rules.normalizeTableFillConfig({}).bank.length === 0);
+  const extras = rules.normalizeTableFillConfig({ text: write, extra: ['წერს', 'წერდა', 'წერდა', 'Დაწერა', 'წერენ'] });
+  check('an extra word that is a cell\'s word or twice is dropped, two at most', extras.bank.length === 6
+    && extras.bank.filter((chip) => chip.id.startsWith('extra_')).sort((a, b) => a.id.localeCompare(b.id)).map((chip) => chip.text).join('|') === 'წერდა|Დაწერა');
+
+  const tap = rules.resolveTableFillTap;
+  const game = { answers: ['ა', 'ბ', 'ა2'], bank: [{ id: 'c', text: 'ა2' }, { id: 'x', text: 'ე' }, { id: 'a', text: 'ა' }, { id: 'b', text: 'ბ' }] };
+  check('the cell\'s word goes in, in any order', JSON.stringify(tap(game, [], 'b', 1)) === '{"type":"place","cell":1,"complete":false}' && tap(game, [{ cell: 1, chip: 'b' }], 'c', 2).type === 'place');
+  check('another cell\'s word, or an extra one, is a mistake', JSON.stringify(tap(game, [], 'a', 1)) === '{"type":"wrong","cell":1}' && tap(game, [], 'x', 0).type === 'wrong');
+  check('the last cell completes it, whichever it is', JSON.stringify(tap(game, [{ cell: 2, chip: 'c' }, { cell: 0, chip: 'a' }], 'b', 1)) === '{"type":"place","cell":1,"complete":true}');
+  check('a word in a cell already, a cell filled, a cell the table has not, or a word the game has not, takes nothing',
+    tap(game, [{ cell: 0, chip: 'a' }], 'a', 1).type === 'ignored' && tap(game, [{ cell: 0, chip: 'a' }], 'b', 0).type === 'ignored'
+      && tap(game, [], 'a', 3).type === 'ignored' && tap(game, [], 'a', -1).type === 'ignored' && tap(game, [], 'zz', 0).type === 'ignored');
+  const twin = { answers: ['წერ', 'წერ'], bank: [{ id: 'p', text: 'წერ' }, { id: 'q', text: 'Წერ' }] };
+  check('two cells of one word take either chip, whatever its case', tap(twin, [], 'q', 0).type === 'place' && tap(twin, [{ cell: 0, chip: 'q' }], 'p', 1).type === 'place');
+  check('what a cell holds', rules.tableFillCellChip([{ cell: 2, chip: 'c' }], 2) === 'c' && rules.tableFillCellChip([{ cell: 2, chip: 'c' }], 0) === null);
+
+  const overlap = (a, b) => Math.min(a.left + a.width, b.left + b.width) > Math.max(a.left, b.left) + 1e-6
+    && Math.min(a.top + a.height, b.top + b.height) > Math.max(a.top, b.top) + 1e-6;
+  const inside = (inner, outer) => inner.left >= outer.left - 1e-6 && inner.top >= outer.top - 1e-6
+    && inner.left + inner.width <= outer.left + outer.width + 1e-6 && inner.top + inner.height <= outer.top + outer.height + 1e-6;
+  // The tables the course plans, and the most a game has: four rows of nearly fifty letters, five rows of thirty-odd.
+  const tenses = ['| აწმყო | წარსული | მომავალი', 'მე | ვხატავ | [დავხატე] | [დავხატავ]', 'შენ | [ხატავ] | დახატე | [დახატავ]', 'ის | ხატავს | [დახატა] | დახატავს'].join('\n');
+  const compound = ['ორი სიტყვა | ერთი სიტყვა', 'წითელი ნისკარტი | [წითელნისკარტიანი]', 'ფართო ფოთოლი | [ფართოფოთლოვანი]', 'თხელი ტუჩი | [თხელტუჩა]'].join('\n');
+  const cases = ['| ირემი | ქალაქი', 'ვინ? რამ? | [ირემმა] | ქალაქმა', 'ვის? რას? | ირემს | [ქალაქს]', 'ვისი? რისი? | [ირმის] | [ქალაქის]', 'რით? | [ირმით] | ქალაქით', 'რად? | ირმად | [ქალაქად]'].join('\n');
+  const four = ['| აწმყო | უწყვეტელი | II კავშირებითი | I თურმეობითი', 'მე | [ვხატავ] | ვხატავდი | [დავხატავდე] | დამიხატავს', 'შენ | ხატავ | [ხატავდი] | დახატავდე | [დაგიხატავს]',
+    'ის | [ხატავს] | ხატავდა | [დახატავდეს] | დაუხატავს', 'ჩვენ | ვხატავთ | [ვხატავდით] | [დავხატავდეთ] | დაგვიხატავს'].join('\n');
+  const five = ['| აწმყო | უწყვეტელი | II კავშირებითი', 'მე | [ვხატავ] | ვხატავდი | [დავხატავდე]', 'შენ | ხატავ | [ხატავდი] | დახატავდე', 'ის | [ხატავს] | ხატავდა | [დახატავდეს]',
+    'ჩვენ | ვხატავთ | [ვხატავდით] | დავხატავდეთ', 'თქვენ | [ხატავთ] | ხატავდით | [დახატავდეთ]'].join('\n');
+  const rowLetters = (text) => rules.tableFillRowLetters(rules.parseTableFill(text));
+  check('a row\'s letters: each column\'s longest cell, its header too, spaces not counted', rules.tableFillRowLetters(ka) === 7 + 9 + 10
+    && rowLetters(four) >= 44 && rowLetters(four) <= rules.TABLE_FILL_ROW_LETTERS_MAX && rowLetters(five) >= 30 && rowLetters(five) <= rules.TABLE_FILL_TALL_ROW_LETTERS_MAX
+    && rules.parseTableFill(five).rows.length === rules.TABLE_FILL_ROWS_MAX && rules.parseTableFill(five).answers.length === rules.TABLE_FILL_CELLS_MAX);
+  const configs = [
+    ka,
+    rules.normalizeTableFillConfig({ text: tenses, extra: 'ხატავდა\nდახატეს' }),
+    rules.normalizeTableFillConfig({ text: compound, extra: 'ნისკარტიანი\nფოთლოვანი' }),
+    rules.normalizeTableFillConfig({ text: cases, extra: 'ირმებმა\nქალაქში' }),
+    rules.normalizeTableFillConfig({ text: four, extra: 'ხატავენ\nხატავდნენ' }),
+    rules.normalizeTableFillConfig({ text: 'Word | Synonym | Opposite\nbig | [huge] | [small]\nfast | quick | [slow]', extra: 'dark' }),
+    rules.normalizeTableFillConfig({ text: five, extra: 'ხატავენ\nხატავდნენ' }),
+  ];
+  const stages = [[852, 393, { top: 56, left: 115, right: 59, bottom: 21 }], [667, 375, { top: 56, left: 64 }], [640, 360, { top: 52, left: 60 }], [568, 320, { top: 52, left: 56 }], [1250, 750, {}], [1024, 768, { top: 70 }], [390, 700, { top: 60 }]];
+  let whole = true;
+  let readable = true;
+  let detail = '';
+  stages.forEach(([w, h, insets]) => configs.forEach((config, index) => {
+    const layout = rules.layoutTableFill(w, h, config, insets);
+    const stage = { left: insets.left || 0, top: insets.top || 0, width: w - (insets.left || 0) - (insets.right || 0), height: h - (insets.top || 0) - (insets.bottom || 0) };
+    const boxes = layout ? [...layout.heads.map((head) => head.rect), ...layout.cells.map((cell) => cell.rect)] : [];
+    const least = rules.TABLE_FILL_LAYOUT.leastRow;
+    const ok = layout && layout.cells.length === config.rows.length * config.rows[0].length
+      && layout.heads.length === config.columns.filter(Boolean).length
+      && boxes.every((rect) => inside(rect, layout.sheet)) && boxes.every((a, i) => boxes.every((b, j) => i === j || !overlap(a, b)))
+      && layout.cells.every((cell) => cell.rect.height >= least - 1e-6 && cell.lines.every((text) => inside(text.rect, cell.rect))
+        && cell.lines.map((text) => text.text).join(' ') === config.rows[cell.row][cell.column].text
+        && cell.lines.every((text) => Math.abs(text.rect.width - rules.textLineUnits(text.text) * (cell.header ? layout.headLine : layout.line)) < 1e-6))
+      && layout.heads.every((head) => head.lines.every((text) => inside(text.rect, head.rect)) && head.lines.map((text) => text.text).join(' ') === config.columns[head.column])
+      && layout.chips.length === config.bank.length
+      && layout.chips.every((rect, i) => rect.height >= rules.TABLE_FILL_LAYOUT.leastChip - 1e-6 && inside(rect, stage) && !overlap(rect, layout.sheet)
+        && rules.textLineUnits(config.bank[i].text) * layout.line <= rect.width + 1e-6
+        && layout.chips.every((other, j) => i === j || !overlap(rect, other)))
+      && inside(layout.sheet, stage) && inside(layout.bounds, stage);
+    if (!ok && whole) { whole = false; detail = `${w}x${h} config ${index}: ${JSON.stringify(layout)}`; }
+    // A phone on its side writes a table of the course at a book's size at least, judged by the small letters (ა's height);
+    // the widest, of four rows and of five, a little under it, and more on the smallest phone, 568 by 320.
+    const small = -rules.glyphShape('ა').box.y / rules.OUTLINE_EM;
+    const want = index === 4 ? (w < 600 ? 6.5 : 10) : index === 6 ? (w < 600 ? 8 : 9) : (w < 600 ? 9 : 11);
+    if (layout && w >= 560 && h < 450 && layout.line * small < want && readable) { readable = false; detail = `${w}x${h} config ${index}: small letters ${layout.line * small} px`; }
+  }));
+  check('on every stage the table is drawn whole on its sheet, its cells apart and a finger high, the bank apart from it', whole, detail);
+  check('on a phone on its side a table of the course is read at 11 px small letters (9 on the smallest phone), the widest of four rows at 10, of five at 9', readable, detail);
+  const across = (config) => rules.layoutTableFill(667, 375, config, { top: 56, left: 64 });
+  check('the bank stands under a table of three rows', across(configs[0]).bankBeside === false && across(configs[1]).bankBeside === false
+    && Math.min(...across(configs[0]).chips.map((rect) => rect.top)) > across(configs[0]).sheet.top + across(configs[0]).sheet.height);
+  check('beside a table of five rows, where under it the writing would be smaller', across(configs[3]).bankBeside === true
+    && Math.min(...across(configs[3]).chips.map((rect) => rect.left)) > across(configs[3]).sheet.left + across(configs[3]).sheet.width);
+  const columnsOf = (layout) => [...new Set(layout.cells.map((cell) => cell.column))].map((column) => layout.cells.find((cell) => cell.column === column).rect.width);
+  const word = across(configs[2]);
+  check('each column as wide as its own longest word', columnsOf(word)[1] > columnsOf(word)[0] && Math.abs(columnsOf(across(configs[0]))[1] - columnsOf(across(configs[0]))[2]) > 1);
+  const narrow = rules.layoutTableFill(390, 700, configs[2], { top: 60 });
+  check('a cell of two words takes two lines where that makes the writing bigger, a word never broken', narrow.cells.some((cell) => cell.lines.length === 2)
+    && narrow.cells.filter((cell) => cell.column === 1).every((cell) => cell.lines.length === 1));
+  check('a short table writes at its biggest on a big screen', rules.layoutTableFill(1250, 750, configs[0], {}).line > rules.TABLE_FILL_LAYOUT.maxLine - 0.01);
+  const squat = rules.layoutTableFill(568, 250, configs[3], { top: 40 });
+  check('a stage too short for rows and words a finger high takes them lower, never none', squat !== null && squat.chips.every((rect) => rect.height >= rules.TABLE_FILL_LAYOUT.leastChip - 1e-6));
+  check('no rows, no layout', rules.layoutTableFill(852, 393, { columns: [], rowHeaders: false, rows: [], bank: [] }, {}) === null);
+  check('the timings and the gesture are there', rules.GAME_TIMINGS.tableFill.flyMs > 0 && rules.GAME_TIMINGS_BY_KIND['table-fill'] === rules.GAME_TIMINGS.tableFill && rules.GAME_GESTURES['table-fill'] === 'tap' && rules.GAME_KIND_KEYS['table-fill'] === 'tableFill');
+}
+
 section('word_sort: words sorted into baskets');
 
 {
