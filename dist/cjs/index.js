@@ -48,9 +48,9 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.WORD_DICTATION_LAYOUT = exports.WORD_DICTATION_ENTER = exports.WORD_DICTATION_ERASE = exports.WORD_DICTATION_LETTERS = exports.WORD_BUILD_LAYOUT = exports.WORD_BUILD_LETTER_UNITS = exports.WORD_BUILD_EXTRA_MAX = exports.WORD_BUILD_LETTERS_MAX = exports.WORD_BUILD_LETTERS_MIN = exports.MATH_INPUT_LAYOUT = exports.MATH_INPUT_DIGITS_MIN = exports.MATH_INPUT_KEYS = exports.TEXT_CHOICE_LAYOUT = exports.TEXT_CHOICE_ANSWERS_MAX = exports.TEXT_CHOICE_ANSWERS_MIN = exports.MEMORY_CARD_FACE = exports.TEXT_ART = exports.LETTER_ALPHABETS = exports.LETTER_TONE_COUNT = exports.MATH_EQUATION_LAYOUT = exports.MATH_NUMBER_SPACE = exports.MATH_EQUATION_TERMS_MAX = exports.MATH_EQUATION_NUMBER_MAX = exports.MATH_EQUATION_PICTURES_MAX = exports.MATH_EQUATION_CHOICES_MAX = exports.MATH_EQUATION_CHOICES_MIN = exports.MATH_EQUATION_BLANKS_MAX = exports.CONNECT_PAIRS_CARD = exports.CONNECT_PAIRS_LAYOUT = exports.CONNECT_PAIRS_MAX = exports.GAME_TIMINGS = exports.SHADOW_MATCH_MISS_TOLERANCE = exports.SHADOW_MATCH_DROP_TOLERANCE = exports.MEMORY_CARD_COLORS = exports.MEMORY_CARD_MAX_SIDE = exports.IMAGE_ORDER_TILE_MAX = exports.SORT_BINS_TILE_MAX = exports.DEFAULT_CATCH_CORRECT_ITEMS = exports.CATCH_CORRECT_MAX_FALL_MS = exports.CATCH_CORRECT_MIN_FALL_MS = exports.CATCH_CORRECT_MIN_FREQUENCY_MS = exports.FAILURE_REASON = exports.SVG_ASSEMBLE_CARD = exports.SCENE_SAFE_AREA = exports.fitCountPickBoard = exports.ANSWER_CHAIN = exports.ANSWER_CHOICE_STACK = exports.PICTURE_COPIES_GAP = exports.CATCH_CORRECT_COPIES_MAX = exports.PICTURE_COPIES_MAX = void 0;
-exports.READING_TEXT_QUESTIONS_MAX = exports.LABEL_DIAGRAM_LAYOUT = exports.LABEL_DIAGRAM_LABELS_MAX = exports.LABEL_DIAGRAM_PARTS_MAX = exports.LABEL_DIAGRAM_PARTS_MIN = exports.CROSSWORD_LAYOUT = exports.CROSSWORD_ERASE = exports.CROSSWORD_COLUMNS_MAX = exports.CROSSWORD_QUESTION_WORDS_MAX = exports.CROSSWORD_WORD_LETTERS = exports.CROSSWORD_KEY_LETTERS = exports.TABLE_FILL_LAYOUT = exports.TABLE_FILL_TALL_ROW_LETTERS_MAX = exports.TABLE_FILL_ROW_LETTERS_MAX = exports.TABLE_FILL_WORD_LETTERS_MAX = exports.TABLE_FILL_CELL_WORDS_MAX = exports.TABLE_FILL_EXTRA_MAX = exports.TABLE_FILL_EXTRA_MIN = exports.TABLE_FILL_CELLS_MAX = exports.TABLE_FILL_CELLS_MIN = exports.TABLE_FILL_COLUMNS_MAX = exports.TABLE_FILL_ROWS_MAX = exports.TABLE_FILL_ROWS_MIN = exports.PUNCTUATION_LAYOUT = exports.PUNCTUATION_LINES_MAX = exports.PUNCTUATION_WORDS_MAX = exports.PUNCTUATION_EXTRA_MAX = exports.PUNCTUATION_MARKS_MAX = exports.PUNCTUATION_MARKS_MIN = exports.PUNCTUATION_MARKS = exports.TEXT_FIND_LAYOUT = exports.TEXT_FIND_TARGET_WORDS_MAX = exports.TEXT_FIND_SENTENCE_TARGETS_MAX = exports.TEXT_FIND_WORD_TARGETS_MAX = exports.TEXT_FIND_SENTENCE_WORDS_MAX = exports.TEXT_FIND_WORDS_MAX = exports.TEXT_GAPS_LAYOUT = exports.TEXT_GAPS_WORDS_MAX = exports.TEXT_GAPS_EXTRA_MAX = exports.TEXT_GAPS_GAPS_MAX = exports.TEXT_GAPS_GAPS_MIN = exports.TEXT_ORDER_LAYOUT = exports.TEXT_ORDER_CHARS_MAX = exports.TEXT_ORDER_STRIPS_MAX = exports.TEXT_ORDER_STRIPS_MIN = exports.LETTER_TRACE_LAYOUT = exports.LETTER_TRACE = exports.LETTER_TRACE_GUIDES = exports.LETTER_TRACE_LETTERS_MAX = exports.LETTER_TRACE_ROUNDS = void 0;
-exports.GAME_GESTURES = exports.GAME_TIMINGS_BY_KIND = exports.GAME_KIND_KEYS = exports.SOUND_MATCH_LAYOUT = exports.SOUND_MATCH_RIGHT = exports.SOUND_MATCH_ANSWERS = exports.HIDDEN_LIGHT_LAYOUT = exports.HIDDEN_LIGHT_ANSWERS = exports.HIDDEN_LIGHT_QUESTIONS = exports.STORY_SCENE_LAYOUT = exports.STORY_SCENE_PIECES = exports.MAP_PLACE_LAYOUT = exports.MAP_PLACE_ITEMS = exports.FIND_IN_SCENE_LAYOUT = exports.FIND_IN_SCENE_TARGETS = exports.CHART_READ_LAYOUT = exports.CHART_KEY_WORDS = exports.CHART_WORDS = exports.CHART_BAR_COLORS = exports.CHART_READ_SIZE = exports.GRID_ROUTE_LAYOUT = exports.GRID_DIRECTIONS = exports.GRID_ROUTE_SIZE = exports.TRUE_FALSE_LAYOUT = exports.TRUE_FALSE_STATEMENTS = exports.NUMBER_LINE_LAYOUT = exports.NUMBER_LINE_TICKS_MAX = exports.WORD_SORT_LAYOUT = exports.WORD_SORT_WORDS = exports.WORD_SORT_BINS = exports.SYLLABLE_BUILD_LAYOUT = exports.SYLLABLE_BUILD_EXTRA_MAX = exports.SYLLABLE_BUILD_SYLLABLES = exports.SENTENCE_BUILD_LAYOUT = exports.SENTENCE_BUILD_EXTRA_MAX = exports.SENTENCE_BUILD_WORDS_MAX = exports.FRACTION_PICK_LAYOUT = exports.FRACTION_PICK_OPTIONS = exports.FRACTION_PARTS = exports.CLOCK_SET_LAYOUT = exports.CLOCK_READ_OPTIONS = exports.CLOCK_MINUTE_STEP = exports.MONEY_PAY_LAYOUT = exports.MONEY_WORDS = exports.MONEY_PAY_PIECES_MAX = exports.MONEY_DENOMINATIONS = exports.WORD_PROBLEM_LAYOUT = exports.READING_TEXT_LAYOUT = exports.READING_TEXT_ANSWERS_MAX = exports.READING_TEXT_ANSWERS_MIN = void 0;
-exports.panorama = exports.GESTURE_HINT = void 0;
+exports.WORD_FORM_ERASE = exports.WORD_FORM_SPARE_LETTERS = exports.WORD_FORM_SENTENCE_WORDS_MAX = exports.WORD_FORM_LETTERS = exports.WORD_FORM_SENTENCES = exports.CROSSWORD_LAYOUT = exports.CROSSWORD_ERASE = exports.CROSSWORD_COLUMNS_MAX = exports.CROSSWORD_QUESTION_WORDS_MAX = exports.CROSSWORD_WORD_LETTERS = exports.CROSSWORD_KEY_LETTERS = exports.TABLE_FILL_LAYOUT = exports.TABLE_FILL_TALL_ROW_LETTERS_MAX = exports.TABLE_FILL_ROW_LETTERS_MAX = exports.TABLE_FILL_WORD_LETTERS_MAX = exports.TABLE_FILL_CELL_WORDS_MAX = exports.TABLE_FILL_EXTRA_MAX = exports.TABLE_FILL_EXTRA_MIN = exports.TABLE_FILL_CELLS_MAX = exports.TABLE_FILL_CELLS_MIN = exports.TABLE_FILL_COLUMNS_MAX = exports.TABLE_FILL_ROWS_MAX = exports.TABLE_FILL_ROWS_MIN = exports.PUNCTUATION_LAYOUT = exports.PUNCTUATION_LINES_MAX = exports.PUNCTUATION_WORDS_MAX = exports.PUNCTUATION_EXTRA_MAX = exports.PUNCTUATION_MARKS_MAX = exports.PUNCTUATION_MARKS_MIN = exports.PUNCTUATION_MARKS = exports.TEXT_FIND_LAYOUT = exports.TEXT_FIND_TARGET_WORDS_MAX = exports.TEXT_FIND_SENTENCE_TARGETS_MAX = exports.TEXT_FIND_WORD_TARGETS_MAX = exports.TEXT_FIND_SENTENCE_WORDS_MAX = exports.TEXT_FIND_WORDS_MAX = exports.TEXT_GAPS_LAYOUT = exports.TEXT_GAPS_WORDS_MAX = exports.TEXT_GAPS_EXTRA_MAX = exports.TEXT_GAPS_GAPS_MAX = exports.TEXT_GAPS_GAPS_MIN = exports.TEXT_ORDER_LAYOUT = exports.TEXT_ORDER_CHARS_MAX = exports.TEXT_ORDER_STRIPS_MAX = exports.TEXT_ORDER_STRIPS_MIN = exports.LETTER_TRACE_LAYOUT = exports.LETTER_TRACE = exports.LETTER_TRACE_GUIDES = exports.LETTER_TRACE_LETTERS_MAX = exports.LETTER_TRACE_ROUNDS = void 0;
+exports.HIDDEN_LIGHT_ANSWERS = exports.HIDDEN_LIGHT_QUESTIONS = exports.STORY_SCENE_LAYOUT = exports.STORY_SCENE_PIECES = exports.MAP_PLACE_LAYOUT = exports.MAP_PLACE_ITEMS = exports.FIND_IN_SCENE_LAYOUT = exports.FIND_IN_SCENE_TARGETS = exports.CHART_READ_LAYOUT = exports.CHART_KEY_WORDS = exports.CHART_WORDS = exports.CHART_BAR_COLORS = exports.CHART_READ_SIZE = exports.GRID_ROUTE_LAYOUT = exports.GRID_DIRECTIONS = exports.GRID_ROUTE_SIZE = exports.TRUE_FALSE_LAYOUT = exports.TRUE_FALSE_STATEMENTS = exports.NUMBER_LINE_LAYOUT = exports.NUMBER_LINE_TICKS_MAX = exports.WORD_SORT_LAYOUT = exports.WORD_SORT_WORDS = exports.WORD_SORT_BINS = exports.SYLLABLE_BUILD_LAYOUT = exports.SYLLABLE_BUILD_EXTRA_MAX = exports.SYLLABLE_BUILD_SYLLABLES = exports.SENTENCE_BUILD_LAYOUT = exports.SENTENCE_BUILD_EXTRA_MAX = exports.SENTENCE_BUILD_WORDS_MAX = exports.FRACTION_PICK_LAYOUT = exports.FRACTION_PICK_OPTIONS = exports.FRACTION_PARTS = exports.CLOCK_SET_LAYOUT = exports.CLOCK_READ_OPTIONS = exports.CLOCK_MINUTE_STEP = exports.MONEY_PAY_LAYOUT = exports.MONEY_WORDS = exports.MONEY_PAY_PIECES_MAX = exports.MONEY_DENOMINATIONS = exports.WORD_PROBLEM_LAYOUT = exports.READING_TEXT_LAYOUT = exports.READING_TEXT_ANSWERS_MAX = exports.READING_TEXT_ANSWERS_MIN = exports.READING_TEXT_QUESTIONS_MAX = exports.LABEL_DIAGRAM_LAYOUT = exports.LABEL_DIAGRAM_LABELS_MAX = exports.LABEL_DIAGRAM_PARTS_MAX = exports.LABEL_DIAGRAM_PARTS_MIN = exports.WORD_FORM_LAYOUT = exports.WORD_FORM_ENTER = void 0;
+exports.panorama = exports.GESTURE_HINT = exports.GAME_GESTURES = exports.GAME_TIMINGS_BY_KIND = exports.GAME_KIND_KEYS = exports.SOUND_MATCH_LAYOUT = exports.SOUND_MATCH_RIGHT = exports.SOUND_MATCH_ANSWERS = exports.HIDDEN_LIGHT_LAYOUT = void 0;
 exports.normalizePictureCopies = normalizePictureCopies;
 exports.layoutPictureCopies = layoutPictureCopies;
 exports.getRuntimeConfig = getRuntimeConfig;
@@ -208,6 +208,12 @@ exports.pressCrosswordKey = pressCrosswordKey;
 exports.resolveCrosswordEntry = resolveCrosswordEntry;
 exports.crosswordNextRow = crosswordNextRow;
 exports.layoutCrossword = layoutCrossword;
+exports.parseWordFormSentences = parseWordFormSentences;
+exports.normalizeWordFormConfig = normalizeWordFormConfig;
+exports.pressWordFormKey = pressWordFormKey;
+exports.resolveWordFormEntry = resolveWordFormEntry;
+exports.wordFormEntryRect = wordFormEntryRect;
+exports.layoutWordForm = layoutWordForm;
 exports.normalizeLabelDiagramConfig = normalizeLabelDiagramConfig;
 exports.resolveLabelDiagramTap = resolveLabelDiagramTap;
 exports.layoutLabelDiagram = layoutLabelDiagram;
@@ -1252,6 +1258,16 @@ function resolveGameKind(type, config) {
         "krossvord",
     ].includes(normalizedType)) {
         return "crossword";
+    }
+    if ([
+        "word_form",
+        "wordform",
+        "word_forms",
+        "form_word",
+        "write_form",
+        "write_the_form",
+    ].includes(normalizedType)) {
+        return "word-form";
     }
     if ([
         "word_sort",
@@ -3978,6 +3994,12 @@ exports.GAME_TIMINGS = {
      * grid stays `successSettleMs`.
      */
     crossword: { checkDelayMs: 260, wrongFeedbackMs: 900, successSettleMs: 2000, livesOutDelayMs: 600 },
+    /**
+     * word_form: a wrong form stays red and shakes for `wrongFeedbackMs`, then the gap is wiped. A right one stands
+     * green in its sentence for `rightSettleMs`, then the next sentence comes in its place over `nextMs`; after the
+     * last the sentence stays `successSettleMs`.
+     */
+    wordForm: { wrongFeedbackMs: 900, rightSettleMs: 1100, nextMs: 420, successSettleMs: 1300, livesOutDelayMs: 600 },
     /**
      * A right word flies into its basket over `flyMs` and the next comes;
      * a wrong tap shakes the card for `wrongFeedbackMs`. After the last word
@@ -8394,6 +8416,419 @@ function layoutCrossword(stageWidth, stageHeight, config, insets = {}, voice = {
         keysBeside: plan.keysBeside,
     };
 }
+// --- word_form: a word written in the form its sentence needs -----------------
+//
+// «ჩაწერე სწორი ფორმით» of the reading course «კითხვა და წერა», grade 4 (owner,
+// 2026-12-04, on an interactive mock): the workbook's «ფრჩხილებში მოცემული
+// სიტყვა ჩასვი მართებულად». Two to four sentences come one at a time (owner),
+// each with a gap and, in a tag over the gap (owner), a word in its base form —
+// «ჩემი», «ურემი», «ვლაპარაკობ», «მეგობარი» — and the child types the form the
+// sentence needs on the letter keys of the whole alphabet: the noun's case, the
+// verb's person or tense, a pronoun agreeing with its noun, the vocative. The
+// gap is one width in every sentence of the game, as wide as its longest form
+// and a little more (owner: its width tells nothing — ირემმა and ირემს would
+// differ by a cell), the letters stand in it as they are typed, and the tick
+// checks the form (owner). Right, the word stands green in its sentence and the
+// next sentence comes in its place; wrong, its letters red, a life, the gap
+// wiped. The sentences arrive in the language the game is played in, a line
+// each: the sentence written whole with its form in square brackets, a `|`, the
+// word as the brackets give it:
+//   გზაზე [ურემმა] ჩამოიარა. | ურემი
+//   [მეგობარო], ხვალ ჩემთან მოდი! | მეგობარი
+// Nothing is read aloud but the instruction; every word is drawn by DrawnText.
+/** Sentences a game has; letters of a form (the gap's letters); words of a sentence (the Check holds them). */
+exports.WORD_FORM_SENTENCES = { min: 2, max: 4 };
+exports.WORD_FORM_LETTERS = { min: 2, max: 10 };
+exports.WORD_FORM_SENTENCE_WORDS_MAX = 12;
+/** Letters the gap takes past the game's longest form: a letter too many is the child's to type, and the tick's to find wrong. */
+exports.WORD_FORM_SPARE_LETTERS = 2;
+exports.WORD_FORM_ERASE = "erase";
+exports.WORD_FORM_ENTER = "enter";
+/**
+ * The sentences as written, a line each: the sentence with its form in square
+ * brackets, a `|`, the word in its base form — round brackets round it, as
+ * the workbook writes it, are dropped. A line with no `|` has no base word.
+ */
+function parseWordFormSentences(source) {
+    const lines = Array.isArray(source) ? source.map((item) => extractText(item) ?? "") : (extractText(source) ?? "").split(/\r?\n/);
+    return lines.map((line) => line.trim()).filter(Boolean).map((line) => {
+        const bar = line.lastIndexOf("|");
+        const sentence = bar >= 0 ? line.slice(0, bar) : line;
+        const base = bar >= 0 ? line.slice(bar + 1).replace(/[()]/g, " ").replace(/\s+/g, " ").trim() : "";
+        const parsed = parseTextGaps(sentence);
+        return { pieces: parsed.pieces, answers: parsed.answers, base };
+    });
+}
+/** Whether a word is letters of one alphabet alone — no space, no hyphen, no mark — and which alphabet. */
+function wordFormAlphabet(word) {
+    const letters = [...word.toLowerCase()];
+    if (letters.length === 0)
+        return null;
+    return Object.values(exports.LETTER_ALPHABETS).find((set) => letters.every((char) => set.includes(char))) ?? null;
+}
+/**
+ * The game as the players draw it. `sentences` arrive in the language of the
+ * game, a line each (or a list). A sentence plays when it has one gap whose
+ * form is one word of 2 to 10 letters and a base word, all its forms of one
+ * alphabet — that of the first; the others are left out, and four at most are
+ * kept (the Check refuses what is left out). The keys are that alphabet whole.
+ */
+function normalizeWordFormConfig(config) {
+    let alphabet = null;
+    const sentences = [];
+    for (const source of parseWordFormSentences(config.sentences)) {
+        if (sentences.length >= exports.WORD_FORM_SENTENCES.max)
+            break;
+        const answer = source.answers.length === 1 ? source.answers[0] : "";
+        const own = wordFormAlphabet(answer);
+        const letters = [...answer.toLowerCase()];
+        if (!own || !source.base || letters.length < exports.WORD_FORM_LETTERS.min || letters.length > exports.WORD_FORM_LETTERS.max)
+            continue;
+        if (alphabet !== null && own !== alphabet)
+            continue;
+        alphabet = own;
+        sentences.push({ pieces: source.pieces, answer, letters, base: source.base });
+    }
+    const bg = normalizeBackground(config);
+    const longest = Math.max(0, ...sentences.map((sentence) => sentence.letters.length));
+    return {
+        sentences,
+        keys: alphabet ? [...alphabet] : [],
+        slotLetters: sentences.length > 0 ? longest + exports.WORD_FORM_SPARE_LETTERS : 0,
+        bg_image: bg,
+        time_limit: extractNumber(config.time_limit),
+        lives: Math.max(1, Math.floor(extractNumber(config.lives) ?? 3)),
+        imageUris: [bg].filter((uri) => Boolean(uri)),
+    };
+}
+/**
+ * What stands in the gap after a key: a letter goes after the last while the
+ * gap takes one more (`slotLetters`), the arrow wipes the last letter. The
+ * tick changes nothing here: see `resolveWordFormEntry`.
+ */
+function pressWordFormKey(entry, key, slotLetters) {
+    if (key === exports.WORD_FORM_ENTER) {
+        return [...entry];
+    }
+    if (key === exports.WORD_FORM_ERASE) {
+        return entry.slice(0, -1);
+    }
+    return entry.length < slotLetters ? [...entry, key] : [...entry];
+}
+/** Whether what stands in the gap of sentence `sentence` is its form: asked by the tick (owner). */
+function resolveWordFormEntry(config, sentence, entry) {
+    const letters = config.sentences[sentence]?.letters;
+    if (!letters || entry.length === 0) {
+        return { type: "ignored" };
+    }
+    if (entry.length === letters.length && entry.every((letter, index) => letter === letters[index])) {
+        return { type: "right" };
+    }
+    const wrongAt = entry.map((letter, index) => (letter === letters[index] ? -1 : index)).filter((index) => index >= 0);
+    return { type: "wrong", wrongAt };
+}
+/** Proportions of the sentence, its gap, the tag and the keys. Shares in lines are of a line of writing's height. */
+exports.WORD_FORM_LAYOUT = {
+    /** A line of writing is never taller than this, in px: past it a sentence only breaks into more lines. */
+    maxLine: 30,
+    /** Under this, in px, the keys give up their height first. */
+    minLine: 14,
+    /** A line of the sentence, in lines: room for the gap's plate. */
+    lineSpacing: 1.34,
+    /** The gap's plate: its height, the air at either end of its writing, and its room past the longest form, in lines. */
+    gapHeight: 1.2,
+    gapPad: 0.3,
+    gapSpare: 0.9,
+    /** The tag over the gap: its writing (in lines), its height and its air at either end (in lines), its tip and the room under it. */
+    tagScale: 0.66,
+    tagHeight: 1.02,
+    tagPadX: 0.36,
+    tagTip: 0.2,
+    tagGap: 0.06,
+    /** The sheet the sentence is written on: its air round the writing, in lines. */
+    sheetPadX: 0.6,
+    sheetPadY: 0.4,
+    /** The dots over the sheet, a dot a sentence, in px: their size, the room between them and under them. */
+    dot: 11,
+    dotGap: 7,
+    dotsBelow: 7,
+    /** A key: this wide for its height, between `minKey` and `maxKey` px high (`leastKey` on a stage too short); the keys this far apart, in px. */
+    keyAspect: 0.92,
+    maxKey: 50,
+    minKey: 34,
+    leastKey: 28,
+    keyGap: 6,
+};
+/**
+ * Where what is typed stands in a gap's plate at a line of `line` px: from its
+ * left (`centred`: in its middle, as the right form is shown), at the line's
+ * height or smaller where it would not fit.
+ */
+function wordFormEntryRect(slot, line, text, centred = false) {
+    const pad = line * exports.WORD_FORM_LAYOUT.gapPad;
+    const units = Math.max(textLineUnits(text), 1e-6);
+    const height = Math.min(line, (slot.width - pad * 2) / units, slot.height);
+    const width = units * height;
+    return {
+        left: centred ? slot.left + (slot.width - width) / 2 : slot.left + pad,
+        top: slot.top + (slot.height - height) / 2,
+        width,
+        height,
+    };
+}
+/**
+ * Where the sentences, the tag, the dots and the keys go. The background
+ * covers the stage; in what `insets` leave, the keys stand either in rows
+ * across the bottom or as a block at the right, and the sheet with the
+ * sentence in the rest, the dots over it — whichever writes the sentences
+ * biggest; of two as big, the one that sets them in fewer lines, then the one
+ * with the bigger keys. Every sentence is set at one size on one sheet, each
+ * in its middle, the tag over its gap, so nothing moves as the next comes.
+ * `voice` is how far the instruction voice's speaker reaches into the stage
+ * from its bottom-left corner: nothing goes there, and only what stands that
+ * low keeps clear of its strip.
+ */
+function layoutWordForm(stageWidth, stageHeight, config, insets = {}, voice = { x: 0, y: 0 }) {
+    const L = exports.WORD_FORM_LAYOUT;
+    const originX = insets.left ?? 0;
+    const originY = insets.top ?? 0;
+    const usableWidth = stageWidth - originX - (insets.right ?? 0);
+    const usableHeight = stageHeight - originY - (insets.bottom ?? 0);
+    const count = config.sentences.length;
+    if (usableWidth <= 0 || usableHeight <= 0 || count === 0 || config.keys.length === 0) {
+        return null;
+    }
+    const edge = sceneEdge(stageWidth, stageHeight);
+    const gap = sceneGap(stageWidth, stageHeight);
+    const area = {
+        left: originX + edge,
+        top: originY + edge,
+        width: Math.max(usableWidth - edge * 2, 1),
+        height: Math.max(usableHeight - edge * 2, 1),
+    };
+    const keys = [...config.keys, exports.WORD_FORM_ERASE, exports.WORD_FORM_ENTER];
+    const hasVoice = voice.x > 0 && voice.y > 0;
+    const clearLeft = hasVoice ? Math.max(area.left, voice.x + edge) : area.left;
+    const cornerTop = hasVoice ? stageHeight - voice.y - edge : stageHeight;
+    const space = textGapsSpaceUnits();
+    const slotUnits = Math.max(...config.sentences.map((sentence) => textLineUnits(sentence.answer))) + L.gapPad * 2 + L.gapSpare;
+    const partUnits = (part) => (part.type === "gap" ? slotUnits : textLineUnits(part.text));
+    const pieceUnits = config.sentences.map((sentence) => sentence.pieces.map((piece) => piece.parts.reduce((sum, part) => sum + partUnits(part), 0)));
+    const tagUnits = config.sentences.map((sentence) => textLineUnits(sentence.base) * L.tagScale + L.tagPadX * 2);
+    const dotsHeight = L.dot + L.dotsBelow;
+    const tagRoom = L.tagHeight + L.tagTip + L.tagGap;
+    const setSentence = (index, room) => {
+        if (pieceUnits[index].some((units) => units > room + 1e-9) || tagUnits[index] > room + 1e-9)
+            return null;
+        const lines = [];
+        let width = 0;
+        pieceUnits[index].forEach((units, piece) => {
+            const current = lines[lines.length - 1];
+            if (current && width + space + units <= room + 1e-9) {
+                current.push(piece);
+                width += space + units;
+            }
+            else {
+                lines.push([piece]);
+                width = units;
+            }
+        });
+        const widths = lines.map((pieces) => pieces.reduce((sum, piece, at) => sum + pieceUnits[index][piece] + (at > 0 ? space : 0), 0));
+        const gapLine = lines.findIndex((pieces) => pieces.some((piece) => config.sentences[index].pieces[piece].parts.some((part) => part.type === "gap")));
+        return { lines, gapLine, widths, width: Math.max(...widths), height: lines.length * L.lineSpacing + tagRoom };
+    };
+    // Every sentence at a line of `line` px in `region`; null when one does not fit.
+    const fits = (line, region) => {
+        const room = region.width / line - L.sheetPadX * 2;
+        if (room <= 0)
+            return null;
+        const sets = [];
+        for (let index = 0; index < count; index += 1) {
+            const set = setSentence(index, room);
+            if (!set)
+                return null;
+            sets.push(set);
+        }
+        const sheetWidth = (Math.max(...sets.map((set) => set.width)) + L.sheetPadX * 2) * line;
+        const sheetHeight = (Math.max(...sets.map((set) => set.height)) + L.sheetPadY * 2) * line;
+        if (sheetHeight + dotsHeight > region.height + 1e-6)
+            return null;
+        return { line, sets, sheetWidth, sheetHeight, lines: Math.max(...sets.map((set) => set.lines.length)) };
+    };
+    const biggest = (region) => {
+        if (region.width <= 0 || region.height <= 0)
+            return null;
+        const most = fits(L.maxLine, region);
+        if (most)
+            return most;
+        let low = 0;
+        let high = L.maxLine;
+        for (let step = 0; step < 20; step += 1) {
+            const middle = (low + high) / 2;
+            if (fits(middle, region))
+                low = middle;
+            else
+                high = middle;
+        }
+        return low > 1 ? fits(low, region) : null;
+    };
+    const plans = (minKey) => {
+        const found = [];
+        // The keys in rows across the bottom, clear of the speaker; the sheet over them across the whole width unless it reaches as low.
+        const keysWidth = area.left + area.width - clearLeft;
+        for (let rows = 2; rows <= 4; rows += 1) {
+            const columns = Math.ceil(keys.length / rows);
+            const key = Math.min(L.maxKey, (keysWidth - L.keyGap * (columns - 1)) / columns / L.keyAspect);
+            if (key < minKey)
+                continue;
+            const height = rows * key + (rows - 1) * L.keyGap;
+            const bottom = area.top + area.height - height - gap;
+            const left = bottom > cornerTop ? clearLeft : area.left;
+            const region = { left, top: area.top, width: area.left + area.width - left, height: bottom - area.top };
+            const fit = biggest(region);
+            if (fit)
+                found.push({ fit, region, keysBeside: false, columns, rows, key });
+        }
+        // The keys as a block at the right; the sheet at the left, clear of the speaker's strip or above its corner.
+        for (let columns = 4; columns <= 9; columns += 1) {
+            const rows = Math.ceil(keys.length / columns);
+            const key = Math.min(L.maxKey, (area.height - L.keyGap * (rows - 1)) / rows);
+            if (key < minKey)
+                continue;
+            const width = columns * key * L.keyAspect + (columns - 1) * L.keyGap;
+            const right = area.left + area.width - width - gap;
+            const regions = [{ left: clearLeft, top: area.top, width: right - clearLeft, height: area.height }];
+            if (hasVoice)
+                regions.push({ left: area.left, top: area.top, width: right - area.left, height: Math.min(area.height, cornerTop - area.top) });
+            for (const region of regions) {
+                const fit = biggest(region);
+                if (fit)
+                    found.push({ fit, region, keysBeside: true, columns, rows, key });
+            }
+        }
+        return found;
+    };
+    // The biggest writing wins; of two as big, the fewer lines, then the bigger keys.
+    const better = (plan, best) => {
+        if (Math.abs(plan.fit.line - best.fit.line) > 0.5)
+            return plan.fit.line > best.fit.line;
+        if (plan.fit.lines !== best.fit.lines)
+            return plan.fit.lines < best.fit.lines;
+        return plan.key > best.key + 1e-6;
+    };
+    const choose = (found) => found.reduce((best, plan) => (!best || better(plan, best) ? plan : best), null);
+    let plan = choose(plans(L.minKey));
+    if (!plan || plan.fit.line < L.minLine) {
+        plan = choose(plans(L.leastKey)) ?? plan;
+    }
+    if (!plan) {
+        return null;
+    }
+    const { fit, region } = plan;
+    const line = fit.line;
+    const tagLine = line * L.tagScale;
+    const groupHeight = dotsHeight + fit.sheetHeight;
+    const groupTop = region.top + (region.height - groupHeight) * 0.45;
+    const sheet = {
+        left: region.left + (region.width - fit.sheetWidth) / 2,
+        top: groupTop + dotsHeight,
+        width: fit.sheetWidth,
+        height: fit.sheetHeight,
+    };
+    const dotsWidth = count * L.dot + (count - 1) * L.dotGap;
+    const dots = config.sentences.map((_sentence, index) => ({
+        left: sheet.left + (sheet.width - dotsWidth) / 2 + index * (L.dot + L.dotGap),
+        top: groupTop,
+        width: L.dot,
+        height: L.dot,
+    }));
+    const row = line * L.lineSpacing;
+    const slotWidth = slotUnits * line;
+    const slotHeight = L.gapHeight * line;
+    const innerLeft = sheet.left + L.sheetPadX * line;
+    const innerRight = sheet.left + sheet.width - L.sheetPadX * line;
+    const sentences = config.sentences.map((sentence, index) => {
+        const set = fit.sets[index];
+        const blockWidth = set.width * line;
+        const blockHeight = set.height * line;
+        const blockLeft = sheet.left + (sheet.width - blockWidth) / 2;
+        let top = sheet.top + (sheet.height - blockHeight) / 2;
+        const texts = [];
+        let slot = { left: blockLeft, top, width: slotWidth, height: slotHeight };
+        set.lines.forEach((pieces, lineIndex) => {
+            // The tag stands over the gap: its line has the room for it above.
+            if (lineIndex === set.gapLine)
+                top += tagRoom * line;
+            let x = blockLeft;
+            pieces.forEach((pieceIndex, at) => {
+                if (at > 0)
+                    x += space * line;
+                for (const part of sentence.pieces[pieceIndex].parts) {
+                    if (part.type === "gap") {
+                        slot = { left: x, top: top + (row - slotHeight) / 2, width: slotWidth, height: slotHeight };
+                        x += slotWidth;
+                    }
+                    else {
+                        const width = textLineUnits(part.text) * line;
+                        texts.push({ text: part.text, rect: { left: x, top: top + (row - line) / 2, width, height: line } });
+                        x += width;
+                    }
+                }
+            });
+            top += row;
+        });
+        // The tag over the gap, kept on the sheet; its tip points at the gap's middle.
+        const tagWidth = tagUnits[index] * line;
+        const tagLeft = Math.min(Math.max(slot.left + (slot.width - tagWidth) / 2, innerLeft), innerRight - tagWidth);
+        const tagTop = slot.top - (L.tagGap + L.tagTip + L.tagHeight) * line;
+        const tag = { left: tagLeft, top: tagTop, width: tagWidth, height: L.tagHeight * line };
+        const baseWidth = textLineUnits(sentence.base) * tagLine;
+        return {
+            texts,
+            slot,
+            tag,
+            tagText: {
+                text: sentence.base,
+                rect: { left: tag.left + (tag.width - baseWidth) / 2, top: tag.top + (tag.height - tagLine) / 2, width: baseWidth, height: tagLine },
+            },
+            tip: { x: Math.min(Math.max(slot.left + slot.width / 2, tag.left + line * 0.3), tag.left + tag.width - line * 0.3), y: slot.top - L.tagGap * line },
+        };
+    });
+    const keyHeight = plan.key;
+    const keyWidth = keyHeight * L.keyAspect;
+    let placed;
+    if (plan.keysBeside) {
+        const blockWidth = plan.columns * keyWidth + (plan.columns - 1) * L.keyGap;
+        const blockHeight = plan.rows * keyHeight + (plan.rows - 1) * L.keyGap;
+        const left = area.left + area.width - blockWidth;
+        const top = area.top + (area.height - blockHeight) / 2;
+        placed = keys.map((name, index) => ({
+            key: name,
+            left: left + (index % plan.columns) * (keyWidth + L.keyGap),
+            top: top + Math.floor(index / plan.columns) * (keyHeight + L.keyGap),
+            width: keyWidth,
+            height: keyHeight,
+        }));
+    }
+    else {
+        const top = area.top + area.height - (plan.rows * keyHeight + (plan.rows - 1) * L.keyGap);
+        const across = area.left + area.width - clearLeft;
+        placed = keys.map((name, index) => {
+            const rowIndex = Math.floor(index / plan.columns);
+            // The last row may hold fewer keys: it is centred like the others.
+            const inRow = Math.min(plan.columns, keys.length - rowIndex * plan.columns);
+            const rowWidth = inRow * keyWidth + L.keyGap * (inRow - 1);
+            return {
+                key: name,
+                left: clearLeft + (across - rowWidth) / 2 + (index - rowIndex * plan.columns) * (keyWidth + L.keyGap),
+                top: top + rowIndex * (keyHeight + L.keyGap),
+                width: keyWidth,
+                height: keyHeight,
+            };
+        });
+    }
+    return { line, tagLine, sheet, sentences, dots, keys: placed, keysBeside: plan.keysBeside };
+}
 // --- Label diagram ----------------------------------------------------------
 //
 // A picture whose parts are named: a map, the parts of a plant, the animals
@@ -12776,6 +13211,7 @@ exports.GAME_KIND_KEYS = {
     punctuation: "punctuation",
     "table-fill": "tableFill",
     crossword: "crossword",
+    "word-form": "wordForm",
     "word-sort": "wordSort",
     "number-line": "numberLine",
     "true-false": "trueFalse",
@@ -12823,6 +13259,7 @@ exports.GAME_TIMINGS_BY_KIND = {
     punctuation: exports.GAME_TIMINGS.punctuation,
     "table-fill": exports.GAME_TIMINGS.tableFill,
     crossword: exports.GAME_TIMINGS.crossword,
+    "word-form": exports.GAME_TIMINGS.wordForm,
     "word-sort": exports.GAME_TIMINGS.wordSort,
     "number-line": exports.GAME_TIMINGS.numberLine,
     "true-false": exports.GAME_TIMINGS.trueFalse,
@@ -12882,6 +13319,8 @@ exports.GAME_GESTURES = {
     "table-fill": "tap",
     // A key types its letter into the row chosen: nothing goes anywhere.
     crossword: "pick",
+    // A key types its letter into the gap: nothing goes anywhere.
+    "word-form": "pick",
     "word-sort": "tap",
     "number-line": "tap",
     "true-false": "pick",

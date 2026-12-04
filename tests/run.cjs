@@ -3548,6 +3548,148 @@ section('crossword: words found by their meaning, crossing a key word');
     && rules.GAME_GESTURES.crossword === 'pick' && rules.GAME_KIND_KEYS.crossword === 'crossword');
 }
 
+section('word_form: a word written in the form its sentence needs');
+
+{
+  ['word_form', 'Word Form', 'wordform', 'write_form'].forEach((type) => {
+    check(`${type} resolves to word-form`, rules.resolveGameKind(type, {}) === 'word-form');
+  });
+  check('a dictation, the gaps and a crossword are still their own games', rules.resolveGameKind('word_dictation', {}) === 'word-dictation'
+    && rules.resolveGameKind('text_gaps', {}) === 'text-gaps' && rules.resolveGameKind('crossword', {}) === 'crossword');
+
+  const casesText = [
+    'გზაზე [ურემმა] ჩამოიარა. | ურემი',
+    'მეფეს ოქროს [თასს] მიართმევენ. | (თასი)',
+    '[ირმის] ნუკრმა ბალახი გაუწოდა პატარა კურდღელს. | ირემი',
+    'წელს [ქუთაისს] ბევრი ტურისტი მოინახულებს. | ქუთაისი',
+  ].join('\n');
+  const cases = rules.normalizeWordFormConfig({ sentences: casesText, bg_image: 'https://x/bg.webp', time_limit: 160 });
+  check('a sentence a line: its form in brackets, its base word after the bar (round brackets dropped)', cases.sentences.length === 4
+    && cases.sentences.map((s) => s.answer).join() === 'ურემმა,თასს,ირმის,ქუთაისს'
+    && cases.sentences.map((s) => s.base).join() === 'ურემი,თასი,ირემი,ქუთაისი'
+    && cases.sentences[0].letters.join('') === 'ურემმა');
+  check('the sentence is the text game\'s pieces: the gap with the marks that cling to it', cases.sentences[0].pieces.length === 3
+    && cases.sentences[0].pieces[1].parts[0].type === 'gap' && cases.sentences[0].pieces[2].parts[0].text === 'ჩამოიარა.');
+  check('the keys are the alphabet whole; the gap takes the longest form and two letters more', cases.keys.join('') === rules.LETTER_ALPHABETS.ka
+    && cases.slotLetters === 7 + rules.WORD_FORM_SPARE_LETTERS);
+  check('defaults: lives 3, the background to preload', cases.lives === 3 && cases.time_limit === 160 && cases.imageUris.join() === 'https://x/bg.webp');
+
+  const voc = rules.normalizeWordFormConfig({ sentences: ['[მეგობარო], ხვალ ჩემთან მოდი! | მეგობარი', 'გმადლობთ, [ექიმო], ახლა უკეთ ვარ. | ექიმი'], lives: 2 });
+  check('a list of lines, a gap with its comma', voc.sentences.length === 2 && voc.sentences[0].pieces[0].parts.length === 2
+    && voc.sentences[0].pieces[0].parts[1].text === ',' && voc.sentences[1].answer === 'ექიმო' && voc.lives === 2);
+  const ru = rules.normalizeWordFormConfig({ sentences: '[Мальчику] подарили щенка. | мальчик\nМы гуляли по осеннему [лесу]. | лес\nЁжик нашёл [ёлку]. | ёлка' });
+  check('Russian: the form drawn as written, a capital typed small, ё a key of its own', ru.sentences.length === 3 && ru.sentences[0].answer === 'Мальчику'
+    && ru.sentences[0].letters.join('') === 'мальчику' && ru.keys.length === 33 && ru.keys.includes('ё') && ru.sentences[2].letters[0] === 'ё');
+
+  const left = rules.normalizeWordFormConfig({ sentences: [
+    'ბიჭმა [წიგნი] [წაიკითხა]. | წიგნი',
+    'გოგონამ [ლამაზი ყვავილი] დაკრიფა. | ლამაზი',
+    'ეს [მე-3] კლასია. | მესამე',
+    'ბავშვი [ა] იცინის. | ის',
+    'ეს არის [ფარშევანგისფერი] ფრთა. | ფარშევანგი',
+    'დედა [მზარეულობს] სამზარეულოში.',
+    'ბებიამ [ფუნთუშა] გამოაცხო. | ფუნთუშა',
+    'He [writes] a letter. | write',
+  ] });
+  check('two gaps, two words, a hyphen, one letter, eleven letters, no base word, another alphabet: left out', left.sentences.length === 1
+    && left.sentences[0].answer === 'ფუნთუშა');
+  const five = rules.normalizeWordFormConfig({ sentences: [1, 2, 3, 4, 5].map((n) => `ბავშვმა [ვაშლი] ჭამა ${n}. | ვაშლი`).join('\n') });
+  check('four sentences at most', five.sentences.length === rules.WORD_FORM_SENTENCES.max);
+  check('nothing to play', rules.normalizeWordFormConfig({}).sentences.length === 0 && rules.normalizeWordFormConfig({}).keys.length === 0
+    && rules.normalizeWordFormConfig({ sentences: 'ურემი ჩამოიარა. | ურემი' }).slotLetters === 0);
+
+  const press = rules.pressWordFormKey;
+  check('a letter after the last while the gap takes one, the arrow wipes the last, the tick changes nothing',
+    press([], 'ა', 3).join('') === 'ა' && press([...'აბგ'], 'დ', 3).join('') === 'აბგ' && press([...'აბ'], rules.WORD_FORM_ERASE, 3).join('') === 'ა'
+      && press([], rules.WORD_FORM_ERASE, 3).length === 0 && press([...'აბ'], rules.WORD_FORM_ENTER, 3).join('') === 'აბ');
+  const resolve = rules.resolveWordFormEntry;
+  check('the tick: nothing typed does nothing, the form is right, any other is wrong with its letters out of place',
+    resolve(cases, 0, []).type === 'ignored' && resolve(cases, 0, [...'ურემმა']).type === 'right'
+      && JSON.stringify(resolve(cases, 0, [...'ურემს'])) === '{"type":"wrong","wrongAt":[4]}'
+      && JSON.stringify(resolve(cases, 0, [...'ურემმაა'])) === '{"type":"wrong","wrongAt":[6]}'
+      && JSON.stringify(resolve(cases, 0, [...'ურემ'])) === '{"type":"wrong","wrongAt":[]}'
+      && resolve(cases, 9, [...'ურემმა']).type === 'ignored');
+
+  const slot = { left: 100, top: 50, width: 120, height: 36 };
+  const typed = rules.wordFormEntryRect(slot, 30, 'ურ');
+  const long = rules.wordFormEntryRect(slot, 30, 'ლაპარაკობსსს');
+  const shown = rules.wordFormEntryRect(slot, 30, 'ურემმა', true);
+  check('what is typed stands from the gap\'s left at the line\'s height, shrunk where it would not fit; the right form in its middle',
+    Math.abs(typed.left - (100 + 30 * rules.WORD_FORM_LAYOUT.gapPad)) < 1e-6 && Math.abs(typed.height - 30) < 1e-6
+      && long.height < 30 && long.left + long.width <= slot.left + slot.width - 30 * rules.WORD_FORM_LAYOUT.gapPad + 1e-6
+      && Math.abs(shown.left + shown.width / 2 - (slot.left + slot.width / 2)) < 1e-6);
+
+  const verbs = rules.normalizeWordFormConfig({ sentences: [
+    'ნინო ტელეფონით დიდხანს [ლაპარაკობს]. | ვლაპარაკობ',
+    'ბებია ეზოში მეზობელთან [საუბრობს]. | ვსაუბრობ',
+    'ორატორი დიდ დარბაზში ხალხის წინაშე თავისუფლად და ლამაზად [მეტყველებს]. | ვმეტყველებ',
+  ].join('\n') });
+  const pron = rules.normalizeWordFormConfig({ sentences: [
+    '[ჩემს] დაღლილ მიწას ვუპატრონებ. | ჩემი',
+    '[შენმა] მეგობარმა მაღალი შეფასება დაიმსახურა. | შენი',
+    'უცხოელები ხშირად საუბრობენ [ჩვენი] ქვეყნის სილამაზეზე. | ჩვენი',
+  ].join('\n') });
+  const en = rules.normalizeWordFormConfig({ sentences: 'Yesterday we [played] in the park. | play\nShe [writes] a letter every week. | write' });
+
+  const overlap = (a, b) => Math.min(a.left + a.width, b.left + b.width) > Math.max(a.left, b.left) + 1e-6
+    && Math.min(a.top + a.height, b.top + b.height) > Math.max(a.top, b.top) + 1e-6;
+  const inside = (inner, outer) => inner.left >= outer.left - 1e-6 && inner.top >= outer.top - 1e-6
+    && inner.left + inner.width <= outer.left + outer.width + 1e-6 && inner.top + inner.height <= outer.top + outer.height + 1e-6;
+  const configs = [cases, voc, ru, verbs, pron, en];
+  // Stages: the player's on phones on their side (the header taken), an iPhone's cut-outs, the desktop window, a tablet held upright.
+  const stages = [
+    [667, 323, {}, { x: 66, y: 61 }], [568, 272, {}, { x: 59, y: 54 }], [852, 341, { left: 59, right: 59, bottom: 21 }, { x: 115, y: 82 }],
+    [640, 312, {}, { x: 60, y: 56 }], [1000, 560, {}, { x: 70, y: 66 }], [768, 520, {}, { x: 66, y: 61 }], [390, 640, {}, {}],
+  ];
+  let whole = true;
+  let detail = '';
+  const sizes = {};
+  stages.forEach(([w, h, insets, voice]) => configs.forEach((config, index) => {
+    const layout = rules.layoutWordForm(w, h, config, insets, voice);
+    const stage = { left: insets.left || 0, top: insets.top || 0, width: w - (insets.left || 0) - (insets.right || 0), height: h - (insets.top || 0) - (insets.bottom || 0) };
+    const corner = voice.x ? { left: 0, top: h - voice.y, width: voice.x, height: voice.y } : null;
+    const things = layout ? [layout.sheet, ...layout.dots, ...layout.keys] : [];
+    const ok = layout && layout.sentences.length === config.sentences.length && layout.dots.length === config.sentences.length
+      && layout.sentences.every((set, i) => {
+        const pieces = set.texts.map((text) => text.text).join(' ');
+        return set.texts.every((text) => inside(text.rect, layout.sheet) && !overlap(text.rect, set.slot) && !overlap(text.rect, set.tag)
+            && Math.abs(text.rect.width - rules.textLineUnits(text.text) * layout.line) < 1e-6)
+          && set.texts.every((a, j) => set.texts.every((b, k) => j === k || !overlap(a.rect, b.rect)))
+          && inside(set.slot, layout.sheet) && inside(set.tag, layout.sheet) && set.tag.top + set.tag.height <= set.slot.top + 1e-6
+          && inside(set.tagText.rect, set.tag) && set.tagText.text === config.sentences[i].base
+          && set.tip.x >= set.tag.left && set.tip.x <= set.tag.left + set.tag.width && set.tip.y <= set.slot.top + 1e-6
+          && Math.abs(set.slot.width - layout.sentences[0].slot.width) < 1e-6
+          && rules.textLineUnits(config.sentences[i].answer) * layout.line <= set.slot.width
+          && pieces.length > 0;
+      })
+      && layout.dots.every((dot) => dot.top + dot.height <= layout.sheet.top + 1e-6)
+      && layout.keys.length === config.keys.length + 2 && layout.keys[layout.keys.length - 2].key === rules.WORD_FORM_ERASE
+      && layout.keys[layout.keys.length - 1].key === rules.WORD_FORM_ENTER
+      && layout.keys.every((rect) => rect.height >= rules.WORD_FORM_LAYOUT.leastKey - 1e-6)
+      && things.every((rect) => inside(rect, stage) && (!corner || !overlap(rect, corner)))
+      && things.every((a, i) => things.every((b, j) => i === j || !overlap(a, b)));
+    if (!ok && whole) { whole = false; detail = `${w}x${h} config ${index}: ${JSON.stringify(layout)}`; }
+    if (layout) sizes[`${w}x${h}:${index}`] = layout;
+  }));
+  check('on every stage the sentence stands whole on its sheet, its gap one width, the tag over the gap, the dots over the sheet, the keys apart from it and from the speaker', whole, detail);
+  // A phone on its side: the sentence at a book's size and bigger, the keys a finger high.
+  const small = -rules.glyphShape('ა').box.y / rules.OUTLINE_EM;
+  const phones = ['667x323', '568x272', '640x312', '852x341'];
+  const readable = phones.every((phone) => configs.every((_config, index) => {
+    const layout = sizes[`${phone}:${index}`];
+    return layout && layout.line * small >= (phone === '568x272' ? 9.5 : 11) && layout.tagLine * small >= 7 && layout.keys[0].height >= rules.WORD_FORM_LAYOUT.minKey;
+  }));
+  check('on a phone on its side the sentence is written at 11 px small letters at least (9.5 on the smallest), the keys a finger high',
+    readable, phones.map((phone) => configs.map((_c, index) => `${phone}:${index} ${sizes[`${phone}:${index}`]?.line.toFixed(1)}`).join(' ')).join(' | '));
+  check('a short sentence is set in one line at the biggest writing on a phone on its side', sizes['667x323:0'].line > rules.WORD_FORM_LAYOUT.maxLine - 0.01
+    && new Set(sizes['667x323:1'].sentences[0].texts.map((text) => Math.round(text.rect.top))).size === 1);
+  check('keys under the sheet start right of the speaker', Object.entries(sizes).filter(([key, layout]) => key.startsWith('568x272') && !layout.keysBeside)
+    .every(([, layout]) => layout.keys.every((rect) => rect.left >= 59)));
+  check('no sentences, no layout', rules.layoutWordForm(852, 393, { sentences: [], keys: [] }, {}) === null);
+  check('the timings and the gesture are there', rules.GAME_TIMINGS.wordForm.rightSettleMs > 0 && rules.GAME_TIMINGS_BY_KIND['word-form'] === rules.GAME_TIMINGS.wordForm
+    && rules.GAME_GESTURES['word-form'] === 'pick' && rules.GAME_KIND_KEYS['word-form'] === 'wordForm');
+}
+
 section('word_sort: words sorted into baskets');
 
 {

@@ -43,7 +43,7 @@ export type SuccessState = {
     pointsBase: number;
     isFirstAttemptBonus: boolean;
 };
-export type RuntimeGameKind = "catch-correct" | "shadow-match" | "memory-cards" | "images_order" | "drag-drop-match" | "select-option" | "answer-choice" | "svg-assemble" | "jigsaw" | "count-pick" | "pattern-next" | "sort-bins" | "size-order" | "connect-pairs" | "math-equation" | "text-choice" | "math-input" | "word-build" | "label-diagram" | "reading-text" | "word-problem" | "money-pay" | "clock-set" | "fraction-pick" | "sentence-build" | "syllable-build" | "word-dictation" | "letter-trace" | "text-order" | "text-gaps" | "text-find" | "punctuation" | "table-fill" | "crossword" | "word-sort" | "number-line" | "true-false" | "grid-route" | "chart-read" | "find-in-scene" | "map-place" | "story-scene" | "hidden-light" | "sound-match" | "generic";
+export type RuntimeGameKind = "catch-correct" | "shadow-match" | "memory-cards" | "images_order" | "drag-drop-match" | "select-option" | "answer-choice" | "svg-assemble" | "jigsaw" | "count-pick" | "pattern-next" | "sort-bins" | "size-order" | "connect-pairs" | "math-equation" | "text-choice" | "math-input" | "word-build" | "label-diagram" | "reading-text" | "word-problem" | "money-pay" | "clock-set" | "fraction-pick" | "sentence-build" | "syllable-build" | "word-dictation" | "letter-trace" | "text-order" | "text-gaps" | "text-find" | "punctuation" | "table-fill" | "crossword" | "word-form" | "word-sort" | "number-line" | "true-false" | "grid-route" | "chart-read" | "find-in-scene" | "map-place" | "story-scene" | "hidden-light" | "sound-match" | "generic";
 export type AnswerChoiceOption = {
     id: string;
     image: string;
@@ -1563,6 +1563,18 @@ export declare const GAME_TIMINGS: {
         readonly checkDelayMs: 260;
         readonly wrongFeedbackMs: 900;
         readonly successSettleMs: 2000;
+        readonly livesOutDelayMs: 600;
+    };
+    /**
+     * word_form: a wrong form stays red and shakes for `wrongFeedbackMs`, then the gap is wiped. A right one stands
+     * green in its sentence for `rightSettleMs`, then the next sentence comes in its place over `nextMs`; after the
+     * last the sentence stays `successSettleMs`.
+     */
+    readonly wordForm: {
+        readonly wrongFeedbackMs: 900;
+        readonly rightSettleMs: 1100;
+        readonly nextMs: 420;
+        readonly successSettleMs: 1300;
         readonly livesOutDelayMs: 600;
     };
     /**
@@ -3565,6 +3577,174 @@ export declare function layoutCrossword(stageWidth: number, stageHeight: number,
     x: number;
     y: number;
 }): CrosswordLayout | null;
+/** Sentences a game has; letters of a form (the gap's letters); words of a sentence (the Check holds them). */
+export declare const WORD_FORM_SENTENCES: {
+    readonly min: 2;
+    readonly max: 4;
+};
+export declare const WORD_FORM_LETTERS: {
+    readonly min: 2;
+    readonly max: 10;
+};
+export declare const WORD_FORM_SENTENCE_WORDS_MAX = 12;
+/** Letters the gap takes past the game's longest form: a letter too many is the child's to type, and the tick's to find wrong. */
+export declare const WORD_FORM_SPARE_LETTERS = 2;
+/** What a key does: a letter, or wiping the last one, or the tick. */
+export type WordFormKey = string;
+export declare const WORD_FORM_ERASE = "erase";
+export declare const WORD_FORM_ENTER = "enter";
+export type WordFormSentence = {
+    /** The sentence, piece by piece in reading order: its words, and the gap (gap 0) with the marks that cling to it. */
+    pieces: TextGapsPiece[];
+    /** The form as the author wrote it — drawn in the gap once it is right — and its letters, small, as they are typed. */
+    answer: string;
+    letters: string[];
+    /** The word in its base form, written in the tag over the gap. */
+    base: string;
+};
+export type WordFormConfig = {
+    sentences: WordFormSentence[];
+    /** The letter keys: the whole alphabet of the forms' language, in its order. */
+    keys: string[];
+    /** The most letters the gap takes: the game's longest form and `WORD_FORM_SPARE_LETTERS` more. */
+    slotLetters: number;
+    bg_image: string | null;
+    time_limit: number | null;
+    lives: number;
+    /** The background: preload before the clock. */
+    imageUris: string[];
+};
+/** A sentence as the author writes it: its pieces, the words in its brackets (one, to be a game), and the word after the `|`. */
+export type WordFormSourceSentence = {
+    pieces: TextGapsPiece[];
+    answers: string[];
+    base: string;
+};
+/**
+ * The sentences as written, a line each: the sentence with its form in square
+ * brackets, a `|`, the word in its base form — round brackets round it, as
+ * the workbook writes it, are dropped. A line with no `|` has no base word.
+ */
+export declare function parseWordFormSentences(source: unknown): WordFormSourceSentence[];
+/**
+ * The game as the players draw it. `sentences` arrive in the language of the
+ * game, a line each (or a list). A sentence plays when it has one gap whose
+ * form is one word of 2 to 10 letters and a base word, all its forms of one
+ * alphabet — that of the first; the others are left out, and four at most are
+ * kept (the Check refuses what is left out). The keys are that alphabet whole.
+ */
+export declare function normalizeWordFormConfig(config: Record<string, unknown>): WordFormConfig;
+/**
+ * What stands in the gap after a key: a letter goes after the last while the
+ * gap takes one more (`slotLetters`), the arrow wipes the last letter. The
+ * tick changes nothing here: see `resolveWordFormEntry`.
+ */
+export declare function pressWordFormKey(entry: readonly string[], key: WordFormKey, slotLetters: number): string[];
+export type WordFormEntryResult = 
+/** Nothing typed yet: the tick does nothing. */
+{
+    type: "ignored";
+} | {
+    type: "right";
+}
+/**
+ * Not the form: a life, and the gap is wiped. `wrongAt` are the letters typed that are not the form's in their
+ * place — a letter past its end among them; a form typed short has its own letters right and none of them red.
+ */
+ | {
+    type: "wrong";
+    wrongAt: number[];
+};
+/** Whether what stands in the gap of sentence `sentence` is its form: asked by the tick (owner). */
+export declare function resolveWordFormEntry(config: Pick<WordFormConfig, "sentences">, sentence: number, entry: readonly string[]): WordFormEntryResult;
+/** Proportions of the sentence, its gap, the tag and the keys. Shares in lines are of a line of writing's height. */
+export declare const WORD_FORM_LAYOUT: {
+    /** A line of writing is never taller than this, in px: past it a sentence only breaks into more lines. */
+    readonly maxLine: 30;
+    /** Under this, in px, the keys give up their height first. */
+    readonly minLine: 14;
+    /** A line of the sentence, in lines: room for the gap's plate. */
+    readonly lineSpacing: 1.34;
+    /** The gap's plate: its height, the air at either end of its writing, and its room past the longest form, in lines. */
+    readonly gapHeight: 1.2;
+    readonly gapPad: 0.3;
+    readonly gapSpare: 0.9;
+    /** The tag over the gap: its writing (in lines), its height and its air at either end (in lines), its tip and the room under it. */
+    readonly tagScale: 0.66;
+    readonly tagHeight: 1.02;
+    readonly tagPadX: 0.36;
+    readonly tagTip: 0.2;
+    readonly tagGap: 0.06;
+    /** The sheet the sentence is written on: its air round the writing, in lines. */
+    readonly sheetPadX: 0.6;
+    readonly sheetPadY: 0.4;
+    /** The dots over the sheet, a dot a sentence, in px: their size, the room between them and under them. */
+    readonly dot: 11;
+    readonly dotGap: 7;
+    readonly dotsBelow: 7;
+    /** A key: this wide for its height, between `minKey` and `maxKey` px high (`leastKey` on a stage too short); the keys this far apart, in px. */
+    readonly keyAspect: 0.92;
+    readonly maxKey: 50;
+    readonly minKey: 34;
+    readonly leastKey: 28;
+    readonly keyGap: 6;
+};
+export type WordFormText = {
+    text: string;
+    rect: BoardRect;
+};
+export type WordFormKeyRect = BoardRect & {
+    key: WordFormKey;
+};
+export type WordFormSentenceLayout = {
+    /** The sentence's writing, piece by piece in reading order, drawn by DrawnText at the layout's `line`. */
+    texts: WordFormText[];
+    /** The gap's plate: what is typed stands in it (`wordFormEntryRect`). */
+    slot: BoardRect;
+    /** The tag over the gap, the base word in it (drawn at `tagLine`), and the point under the gap its tip shows. */
+    tag: BoardRect;
+    tagText: WordFormText;
+    tip: {
+        x: number;
+        y: number;
+    };
+};
+export type WordFormLayout = {
+    /** The height of a line of writing, and of the tag's. */
+    line: number;
+    tagLine: number;
+    /** The sheet the sentences are written on, one at a time: as big as the biggest, so nothing moves from one to the next. */
+    sheet: BoardRect;
+    sentences: WordFormSentenceLayout[];
+    /** A dot a sentence over the sheet: how far the game is. */
+    dots: BoardRect[];
+    /** The keys: the letters in the alphabet's order, then the arrow that wipes and the tick. */
+    keys: WordFormKeyRect[];
+    /** Whether the keys stand as a block beside the sheet (else in rows under it). */
+    keysBeside: boolean;
+};
+/**
+ * Where what is typed stands in a gap's plate at a line of `line` px: from its
+ * left (`centred`: in its middle, as the right form is shown), at the line's
+ * height or smaller where it would not fit.
+ */
+export declare function wordFormEntryRect(slot: BoardRect, line: number, text: string, centred?: boolean): BoardRect;
+/**
+ * Where the sentences, the tag, the dots and the keys go. The background
+ * covers the stage; in what `insets` leave, the keys stand either in rows
+ * across the bottom or as a block at the right, and the sheet with the
+ * sentence in the rest, the dots over it — whichever writes the sentences
+ * biggest; of two as big, the one that sets them in fewer lines, then the one
+ * with the bigger keys. Every sentence is set at one size on one sheet, each
+ * in its middle, the tag over its gap, so nothing moves as the next comes.
+ * `voice` is how far the instruction voice's speaker reaches into the stage
+ * from its bottom-left corner: nothing goes there, and only what stands that
+ * low keeps clear of its strip.
+ */
+export declare function layoutWordForm(stageWidth: number, stageHeight: number, config: Pick<WordFormConfig, "sentences" | "keys">, insets?: SceneInsets, voice?: {
+    x: number;
+    y: number;
+}): WordFormLayout | null;
 export declare const LABEL_DIAGRAM_PARTS_MIN = 2;
 /** More pins than this and their names do not fit a phone at a size a child reads. */
 export declare const LABEL_DIAGRAM_PARTS_MAX = 6;
@@ -5844,6 +6024,13 @@ export type CrosswordMetrics = BaseGameMetrics & {
     attempts: number;
     livesRemaining: number;
 };
+export type WordFormMetrics = BaseGameMetrics & {
+    /** Sentences the game has, how many are written right, and how many forms the tick checked. */
+    sentences: number;
+    solved: number;
+    attempts: number;
+    livesRemaining: number;
+};
 export type TableFillMetrics = BaseGameMetrics & {
     /** Cells the table has to fill, and how many are filled. */
     cells: number;
@@ -5998,6 +6185,7 @@ export declare const GAME_KIND_KEYS: {
     readonly punctuation: "punctuation";
     readonly "table-fill": "tableFill";
     readonly crossword: "crossword";
+    readonly "word-form": "wordForm";
     readonly "word-sort": "wordSort";
     readonly "number-line": "numberLine";
     readonly "true-false": "trueFalse";
@@ -6065,6 +6253,7 @@ export declare const GAME_GESTURES: {
     readonly punctuation: "tap";
     readonly "table-fill": "tap";
     readonly crossword: "pick";
+    readonly "word-form": "pick";
     readonly "word-sort": "tap";
     readonly "number-line": "tap";
     readonly "true-false": "pick";
@@ -6156,6 +6345,7 @@ export type GameMetricsByKind = {
     punctuation: PunctuationMetrics;
     "table-fill": TableFillMetrics;
     crossword: CrosswordMetrics;
+    "word-form": WordFormMetrics;
     "word-sort": WordSortMetrics;
     "number-line": NumberLineMetrics;
     "true-false": TrueFalseMetrics;
