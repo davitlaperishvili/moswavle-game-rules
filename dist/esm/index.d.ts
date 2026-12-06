@@ -43,7 +43,7 @@ export type SuccessState = {
     pointsBase: number;
     isFirstAttemptBonus: boolean;
 };
-export type RuntimeGameKind = "catch-correct" | "shadow-match" | "memory-cards" | "images_order" | "drag-drop-match" | "select-option" | "answer-choice" | "svg-assemble" | "jigsaw" | "count-pick" | "pattern-next" | "sort-bins" | "size-order" | "connect-pairs" | "math-equation" | "text-choice" | "math-input" | "word-build" | "label-diagram" | "reading-text" | "word-problem" | "money-pay" | "clock-set" | "fraction-pick" | "sentence-build" | "syllable-build" | "word-dictation" | "letter-trace" | "text-order" | "text-gaps" | "text-find" | "punctuation" | "table-fill" | "crossword" | "word-form" | "word-sort" | "number-line" | "true-false" | "grid-route" | "chart-read" | "find-in-scene" | "map-place" | "story-scene" | "hidden-light" | "sound-match" | "generic";
+export type RuntimeGameKind = "catch-correct" | "shadow-match" | "memory-cards" | "images_order" | "drag-drop-match" | "select-option" | "answer-choice" | "svg-assemble" | "jigsaw" | "count-pick" | "pattern-next" | "sort-bins" | "size-order" | "connect-pairs" | "math-equation" | "text-choice" | "math-input" | "word-build" | "label-diagram" | "reading-text" | "word-problem" | "money-pay" | "clock-set" | "fraction-pick" | "sentence-build" | "syllable-build" | "word-dictation" | "letter-trace" | "text-order" | "text-gaps" | "text-find" | "punctuation" | "table-fill" | "crossword" | "word-form" | "word-sort" | "number-line" | "true-false" | "grid-route" | "chart-read" | "find-in-scene" | "spot-difference" | "map-place" | "story-scene" | "hidden-light" | "sound-match" | "generic";
 export type AnswerChoiceOption = {
     id: string;
     image: string;
@@ -1636,6 +1636,17 @@ export declare const GAME_TIMINGS: {
     readonly findInScene: {
         readonly wrongFeedbackMs: 600;
         readonly flyMs: 560;
+        readonly successSettleMs: 900;
+        readonly livesOutDelayMs: 320;
+    };
+    /**
+     * A miss shows its cross for `wrongFeedbackMs`, the copies taking no tap
+     * meanwhile; a difference found lights up and hops over `foundMs`, and the
+     * last one is seen for `successSettleMs` before the game ends.
+     */
+    readonly spotDifference: {
+        readonly wrongFeedbackMs: 650;
+        readonly foundMs: 500;
         readonly successSettleMs: 900;
         readonly livesOutDelayMs: 320;
     };
@@ -5490,6 +5501,169 @@ export declare function findInScenePoint(layout: Pick<FindInSceneLayout, "sheet"
  * elsewhere than its author put it, and is found where it is seen.
  */
 export declare function resolveFindInSceneStageTap(config: Pick<FindInSceneConfig, "things" | "targets">, layout: Pick<FindInSceneLayout, "sheet" | "things" | "slop">, found: readonly string[], stageX: number, stageY: number): FindInSceneTapResult;
+export declare const SPOT_DIFFERENCE_KINDS: readonly ["missing", "replaced", "moved", "resized", "mirrored"];
+export type SpotDifferenceKind = (typeof SPOT_DIFFERENCE_KINDS)[number];
+/** How many differences a game has, and how many pictures stand on a composed scene at most. */
+export declare const SPOT_DIFFERENCE_COUNT: {
+    readonly min: 1;
+    readonly max: 10;
+    readonly pictures: 16;
+};
+/** A box in percent of the picture. */
+export type SpotDifferenceBox = {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+};
+export type SpotDifferencePicture = SpotDifferenceBox & {
+    /** One thing of the scene has one key in both copies: its picture and its changed twin. */
+    key: string;
+    image: string;
+    /** Drawn mirrored. */
+    flip: boolean;
+};
+export type SpotDifference = {
+    id: string;
+    /** How the second copy differs; "drawn" for a difference marked by hand on two drawn pictures. */
+    kind: SpotDifferenceKind | "drawn";
+    /** The thing it is, by `key`, on a composed scene; null on a drawn pair. */
+    key: string | null;
+    /** On a drawn pair, the box marked in each copy; null on a composed scene (its pictures say where). */
+    boxes: [SpotDifferenceBox, SpotDifferenceBox] | null;
+};
+export type SpotDifferenceConfig = {
+    source: "composed" | "drawn";
+    /** Each copy's background: one picture twice on a composed scene, the pair's two on a drawn one. */
+    backgrounds: [string | null, string | null];
+    /** The picture's size; its aspect ratio is the scene's. */
+    board: {
+        width: number;
+        height: number;
+    } | null;
+    /** The pictures standing on each copy, in the order they are drawn. */
+    copies: [SpotDifferencePicture[], SpotDifferencePicture[]];
+    /** Empty when the game is none. */
+    differences: SpotDifference[];
+    /** A finger's room and a third more round each difference: the youngest (2-3, 3-4), said by the server. */
+    generous: boolean;
+    time_limit: number | null;
+    lives: number;
+    imageUris: string[];
+};
+/**
+ * The game as the players draw it. A composed scene comes as `placements`, in
+ * percent of the background, each a picture and, where the second copy has it
+ * otherwise, its `change`: `{ kind, image?, x, y, width, height, flip? }` — the
+ * box it stands in there, which the server works out from the picture's own
+ * proportions ("missing" has none). A drawn pair comes as `bg_image` and
+ * `bg_image_b` with `regions`, the boxes of its differences. Up to ten
+ * differences and sixteen pictures; past them a change is left out and the
+ * picture stands alike in both.
+ */
+export declare function normalizeSpotDifferenceConfig(config: Record<string, unknown>): SpotDifferenceConfig;
+/** Proportions of the differences game. */
+export declare const SPOT_DIFFERENCE_LAYOUT: {
+    /** The white seam between the copies: of the stage's short side, within these in px. */
+    readonly seam: 0.016;
+    readonly minSeam: 4;
+    readonly maxSeam: 10;
+    /** A dot over the seam: of the stage's height, within these in px; the strip never wider than this share of the stage. */
+    readonly dot: 0.052;
+    readonly minDot: 13;
+    readonly maxDot: 24;
+    readonly stripShare: 0.6;
+    /** Between two dots and round them in their strip, of a dot. */
+    readonly dotGap: 0.55;
+    readonly dotPad: 0.5;
+    /** Air round the scene's content, of the picture's width, when the copy comes near to it. */
+    readonly margin: 0.04;
+    /**
+     * A copy is nearly square on a phone on its side and a background 4:3, so the
+     * copy comes nearer to the scene's content than the background's cover —
+     * bigger pictures — but no nearer than this: past it the background blurs.
+     */
+    readonly zoom: 1.5;
+    /** A difference is found this far round it at least, in px; the generous room adds a third of its size and is never under the second. */
+    readonly minHit: 44;
+    readonly minHitGenerous: 64;
+    readonly growGenerous: 0.33;
+    /** The tick on a difference found: of a copy's short side, within these in px. */
+    readonly tick: 0.055;
+    readonly minTick: 14;
+    readonly maxTick: 22;
+};
+export type SpotDifferenceFound = {
+    id: string;
+    /** Where it stands in each copy, in the copy's pixels; null in the copy it is gone from. */
+    boxes: [BoardRect | null, BoardRect | null];
+    /**
+     * Where a tap finds it, in a copy's pixels and the same in both: where it is
+     * and where it was, one box round both, or two when it moved.
+     */
+    hits: BoardRect[];
+    /** The small tick on it once found, in each copy. */
+    ticks: [BoardRect, BoardRect];
+};
+export type SpotDifferenceLayout = {
+    /** Each copy's window on the stage, the left half and the right. */
+    copies: [BoardRect, BoardRect];
+    seam: BoardRect;
+    /** The background in a copy, from the copy's top-left corner: the same in both. */
+    cover: SceneCover;
+    /** Each copy's pictures in the copy's pixels, in `config.copies` order. */
+    pictures: [BoardRect[], BoardRect[]];
+    /** In `config.differences` order. */
+    differences: SpotDifferenceFound[];
+    /** The strip of dots over the seam at the top, and each dot, in stage pixels. */
+    strip: BoardRect;
+    dots: BoardRect[];
+};
+/**
+ * Where everything of the differences game goes. The two copies are the
+ * stage's halves with a seam between them, each covered by the background; the
+ * strip of dots stands over the seam at the top. Both copies are laid out by
+ * one plan, so what did not change stands alike in both: whatever one copy
+ * must keep clear of — the strip at its top corner, the speaker's corner, the
+ * phone's edge at its outer side — the other keeps clear of too. The copy
+ * comes as near to the scene's content as the background allows
+ * (`SPOT_DIFFERENCE_LAYOUT.zoom`), then each thing is fitted into the copy as
+ * `layoutScene` fits a picture: a thing and its changed twin as one, so they
+ * move and shrink together, a thing moved as two. `insets` are the phone's
+ * edges, `controls` the player's buttons on the stage (the voice in its
+ * corner), both in stage pixels.
+ */
+export declare function layoutSpotDifference(stageWidth: number, stageHeight: number, config: Pick<SpotDifferenceConfig, "board" | "copies" | "differences" | "generous">, insets?: SceneInsets, controls?: ReadonlyArray<BoardRect>): SpotDifferenceLayout | null;
+/** Which copy a point of the stage is on, and where on it in the copy's pixels; null on the seam or past the stage. */
+export declare function spotDifferenceCopyAt(layout: Pick<SpotDifferenceLayout, "copies">, stageX: number, stageY: number): {
+    copy: 0 | 1;
+    x: number;
+    y: number;
+} | null;
+export type SpotDifferenceTapResult = 
+/** Every one found already, a tap on one found before, on the seam or on the dots: nothing happens. */
+{
+    type: "ignored";
+}
+/** One more found; `complete` when it was the last. */
+ | {
+    type: "found";
+    id: string;
+    complete: boolean;
+}
+/** No difference there: a mistake. */
+ | {
+    type: "miss";
+    copy: 0 | 1;
+    x: number;
+    y: number;
+};
+/**
+ * What a tap at a point of the stage does, `found` the ids found so far. A
+ * difference is found in either copy inside one of its `hits`; of two whose
+ * rooms meet, the nearer middle wins, one not found yet before one that is.
+ */
+export declare function resolveSpotDifferenceTap(layout: Pick<SpotDifferenceLayout, "copies" | "differences" | "strip">, found: readonly string[], stageX: number, stageY: number): SpotDifferenceTapResult;
 export declare const MAP_PLACE_ITEMS: {
     readonly min: 2;
     readonly max: 6;
@@ -6120,6 +6294,13 @@ export type FindInSceneMetrics = BaseGameMetrics & {
     misses: number;
     livesRemaining: number;
 };
+export type SpotDifferenceMetrics = BaseGameMetrics & {
+    /** How many differences there were, how many were found, and the taps on none. */
+    differences: number;
+    found: number;
+    misses: number;
+    livesRemaining: number;
+};
 export type MapPlaceMetrics = BaseGameMetrics & {
     /** Cards to put, how many were put, and those put on another place. */
     items: number;
@@ -6231,6 +6412,7 @@ export declare const GAME_KIND_KEYS: {
     readonly "grid-route": "gridRoute";
     readonly "chart-read": "chartRead";
     readonly "find-in-scene": "findInScene";
+    readonly "spot-difference": "spotDifference";
     readonly "map-place": "mapPlace";
     readonly "story-scene": "storyScene";
     readonly "hidden-light": "hiddenLight";
@@ -6299,6 +6481,7 @@ export declare const GAME_GESTURES: {
     readonly "grid-route": "tap";
     readonly "chart-read": "pick";
     readonly "find-in-scene": "pick";
+    readonly "spot-difference": "pick";
     readonly "map-place": "drag";
     readonly "story-scene": "tap";
     readonly "hidden-light": "pick";
@@ -6391,6 +6574,7 @@ export type GameMetricsByKind = {
     "grid-route": GridRouteMetrics;
     "chart-read": ChartReadMetrics;
     "find-in-scene": FindInSceneMetrics;
+    "spot-difference": SpotDifferenceMetrics;
     "map-place": MapPlaceMetrics;
     "story-scene": StorySceneMetrics;
     "hidden-light": HiddenLightMetrics;

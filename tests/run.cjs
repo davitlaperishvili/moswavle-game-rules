@@ -4788,6 +4788,124 @@ section('the text games keep a long number whole: true_false, text_choice, readi
       && sort.words.find((word) => word.word === `5${NB}000`)?.bin === sort.bins[1].id);
 }
 
+section('spot_difference: the differences between two copies of one scene');
+
+{
+  ['spot_difference', 'Spot The Difference', 'find_differences'].forEach((type) => {
+    check(`${type} resolves to spot-difference`, rules.resolveGameKind(type, {}) === 'spot-difference');
+  });
+  check('a spot-the-difference is a game of picking, no hand comes', rules.GAME_GESTURES['spot-difference'] === 'pick');
+
+  // The farm of the riddles' 4-5 course (lesson 9), as the server sends it.
+  const pic = (name, x, y, width, height, change) => ({ image: `https://x/${name}.webp`, x, y, width, height, ...(change ? { change } : {}) });
+  const farm = rules.normalizeSpotDifferenceConfig({
+    bg_image: 'https://x/bg-farm.webp', board_width: 1600, board_height: 1200,
+    placements: [
+      pic('cow', 19.8, 52, 22, 29.4, { kind: 'resized', x: 16.5, y: 43.2, width: 28.6, height: 38.2 }),
+      pic('chicken', 41.8, 62, 9, 15.4, { kind: 'missing' }),
+      pic('bucket', 50.5, 72, 9, 12.9, { kind: 'replaced', image: 'https://x/ball.webp', x: 50.6, y: 72.6, width: 8.8, height: 12.3 }),
+      pic('tractor', 59, 49, 24, 27.1, { kind: 'moved', x: 61, y: 68, width: 24, height: 27.1 }),
+      pic('duck', 36.9, 82, 8, 14),
+    ],
+  });
+  check('a composed scene: four differences, each picture keyed alike in both copies',
+    farm.source === 'composed' && farm.differences.length === 4
+      && farm.copies[0].length === 5 && farm.copies[1].length === 4
+      && farm.copies[1].every((picture) => farm.copies[0].some((other) => other.key === picture.key)));
+  check('the second copy has the change: the ball in the bucket\'s place, the tractor lower',
+    farm.copies[1].find((p) => p.key === 'picture_3').image === 'https://x/ball.webp'
+      && farm.copies[1].find((p) => p.key === 'picture_4').y === 68
+      && !farm.copies[1].some((p) => p.key === 'picture_2'));
+  check('the pictures of both copies are fetched before the clock runs',
+    ['bg-farm', 'cow', 'chicken', 'ball', 'bucket', 'duck', 'tractor'].every((name) => farm.imageUris.some((uri) => uri.includes(`/${name}.webp`))));
+  check('three lives unless the author says, generous only when the server says', farm.lives === 3 && farm.generous === false
+    && rules.normalizeSpotDifferenceConfig({ generous: true }).generous === true);
+  const mirrored = rules.normalizeSpotDifferenceConfig({ bg_image: 'b', board_width: 10, board_height: 10, placements: [pic('can', 10, 10, 20, 20, { kind: 'mirrored' })] });
+  check('a picture mirrored is drawn the other way in the second copy, in its own box', mirrored.copies[0][0].flip === false && mirrored.copies[1][0].flip === true && mirrored.copies[1][0].x === 10);
+  check('no game: no difference, no background or no size',
+    rules.normalizeSpotDifferenceConfig({ bg_image: 'b', board_width: 10, board_height: 10, placements: [pic('a', 1, 1, 5, 5)] }).differences.length === 0
+      && rules.normalizeSpotDifferenceConfig({ board_width: 10, board_height: 10, placements: [pic('a', 1, 1, 5, 5, { kind: 'missing' })] }).differences.length === 0
+      && rules.normalizeSpotDifferenceConfig({ bg_image: 'b', placements: [pic('a', 1, 1, 5, 5, { kind: 'missing' })] }).differences.length === 0);
+  const twelve = rules.normalizeSpotDifferenceConfig({ bg_image: 'b', board_width: 10, board_height: 10, placements: Array.from({ length: 12 }, (_v, i) => pic(`p${i}`, i * 8, 10, 6, 6, { kind: 'missing' })) });
+  check('ten differences at most: the rest stand alike in both copies', twelve.differences.length === 10 && twelve.copies[1].length === 2);
+  check('an unknown change is no change', rules.normalizeSpotDifferenceConfig({ bg_image: 'b', board_width: 10, board_height: 10, placements: [pic('a', 1, 1, 5, 5, { kind: 'recoloured' }), pic('b', 20, 1, 5, 5, { kind: 'missing' })] }).differences.length === 1);
+  const drawn = rules.normalizeSpotDifferenceConfig({ source: 'drawn', bg_image: 'https://x/a.webp', bg_image_b: 'https://x/b.webp', board_width: 1600, board_height: 1200, regions: [{ x: 10, y: 10, width: 8, height: 8 }, { x: 60, y: 70, width: 5, height: 5 }] });
+  check('a drawn pair: two pictures, the marked boxes its differences, no pictures standing on it',
+    drawn.source === 'drawn' && drawn.backgrounds[0] !== drawn.backgrounds[1] && drawn.differences.length === 2
+      && drawn.copies[0].length === 0 && drawn.imageUris.length === 2);
+
+  const inside = (rect, area) => rect.left >= area.left - 0.5 && rect.top >= area.top - 0.5
+    && rect.left + rect.width <= area.left + area.width + 0.5 && rect.top + rect.height <= area.top + area.height + 0.5;
+  const overlap = (a, b) => Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left) > 0.5
+    && Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top) > 0.5;
+  const stages = [[667, 323, {}], [568, 272, {}], [852, 341, { left: 59, right: 59, bottom: 21 }], [1100, 576, {}], [1024, 700, {}]];
+  let sound = true;
+  let detail = '';
+  for (const [w, h, insets] of stages) {
+    const speaker = { left: (insets.left ?? 0) + 4, top: h - 58, width: 54, height: 54 };
+    const layout = rules.layoutSpotDifference(w, h, farm, insets, [speaker]);
+    const [left, right] = layout.copies;
+    const ok = Math.abs(left.width - right.width) < 0.01 && left.left === 0 && Math.abs(right.left + right.width - w) < 0.01
+      && Math.abs(layout.strip.left + layout.strip.width / 2 - w / 2) < 0.01
+      // The background covers each copy.
+      && layout.cover.left <= 0 && layout.cover.top <= 0 && layout.cover.left + layout.cover.width >= left.width - 0.5 && layout.cover.top + layout.cover.height >= h - 0.5
+      // What did not change stands alike in both; nothing leaves the copy, the strip or the speaker's corner.
+      && layout.pictures[0].every((rect, index) => {
+        const key = farm.copies[0][index].key;
+        const twin = farm.copies[1].findIndex((p) => p.key === key);
+        const same = farm.differences.some((d) => d.key === key) || twin < 0
+          || (Math.abs(rect.left - layout.pictures[1][twin].left) < 0.01 && Math.abs(rect.width - layout.pictures[1][twin].width) < 0.01);
+        return same;
+      })
+      && [0, 1].every((copy) => layout.pictures[copy].every((rect) => {
+        const stageRect = { ...rect, left: rect.left + layout.copies[copy].left };
+        return inside(rect, { left: insets.left ?? 0, top: 0, width: left.width - (insets.left ?? 0) - (insets.right ?? 0), height: h - (insets.bottom ?? 0) })
+          && !overlap(stageRect, layout.strip) && !overlap(stageRect, speaker);
+      }));
+    if (!ok && sound) { sound = false; detail = `${w}x${h}: ${JSON.stringify(layout)}`; }
+  }
+  check('two equal copies, the strip over the seam, each copy covered, the pictures alike and clear of the strip and the speaker', sound, detail);
+
+  const phone = rules.layoutSpotDifference(667, 323, farm, {}, []);
+  const plain = rules.layoutScene(331, 323, farm.board, farm.copies[0].map((p) => ({ x: p.x, y: p.y, width: p.width, height: p.height })));
+  check('a scene as wide as the copy is shown at the background\'s cover', Math.abs(phone.cover.scale - plain.cover.scale) < 1e-6);
+  const garden = rules.normalizeSpotDifferenceConfig({ bg_image: 'b', board_width: 1600, board_height: 1200, placements: [pic('a', 34, 50, 10, 13), pic('b', 50, 60, 12, 16, { kind: 'missing' }), pic('c', 40, 78, 9, 12)] });
+  const near = rules.layoutSpotDifference(667, 323, garden, {}, []);
+  const far = rules.layoutScene(331, 323, garden.board, garden.copies[0].map((p) => ({ x: p.x, y: p.y, width: p.width, height: p.height })));
+  check('a scene in the middle of its picture is come nearer to, a half more at most', near.cover.scale > far.cover.scale * 1.05 && near.cover.scale <= far.cover.scale * 1.5 + 1e-6, `${near.cover.scale} vs ${far.cover.scale}`);
+  const cow = phone.differences[0];
+  check('a thing grown: one room round both sizes, the tick on the grown one in the second copy',
+    cow.hits.length === 1 && cow.hits[0].width >= cow.boxes[1].width && cow.ticks[1].top < cow.ticks[0].top);
+  const tractor = phone.differences[3];
+  check('a thing moved: a room where it was and one where it is, alike in both copies', tractor.hits.length === 2 && tractor.boxes[0].top < tractor.boxes[1].top);
+  const chicken = phone.differences[1];
+  check('a thing gone: found where it stood in either copy; its tick there in both', chicken.boxes[1] === null && chicken.hits.length === 1
+    && Math.abs(chicken.ticks[0].left - chicken.ticks[1].left) < 0.01);
+
+  const tap = (layout, found, copy, x, y) => rules.resolveSpotDifferenceTap(layout, found, layout.copies[copy].left + x, y);
+  const middle = (rect) => [rect.left + rect.width / 2, rect.top + rect.height / 2];
+  check('a tap on a difference in the first copy finds it', tap(phone, [], 0, ...middle(chicken.boxes[0])).type === 'found');
+  check('the same place in the second copy, where the chicken is gone, finds it too', tap(phone, [], 1, ...middle(chicken.boxes[0])).id === chicken.id);
+  check('where the tractor stands now, in the first copy, finds it', tap(phone, [], 0, ...middle(tractor.boxes[1])).id === tractor.id);
+  check('a difference found again costs nothing', tap(phone, [chicken.id], 0, ...middle(chicken.boxes[0])).type === 'ignored');
+  const duck = phone.pictures[0][4];
+  const onDuck = tap(phone, [], 0, ...middle(duck));
+  check('a tap on a thing that did not change is a miss, with the copy and the point', onDuck.type === 'miss' && onDuck.copy === 0);
+  check('a tap on the seam or the dots is nothing', rules.resolveSpotDifferenceTap(phone, [], phone.seam.left + 1, 200).type === 'ignored'
+    && rules.resolveSpotDifferenceTap(phone, [], ...middle(phone.strip)).type === 'ignored');
+  check('the last one completes the game', tap(phone, phone.differences.slice(0, 3).map((d) => d.id), 1, ...middle(tractor.boxes[1])).complete === true);
+  const exact = phone.differences.map((d) => d.hits[0]);
+  const roomy = rules.layoutSpotDifference(667, 323, { ...farm, generous: true }, {}, []).differences.map((d) => d.hits[0]);
+  check('a finger\'s room at least, a third more for the youngest', exact.every((r) => r.width >= 44 && r.height >= 44)
+    && roomy.every((r, i) => r.width >= 64 && r.width > exact[i].width));
+  const many = rules.layoutSpotDifference(568, 272, twelve, {}, []);
+  check('ten dots fit the smallest phone, within the middle of the stage', many.dots.length === 10 && many.strip.width <= 568 * 0.6 + 0.01 && many.dots[9].left + many.dots[9].width <= many.strip.left + many.strip.width);
+  const pair = rules.layoutSpotDifference(667, 323, drawn, {}, []);
+  check('a drawn pair is laid out by its marked boxes', pair.differences.length === 2 && pair.differences[0].boxes[0] && pair.differences[0].hits.length === 1
+    && tap(pair, [], 1, ...middle(pair.differences[1].boxes[1])).id === 'difference_2');
+  check('nothing to lay out with no difference', rules.layoutSpotDifference(667, 323, rules.normalizeSpotDifferenceConfig({}), {}, []) === null);
+}
+
 section('a journey street: the same point of the picture on the same point of the screen');
 {
   const p = rules.panorama;

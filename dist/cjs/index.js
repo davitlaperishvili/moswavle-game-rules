@@ -49,8 +49,8 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.WORD_DICTATION_LAYOUT = exports.WORD_DICTATION_ENTER = exports.WORD_DICTATION_ERASE = exports.WORD_DICTATION_LETTERS = exports.WORD_BUILD_LAYOUT = exports.WORD_BUILD_LETTER_UNITS = exports.WORD_BUILD_EXTRA_MAX = exports.WORD_BUILD_LETTERS_MAX = exports.WORD_BUILD_LETTERS_MIN = exports.MATH_INPUT_LAYOUT = exports.MATH_INPUT_DIGITS_MIN = exports.MATH_INPUT_KEYS = exports.TEXT_CHOICE_LAYOUT = exports.TEXT_CHOICE_ANSWERS_MAX = exports.TEXT_CHOICE_ANSWERS_MIN = exports.MEMORY_CARD_FACE = exports.TEXT_ART = exports.LETTER_ALPHABETS = exports.LETTER_TONE_COUNT = exports.MATH_EQUATION_LAYOUT = exports.MATH_NUMBER_SPACE = exports.MATH_EQUATION_TERMS_MAX = exports.MATH_EQUATION_NUMBER_MAX = exports.MATH_EQUATION_PICTURES_MAX = exports.MATH_EQUATION_CHOICES_MAX = exports.MATH_EQUATION_CHOICES_MIN = exports.MATH_EQUATION_BLANKS_MAX = exports.CONNECT_PAIRS_CARD = exports.CONNECT_PAIRS_LAYOUT = exports.CONNECT_PAIRS_MAX = exports.GAME_TIMINGS = exports.SHADOW_MATCH_MISS_TOLERANCE = exports.SHADOW_MATCH_DROP_TOLERANCE = exports.MEMORY_CARD_COLORS = exports.MEMORY_CARD_MAX_SIDE = exports.IMAGE_ORDER_TILE_MAX = exports.SORT_BINS_TILE_MAX = exports.DEFAULT_CATCH_CORRECT_ITEMS = exports.CATCH_CORRECT_MAX_FALL_MS = exports.CATCH_CORRECT_MIN_FALL_MS = exports.CATCH_CORRECT_MIN_FREQUENCY_MS = exports.FAILURE_REASON = exports.SVG_ASSEMBLE_CARD = exports.SCENE_SAFE_AREA = exports.fitCountPickBoard = exports.ANSWER_CHAIN = exports.ANSWER_CHOICE_STACK = exports.PICTURE_COPIES_GAP = exports.CATCH_CORRECT_COPIES_MAX = exports.PICTURE_COPIES_MAX = void 0;
 exports.WORD_FORM_ERASE = exports.WORD_FORM_SPARE_LETTERS = exports.WORD_FORM_SENTENCE_WORDS_MAX = exports.WORD_FORM_LETTERS = exports.WORD_FORM_SENTENCES = exports.CROSSWORD_LAYOUT = exports.CROSSWORD_ERASE = exports.CROSSWORD_COLUMNS_MAX = exports.CROSSWORD_QUESTION_WORDS_MAX = exports.CROSSWORD_WORD_LETTERS = exports.CROSSWORD_KEY_LETTERS = exports.TABLE_FILL_LAYOUT = exports.TABLE_FILL_TALL_ROW_LETTERS_MAX = exports.TABLE_FILL_ROW_LETTERS_MAX = exports.TABLE_FILL_WORD_LETTERS_MAX = exports.TABLE_FILL_CELL_WORDS_MAX = exports.TABLE_FILL_EXTRA_MAX = exports.TABLE_FILL_EXTRA_MIN = exports.TABLE_FILL_CELLS_MAX = exports.TABLE_FILL_CELLS_MIN = exports.TABLE_FILL_COLUMNS_MAX = exports.TABLE_FILL_ROWS_MAX = exports.TABLE_FILL_ROWS_MIN = exports.PUNCTUATION_LAYOUT = exports.PUNCTUATION_LINES_MAX = exports.PUNCTUATION_WORDS_MAX = exports.PUNCTUATION_EXTRA_MAX = exports.PUNCTUATION_MARKS_MAX = exports.PUNCTUATION_MARKS_MIN = exports.PUNCTUATION_MARKS = exports.TEXT_FIND_LAYOUT = exports.TEXT_FIND_TARGET_WORDS_MAX = exports.TEXT_FIND_SENTENCE_TARGETS_MAX = exports.TEXT_FIND_WORD_TARGETS_MAX = exports.TEXT_FIND_SENTENCE_WORDS_MAX = exports.TEXT_FIND_WORDS_MAX = exports.TEXT_GAPS_LAYOUT = exports.TEXT_GAPS_WORDS_MAX = exports.TEXT_GAPS_EXTRA_MAX = exports.TEXT_GAPS_GAPS_MAX = exports.TEXT_GAPS_GAPS_MIN = exports.TEXT_ORDER_LAYOUT = exports.TEXT_ORDER_CHARS_MAX = exports.TEXT_ORDER_STRIPS_MAX = exports.TEXT_ORDER_STRIPS_MIN = exports.LETTER_TRACE_LAYOUT = exports.LETTER_TRACE = exports.LETTER_TRACE_GUIDES = exports.LETTER_TRACE_LETTERS_MAX = exports.LETTER_TRACE_ROUNDS = void 0;
-exports.HIDDEN_LIGHT_ANSWERS = exports.HIDDEN_LIGHT_QUESTIONS = exports.STORY_SCENE_LAYOUT = exports.STORY_SCENE_PIECES = exports.MAP_PLACE_LAYOUT = exports.MAP_PLACE_ITEMS = exports.FIND_IN_SCENE_LAYOUT = exports.FIND_IN_SCENE_TARGETS = exports.CHART_READ_LAYOUT = exports.CHART_KEY_WORDS = exports.CHART_WORDS = exports.CHART_BAR_COLORS = exports.CHART_READ_SIZE = exports.GRID_ROUTE_LAYOUT = exports.GRID_DIRECTIONS = exports.GRID_ROUTE_SIZE = exports.TRUE_FALSE_LAYOUT = exports.TRUE_FALSE_STATEMENTS = exports.NUMBER_LINE_LAYOUT = exports.NUMBER_LINE_TICKS_MAX = exports.WORD_SORT_LAYOUT = exports.WORD_SORT_WORDS = exports.WORD_SORT_BINS = exports.SYLLABLE_BUILD_LAYOUT = exports.SYLLABLE_BUILD_EXTRA_MAX = exports.SYLLABLE_BUILD_SYLLABLES = exports.SENTENCE_BUILD_LAYOUT = exports.SENTENCE_BUILD_EXTRA_MAX = exports.SENTENCE_BUILD_WORDS_MAX = exports.FRACTION_PICK_LAYOUT = exports.FRACTION_PICK_OPTIONS = exports.FRACTION_PARTS = exports.CLOCK_SET_LAYOUT = exports.CLOCK_READ_OPTIONS = exports.CLOCK_MINUTE_STEP = exports.MONEY_PAY_LAYOUT = exports.MONEY_WORDS = exports.MONEY_PAY_PIECES_MAX = exports.MONEY_DENOMINATIONS = exports.WORD_PROBLEM_LAYOUT = exports.READING_TEXT_LAYOUT = exports.READING_TEXT_ANSWERS_MAX = exports.READING_TEXT_ANSWERS_MIN = exports.READING_TEXT_QUESTIONS_MAX = exports.LABEL_DIAGRAM_LAYOUT = exports.LABEL_DIAGRAM_LABELS_MAX = exports.LABEL_DIAGRAM_PARTS_MAX = exports.LABEL_DIAGRAM_PARTS_MIN = exports.WORD_FORM_LAYOUT = exports.WORD_FORM_ENTER = void 0;
-exports.panorama = exports.GESTURE_HINT = exports.GAME_GESTURES = exports.GAME_TIMINGS_BY_KIND = exports.GAME_KIND_KEYS = exports.SOUND_MATCH_LAYOUT = exports.SOUND_MATCH_RIGHT = exports.SOUND_MATCH_ANSWERS = exports.HIDDEN_LIGHT_LAYOUT = void 0;
+exports.STORY_SCENE_PIECES = exports.MAP_PLACE_LAYOUT = exports.MAP_PLACE_ITEMS = exports.SPOT_DIFFERENCE_LAYOUT = exports.SPOT_DIFFERENCE_COUNT = exports.SPOT_DIFFERENCE_KINDS = exports.FIND_IN_SCENE_LAYOUT = exports.FIND_IN_SCENE_TARGETS = exports.CHART_READ_LAYOUT = exports.CHART_KEY_WORDS = exports.CHART_WORDS = exports.CHART_BAR_COLORS = exports.CHART_READ_SIZE = exports.GRID_ROUTE_LAYOUT = exports.GRID_DIRECTIONS = exports.GRID_ROUTE_SIZE = exports.TRUE_FALSE_LAYOUT = exports.TRUE_FALSE_STATEMENTS = exports.NUMBER_LINE_LAYOUT = exports.NUMBER_LINE_TICKS_MAX = exports.WORD_SORT_LAYOUT = exports.WORD_SORT_WORDS = exports.WORD_SORT_BINS = exports.SYLLABLE_BUILD_LAYOUT = exports.SYLLABLE_BUILD_EXTRA_MAX = exports.SYLLABLE_BUILD_SYLLABLES = exports.SENTENCE_BUILD_LAYOUT = exports.SENTENCE_BUILD_EXTRA_MAX = exports.SENTENCE_BUILD_WORDS_MAX = exports.FRACTION_PICK_LAYOUT = exports.FRACTION_PICK_OPTIONS = exports.FRACTION_PARTS = exports.CLOCK_SET_LAYOUT = exports.CLOCK_READ_OPTIONS = exports.CLOCK_MINUTE_STEP = exports.MONEY_PAY_LAYOUT = exports.MONEY_WORDS = exports.MONEY_PAY_PIECES_MAX = exports.MONEY_DENOMINATIONS = exports.WORD_PROBLEM_LAYOUT = exports.READING_TEXT_LAYOUT = exports.READING_TEXT_ANSWERS_MAX = exports.READING_TEXT_ANSWERS_MIN = exports.READING_TEXT_QUESTIONS_MAX = exports.LABEL_DIAGRAM_LAYOUT = exports.LABEL_DIAGRAM_LABELS_MAX = exports.LABEL_DIAGRAM_PARTS_MAX = exports.LABEL_DIAGRAM_PARTS_MIN = exports.WORD_FORM_LAYOUT = exports.WORD_FORM_ENTER = void 0;
+exports.panorama = exports.GESTURE_HINT = exports.GAME_GESTURES = exports.GAME_TIMINGS_BY_KIND = exports.GAME_KIND_KEYS = exports.SOUND_MATCH_LAYOUT = exports.SOUND_MATCH_RIGHT = exports.SOUND_MATCH_ANSWERS = exports.HIDDEN_LIGHT_LAYOUT = exports.HIDDEN_LIGHT_ANSWERS = exports.HIDDEN_LIGHT_QUESTIONS = exports.STORY_SCENE_LAYOUT = void 0;
 exports.normalizePictureCopies = normalizePictureCopies;
 exports.layoutPictureCopies = layoutPictureCopies;
 exports.getRuntimeConfig = getRuntimeConfig;
@@ -286,6 +286,10 @@ exports.findInSceneFlight = findInSceneFlight;
 exports.findInSceneRings = findInSceneRings;
 exports.findInScenePoint = findInScenePoint;
 exports.resolveFindInSceneStageTap = resolveFindInSceneStageTap;
+exports.normalizeSpotDifferenceConfig = normalizeSpotDifferenceConfig;
+exports.layoutSpotDifference = layoutSpotDifference;
+exports.spotDifferenceCopyAt = spotDifferenceCopyAt;
+exports.resolveSpotDifferenceTap = resolveSpotDifferenceTap;
 exports.normalizeMapPlaceConfig = normalizeMapPlaceConfig;
 exports.resolveMapPlaceDrop = resolveMapPlaceDrop;
 exports.layoutMapPlace = layoutMapPlace;
@@ -1328,6 +1332,16 @@ function resolveGameKind(type, config) {
         "seek_and_find",
     ].includes(normalizedType)) {
         return "find-in-scene";
+    }
+    if ([
+        "spot_difference",
+        "spotdifference",
+        "spot_the_difference",
+        "spot_differences",
+        "find_differences",
+        "find_the_differences",
+    ].includes(normalizedType)) {
+        return "spot-difference";
     }
     if ([
         "map_place",
@@ -4033,6 +4047,12 @@ exports.GAME_TIMINGS = {
     /** A miss rings the tap red for `wrongFeedbackMs`; once the last is found the game waits `successSettleMs`. */
     /** A thing found flies into its slot of the strip over `flyMs`; the last one lands before `successSettleMs` ends the game. */
     findInScene: { wrongFeedbackMs: 600, flyMs: 560, successSettleMs: 900, livesOutDelayMs: 320 },
+    /**
+     * A miss shows its cross for `wrongFeedbackMs`, the copies taking no tap
+     * meanwhile; a difference found lights up and hops over `foundMs`, and the
+     * last one is seen for `successSettleMs` before the game ends.
+     */
+    spotDifference: { wrongFeedbackMs: 650, foundMs: 500, successSettleMs: 900, livesOutDelayMs: 320 },
     /**
      * A card put on its pin flies there over `flyMs`; one on another pin shakes
      * it for `wrongFeedbackMs` and goes back. The last one put waits `successSettleMs`.
@@ -12554,6 +12574,361 @@ function resolveFindInSceneStageTap(config, layout, found, stageX, stageY) {
     });
     return resolveFindInSceneTap({ things, targets: config.targets }, found, findInScenePoint(layout, stageX, stageY), layout.slop);
 }
+// --- spot_difference: the differences between two copies of one scene ---------
+//
+// The riddles' «იპოვე განსხვავება» (owner, 2026-12-05, on an interactive mock):
+// two copies of one scene side by side — the stage's left and right halves —
+// and over the seam between them a dot for each difference. The scene is
+// composed from the library, as select_option's: a background and 4 to 14
+// pictures, the second copy with some of them changed — gone, put in another's
+// place, moved, bigger or smaller, mirrored. A tap on a difference in either
+// copy lights it up in both, along its own outline with a small tick (owner,
+// 2026-12-06: no ring round it, a ring took too much room), a thing gone
+// showing its pale shadow where it stood, and fills its dot; a tap elsewhere
+// costs a life. The youngest get a generous room round each (`generous`).
+// A second source is laid down for later (owner: "drawn pairs later"): two
+// whole pictures and the differences marked on them by hand (`source: "drawn"`).
+exports.SPOT_DIFFERENCE_KINDS = ["missing", "replaced", "moved", "resized", "mirrored"];
+/** How many differences a game has, and how many pictures stand on a composed scene at most. */
+exports.SPOT_DIFFERENCE_COUNT = { min: 1, max: 10, pictures: 16 };
+function readSpotDifferenceBox(record) {
+    if (!record)
+        return null;
+    const x = extractNumber(record.x);
+    const y = extractNumber(record.y);
+    const width = extractNumber(record.width);
+    const height = extractNumber(record.height);
+    if (x === null || y === null || width === null || height === null || width <= 0 || height <= 0)
+        return null;
+    return { x, y, width, height };
+}
+/**
+ * The game as the players draw it. A composed scene comes as `placements`, in
+ * percent of the background, each a picture and, where the second copy has it
+ * otherwise, its `change`: `{ kind, image?, x, y, width, height, flip? }` — the
+ * box it stands in there, which the server works out from the picture's own
+ * proportions ("missing" has none). A drawn pair comes as `bg_image` and
+ * `bg_image_b` with `regions`, the boxes of its differences. Up to ten
+ * differences and sixteen pictures; past them a change is left out and the
+ * picture stands alike in both.
+ */
+function normalizeSpotDifferenceConfig(config) {
+    const boardWidth = extractNumber(config.board_width);
+    const boardHeight = extractNumber(config.board_height);
+    const board = boardWidth !== null && boardHeight !== null && boardWidth > 0 && boardHeight > 0
+        ? { width: boardWidth, height: boardHeight }
+        : null;
+    const bg = extractMediaUrl(config.bg_image);
+    const shared = {
+        board,
+        generous: extractBoolean(config.generous) ?? false,
+        time_limit: extractNumber(config.time_limit),
+        lives: Math.max(1, Math.floor(extractNumber(config.lives) ?? 3)),
+    };
+    const none = (source, backgrounds) => ({
+        source,
+        backgrounds,
+        ...shared,
+        copies: [[], []],
+        differences: [],
+        imageUris: [...new Set(backgrounds.filter((uri) => Boolean(uri)))],
+    });
+    if (extractText(config.source) === "drawn") {
+        const other = extractMediaUrl(config.bg_image_b);
+        const regions = (Array.isArray(config.regions) ? config.regions : [])
+            .map((raw) => readSpotDifferenceBox(asRecord(raw)))
+            .filter((box) => Boolean(box))
+            .slice(0, exports.SPOT_DIFFERENCE_COUNT.max);
+        if (!bg || !other || !board || regions.length < exports.SPOT_DIFFERENCE_COUNT.min) {
+            return none("drawn", [bg, other]);
+        }
+        return {
+            ...none("drawn", [bg, other]),
+            differences: regions.map((box, index) => ({ id: `difference_${index + 1}`, kind: "drawn", key: null, boxes: [box, box] })),
+        };
+    }
+    const first = [];
+    const second = [];
+    const differences = [];
+    (Array.isArray(config.placements) ? config.placements : []).forEach((raw) => {
+        const record = asRecord(raw);
+        const image = record ? extractMediaUrl(record.image) : null;
+        const box = readSpotDifferenceBox(record);
+        if (!record || !image || !box || first.length >= exports.SPOT_DIFFERENCE_COUNT.pictures)
+            return;
+        const key = `picture_${first.length + 1}`;
+        const picture = { key, image, flip: extractBoolean(record.flip) ?? false, ...box };
+        first.push(picture);
+        const change = asRecord(record.change);
+        const kind = change ? extractText(change.kind) : null;
+        const known = kind !== null && exports.SPOT_DIFFERENCE_KINDS.includes(kind) ? kind : null;
+        const room = differences.length < exports.SPOT_DIFFERENCE_COUNT.max;
+        if (!change || !known || !room) {
+            second.push({ ...picture });
+            return;
+        }
+        if (known !== "missing") {
+            const there = readSpotDifferenceBox(change) ?? box;
+            second.push({
+                key,
+                image: known === "replaced" ? extractMediaUrl(change.image) ?? image : image,
+                flip: known === "mirrored" ? !picture.flip : extractBoolean(change.flip) ?? picture.flip,
+                ...there,
+            });
+        }
+        differences.push({ id: `difference_${differences.length + 1}`, kind: known, key, boxes: null });
+    });
+    if (!bg || !board || differences.length < exports.SPOT_DIFFERENCE_COUNT.min) {
+        return none("composed", [bg, bg]);
+    }
+    return {
+        source: "composed",
+        backgrounds: [bg, bg],
+        ...shared,
+        copies: [first, second],
+        differences,
+        imageUris: [...new Set([bg, ...first.map((picture) => picture.image), ...second.map((picture) => picture.image)])],
+    };
+}
+/** Proportions of the differences game. */
+exports.SPOT_DIFFERENCE_LAYOUT = {
+    /** The white seam between the copies: of the stage's short side, within these in px. */
+    seam: 0.016,
+    minSeam: 4,
+    maxSeam: 10,
+    /** A dot over the seam: of the stage's height, within these in px; the strip never wider than this share of the stage. */
+    dot: 0.052,
+    minDot: 13,
+    maxDot: 24,
+    stripShare: 0.6,
+    /** Between two dots and round them in their strip, of a dot. */
+    dotGap: 0.55,
+    dotPad: 0.5,
+    /** Air round the scene's content, of the picture's width, when the copy comes near to it. */
+    margin: 0.04,
+    /**
+     * A copy is nearly square on a phone on its side and a background 4:3, so the
+     * copy comes nearer to the scene's content than the background's cover —
+     * bigger pictures — but no nearer than this: past it the background blurs.
+     */
+    zoom: 1.5,
+    /** A difference is found this far round it at least, in px; the generous room adds a third of its size and is never under the second. */
+    minHit: 44,
+    minHitGenerous: 64,
+    growGenerous: 0.33,
+    /** The tick on a difference found: of a copy's short side, within these in px. */
+    tick: 0.055,
+    minTick: 14,
+    maxTick: 22,
+};
+/**
+ * Where everything of the differences game goes. The two copies are the
+ * stage's halves with a seam between them, each covered by the background; the
+ * strip of dots stands over the seam at the top. Both copies are laid out by
+ * one plan, so what did not change stands alike in both: whatever one copy
+ * must keep clear of — the strip at its top corner, the speaker's corner, the
+ * phone's edge at its outer side — the other keeps clear of too. The copy
+ * comes as near to the scene's content as the background allows
+ * (`SPOT_DIFFERENCE_LAYOUT.zoom`), then each thing is fitted into the copy as
+ * `layoutScene` fits a picture: a thing and its changed twin as one, so they
+ * move and shrink together, a thing moved as two. `insets` are the phone's
+ * edges, `controls` the player's buttons on the stage (the voice in its
+ * corner), both in stage pixels.
+ */
+function layoutSpotDifference(stageWidth, stageHeight, config, insets = {}, controls = []) {
+    const L = exports.SPOT_DIFFERENCE_LAYOUT;
+    const board = config.board;
+    const count = config.differences.length;
+    if (!board || count === 0 || stageWidth <= 0 || stageHeight <= 0) {
+        return null;
+    }
+    const seamWidth = clampNumber(Math.round(Math.min(stageWidth, stageHeight) * L.seam), L.minSeam, L.maxSeam);
+    const copyWidth = (stageWidth - seamWidth) / 2;
+    const copyHeight = stageHeight;
+    if (copyWidth <= 0) {
+        return null;
+    }
+    const copies = [
+        { left: 0, top: 0, width: copyWidth, height: copyHeight },
+        { left: copyWidth + seamWidth, top: 0, width: copyWidth, height: copyHeight },
+    ];
+    const seam = { left: copyWidth, top: 0, width: seamWidth, height: copyHeight };
+    const edge = sceneEdge(copyWidth, copyHeight);
+    // The dots over the seam: smaller where many would be too wide.
+    const stripWidthFor = (dot) => dot * (count + (count - 1) * L.dotGap + L.dotPad * 2);
+    let dot = clampNumber(stageHeight * L.dot, L.minDot, L.maxDot);
+    dot = Math.min(dot, (stageWidth * L.stripShare) / stripWidthFor(1));
+    const strip = {
+        left: stageWidth / 2 - stripWidthFor(dot) / 2,
+        top: (insets.top ?? 0) + Math.max(edge * 0.6, 4),
+        width: stripWidthFor(dot),
+        height: dot * (1 + L.dotPad * 2),
+    };
+    const dots = Array.from({ length: count }, (_value, index) => ({
+        left: strip.left + dot * L.dotPad + index * dot * (1 + L.dotGap),
+        top: strip.top + dot * L.dotPad,
+        width: dot,
+        height: dot,
+    }));
+    // What one copy keeps clear of, the other does too.
+    const frame = {
+        left: (insets.left ?? 0) + edge,
+        top: (insets.top ?? 0) + edge,
+        width: Math.max(copyWidth - (insets.left ?? 0) - (insets.right ?? 0) - edge * 2, 0),
+        height: Math.max(copyHeight - (insets.top ?? 0) - (insets.bottom ?? 0) - edge * 2, 0),
+    };
+    const keepOuts = [];
+    for (const rect of [strip, ...controls]) {
+        for (const copy of copies) {
+            const left = Math.max(rect.left, copy.left);
+            const top = Math.max(rect.top, copy.top);
+            const right = Math.min(rect.left + rect.width, copy.left + copy.width);
+            const bottom = Math.min(rect.top + rect.height, copy.top + copy.height);
+            if (right > left && bottom > top) {
+                keepOuts.push(growRect({ left: left - copy.left, top: top - copy.top, width: right - left, height: bottom - top }, edge));
+            }
+        }
+    }
+    // As near to the content as the background lets the copy come.
+    const boxes = [
+        ...config.copies[0],
+        ...config.copies[1],
+        ...config.differences.flatMap((difference) => difference.boxes ?? []),
+    ];
+    const toPixels = (box) => ({
+        left: (box.x / 100) * board.width,
+        top: (box.y / 100) * board.height,
+        width: (box.width / 100) * board.width,
+        height: (box.height / 100) * board.height,
+    });
+    const content = boxes.length > 0 ? boundingRect(boxes.map(toPixels)) : { left: 0, top: 0, width: board.width, height: board.height };
+    const margin = L.margin * board.width;
+    const coverScale = Math.max(copyWidth / board.width, copyHeight / board.height);
+    const fitScale = Math.min(frame.width / Math.max(content.width + margin * 2, 1), frame.height / Math.max(content.height + margin * 2, 1));
+    const scale = clampNumber(fitScale, coverScale, coverScale * L.zoom);
+    const width = board.width * scale;
+    const height = board.height * scale;
+    const cover = {
+        left: clampNumber(frame.left + frame.width / 2 - (content.left + content.width / 2) * scale, copyWidth - width, 0),
+        top: clampNumber(frame.top + frame.height / 2 - (content.top + content.height / 2) * scale, copyHeight - height, 0),
+        width,
+        height,
+        scale,
+    };
+    const onCopy = (box) => sceneBoxToStage(box, cover);
+    // A thing and its twin as one drawing; a thing moved as two.
+    const moved = new Set(config.differences.filter((difference) => difference.kind === "moved").map((difference) => difference.key));
+    const authored = [config.copies[0].map(onCopy), config.copies[1].map(onCopy)];
+    const groups = [];
+    config.copies[0].forEach((picture, index) => {
+        const twin = config.copies[1].findIndex((other) => other.key === picture.key);
+        if (twin < 0)
+            groups.push([[0, index]]);
+        else if (moved.has(picture.key))
+            groups.push([[0, index]], [[1, twin]]);
+        else
+            groups.push([[0, index], [1, twin]]);
+    });
+    config.copies[1].forEach((picture, index) => {
+        if (!config.copies[0].some((other) => other.key === picture.key))
+            groups.push([[1, index]]);
+    });
+    const drawn = groups.map((members) => boundingRect(members.map(([copy, index]) => authored[copy][index])));
+    const whole = drawn.map((rect) => keepOuts.reduce((current, keepOut) => keepSceneRectClear(current, frame, keepOut), fitSceneRect(rect, frame)));
+    const placed = keepSceneRectsApart(whole, drawn, frame, keepOuts, edge);
+    const pictures = [authored[0].slice(), authored[1].slice()];
+    groups.forEach((members, group) => {
+        const from = drawn[group];
+        const to = placed[group];
+        const scaleX = from.width > 0 ? to.width / from.width : 1;
+        const scaleY = from.height > 0 ? to.height / from.height : 1;
+        members.forEach(([copy, index]) => {
+            const rect = authored[copy][index];
+            pictures[copy][index] = {
+                left: to.left + (rect.left - from.left) * scaleX,
+                top: to.top + (rect.top - from.top) * scaleY,
+                width: rect.width * scaleX,
+                height: rect.height * scaleY,
+            };
+        });
+    });
+    const tick = clampNumber(Math.min(copyWidth, copyHeight) * L.tick, L.minTick, L.maxTick);
+    const minHit = config.generous ? L.minHitGenerous : L.minHit;
+    const differences = config.differences.map((difference) => {
+        const where = (copy) => {
+            if (difference.boxes)
+                return onCopy(difference.boxes[copy]);
+            const index = config.copies[copy].findIndex((picture) => picture.key === difference.key);
+            return index < 0 ? null : pictures[copy][index];
+        };
+        const boxesHere = [where(0), where(1)];
+        const seen = boxesHere.filter((rect) => Boolean(rect));
+        const areas = difference.kind === "moved" ? seen : seen.length > 0 ? [boundingRect(seen)] : [];
+        const hits = areas.map((rect) => {
+            const grown = config.generous ? growRect(rect, Math.max(rect.width, rect.height) * L.growGenerous) : rect;
+            const hitWidth = Math.max(grown.width, minHit);
+            const hitHeight = Math.max(grown.height, minHit);
+            return { left: grown.left - (hitWidth - grown.width) / 2, top: grown.top - (hitHeight - grown.height) / 2, width: hitWidth, height: hitHeight };
+        });
+        const tickOn = (copy) => {
+            const rect = boxesHere[copy] ?? boxesHere[copy === 0 ? 1 : 0] ?? { left: 0, top: 0, width: 0, height: 0 };
+            return {
+                left: clampNumber(rect.left + rect.width - tick * 0.7, frame.left, frame.left + frame.width - tick),
+                top: clampNumber(rect.top - tick * 0.3, frame.top, frame.top + frame.height - tick),
+                width: tick,
+                height: tick,
+            };
+        };
+        return { id: difference.id, boxes: boxesHere, hits, ticks: [tickOn(0), tickOn(1)] };
+    });
+    return { copies, seam, cover, pictures, differences, strip, dots };
+}
+/** Which copy a point of the stage is on, and where on it in the copy's pixels; null on the seam or past the stage. */
+function spotDifferenceCopyAt(layout, stageX, stageY) {
+    for (const copy of [0, 1]) {
+        const rect = layout.copies[copy];
+        if (stageX >= rect.left && stageX <= rect.left + rect.width && stageY >= rect.top && stageY <= rect.top + rect.height) {
+            return { copy, x: stageX - rect.left, y: stageY - rect.top };
+        }
+    }
+    return null;
+}
+/**
+ * What a tap at a point of the stage does, `found` the ids found so far. A
+ * difference is found in either copy inside one of its `hits`; of two whose
+ * rooms meet, the nearer middle wins, one not found yet before one that is.
+ */
+function resolveSpotDifferenceTap(layout, found, stageX, stageY) {
+    const total = layout.differences.length;
+    if (total === 0 || found.length >= total) {
+        return { type: "ignored" };
+    }
+    const strip = layout.strip;
+    if (stageX >= strip.left && stageX <= strip.left + strip.width && stageY >= strip.top && stageY <= strip.top + strip.height) {
+        return { type: "ignored" };
+    }
+    const at = spotDifferenceCopyAt(layout, stageX, stageY);
+    if (!at) {
+        return { type: "ignored" };
+    }
+    const near = layout.differences
+        .map((difference) => {
+        const distances = difference.hits
+            .filter((rect) => at.x >= rect.left && at.x <= rect.left + rect.width && at.y >= rect.top && at.y <= rect.top + rect.height)
+            .map((rect) => Math.hypot(rect.left + rect.width / 2 - at.x, rect.top + rect.height / 2 - at.y));
+        return { id: difference.id, distance: distances.length > 0 ? Math.min(...distances) : Number.POSITIVE_INFINITY };
+    })
+        .filter((hit) => Number.isFinite(hit.distance))
+        .sort((a, b) => a.distance - b.distance);
+    if (near.length === 0) {
+        return { type: "miss", copy: at.copy, x: at.x, y: at.y };
+    }
+    const fresh = near.find((hit) => !found.includes(hit.id));
+    if (!fresh) {
+        return { type: "ignored" };
+    }
+    return { type: "found", id: fresh.id, complete: found.length + 1 === total };
+}
 // --- map_place: pictures put on their places on a map ---------------------------
 //
 // A map or a plan shown whole, like label_diagram's sheet — never cropped,
@@ -13357,6 +13732,7 @@ exports.GAME_KIND_KEYS = {
     "grid-route": "gridRoute",
     "chart-read": "chartRead",
     "find-in-scene": "findInScene",
+    "spot-difference": "spotDifference",
     "map-place": "mapPlace",
     "story-scene": "storyScene",
     "hidden-light": "hiddenLight",
@@ -13405,6 +13781,7 @@ exports.GAME_TIMINGS_BY_KIND = {
     "grid-route": exports.GAME_TIMINGS.gridRoute,
     "chart-read": exports.GAME_TIMINGS.chartRead,
     "find-in-scene": exports.GAME_TIMINGS.findInScene,
+    "spot-difference": exports.GAME_TIMINGS.spotDifference,
     "map-place": exports.GAME_TIMINGS.mapPlace,
     "story-scene": exports.GAME_TIMINGS.storyScene,
     "hidden-light": exports.GAME_TIMINGS.hiddenLight,
@@ -13466,6 +13843,7 @@ exports.GAME_GESTURES = {
     "grid-route": "tap",
     "chart-read": "pick",
     "find-in-scene": "pick",
+    "spot-difference": "pick",
     "map-place": "drag",
     "story-scene": "tap",
     "hidden-light": "pick",
