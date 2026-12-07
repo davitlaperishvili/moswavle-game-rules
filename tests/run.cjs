@@ -3326,16 +3326,20 @@ section('punctuation: the marks of a text put in their places');
     const none = rules.layoutPunctuation(w, h, config, insets, []);
     const all = rules.layoutPunctuation(w, h, config, insets, config.marks.map((_m, i) => i));
     [none, all].forEach((layout, at) => {
-      const things = layout ? [...layout.rings, layout.sheet, ...layout.keys] : [];
+      const things = layout ? [layout.sheet, ...layout.keys] : [];
+      const open = rules.punctuationOpenPlaces(config, at === 1 ? config.marks.map((_m, i) => i) : []);
       const ok = layout && layout.words.length === config.places - 1
         && layout.marks.length === config.pieces.flatMap((piece) => piece.parts).filter((part) => part.type === 'mark' && (part.mark === null || at === 1)).length
         && [...layout.words.map((word) => word.rect), ...layout.marks.map((mark) => mark.rect), ...layout.slots.map((slot) => slot.rect)].every((rect) => inside(rect, layout.sheet))
         && layout.words.every((word) => Math.abs(word.rect.width - rules.textLineUnits(word.text) * layout.line) < 1e-6)
         && layout.hits.every((a, i) => inside(a.rect, layout.sheet) && a.rect.width > 0 && layout.hits.every((b, j) => i === j || !overlap(a.rect, b.rect)))
-        && Array.from({ length: config.places }, (_p, place) => place).every((place) => layout.hits.some((hit) => hit.place === place) && layout.slots.some((slot) => slot.place === place))
-        && layout.words.every((word, i) => rules.punctuationPlaceAt(layout, word.rect.left + word.rect.width * 0.3, word.rect.top + word.rect.height / 2) === i
-          && rules.punctuationPlaceAt(layout, word.rect.left + word.rect.width * 0.7, word.rect.top + word.rect.height / 2) === i + 1)
-        && layout.rings.length === config.marks.length && layout.keys.length === config.tray.length
+        && Array.from({ length: config.places }, (_p, place) => place).every((place) => open[place]
+          ? layout.hits.some((hit) => hit.place === place) && layout.slots.some((slot) => slot.place === place)
+          : !layout.hits.some((hit) => hit.place === place) && !layout.slots.some((slot) => slot.place === place))
+        && layout.words.every((word, i) => rules.punctuationPlaceAt(layout, word.rect.left + word.rect.width * 0.3, word.rect.top + word.rect.height / 2) === (open[i] ? i : -1)
+          && rules.punctuationPlaceAt(layout, word.rect.left + word.rect.width * 0.7, word.rect.top + word.rect.height / 2) === (open[i + 1] ? i + 1 : -1))
+        && layout.slots.every((slot) => rules.punctuationDropPlace(layout, slot.rect.left + slot.rect.width / 2, slot.rect.top + slot.rect.height / 2) === slot.place)
+        && layout.rings.length === 0 && layout.keys.length === config.tokens.length
         && things.every((a, i) => inside(a, stage) && things.every((b, j) => i === j || !overlap(a, b)))
         && inside(layout.bounds, stage);
       if (!ok && whole) { whole = false; detail = `${w}x${h} config ${index} ${at ? 'all put' : 'none put'}: ${JSON.stringify(layout)}`; }
@@ -3352,19 +3356,41 @@ section('punctuation: the marks of a text put in their places');
       if (row < (w < 600 ? 30 : 34) || none.keys[0].width < rules.PUNCTUATION_LAYOUT.minKey) { fingers = false; fingerDetail = `${w}x${h} config ${index}: a row ${row} px, a key ${none.keys[0].width} px`; }
     }
   }));
-  check('on every stage the rings, the text and the tray stand whole and apart, every place with its tap and its bar, a word\'s halves the places on its two sides', whole, detail);
+  check('on every stage the text and the tray stand whole and apart, every place offered with its tap and its frame (a frame lets a token carried down on itself), none other, a word\'s halves the places on its two sides', whole, detail);
   check('a mark put moves the words after it on its line to the right and none to another line', still, stillDetail);
   check('on a phone on its side forty words are a finger\'s row high (30 px on the smallest, 34 from 640 by 360) and the keys a finger wide', fingers, fingerDetail);
   const across = rules.layoutPunctuation(667, 375, game, { top: 56, left: 64 }, []);
   const lineOf = (word) => Math.round(across.words[word].rect.top);
   check('a dialogue\'s line starts a line: its dash\'s place has a tap at the end of one line and at the start of the next', lineOf(1) !== lineOf(2) && lineOf(4) !== lineOf(5)
-    && across.hits.filter((hit) => hit.place === 2).length === 2 && across.hits.filter((hit) => hit.place === 0).length === 1 && across.hits.filter((hit) => hit.place === game.places - 1).length === 1);
+    && across.hits.filter((hit) => hit.place === 2).length === 2 && across.hits.filter((hit) => hit.place === 0).length === 1 && across.hits.filter((hit) => hit.place === game.places - 1).length === 0);
   const putDash = rules.layoutPunctuation(667, 375, game, { top: 56, left: 64 }, [1]);
   check('a dash put at a line\'s start moves that line\'s words, not the line before', putDash.words[2].rect.left > across.words[2].rect.left + 1 && putDash.words[1].rect.left === across.words[1].rect.left
     && putDash.marks.some((mark) => mark.mark === 1 && mark.text === '—' && mark.rect.left < putDash.words[2].rect.left));
   check('a short text writes at its biggest on a big screen', rules.layoutPunctuation(1250, 750, configs[4], {}).line > rules.PUNCTUATION_LAYOUT.maxLine - 0.01);
-  check('no mark to put, no layout', rules.layoutPunctuation(852, 393, { pieces: [], places: 0, marks: [], example: 0, tray: [] }, {}) === null);
-  check('the timings and the gesture are there', rules.GAME_TIMINGS.punctuation.flyMs > 0 && rules.GAME_TIMINGS_BY_KIND.punctuation === rules.GAME_TIMINGS.punctuation && rules.GAME_GESTURES.punctuation === 'tap' && rules.GAME_KIND_KEYS.punctuation === 'punctuation');
+  check('no mark to put, no layout', rules.layoutPunctuation(852, 393, { pieces: [], places: 0, marks: [], example: 0, tray: [], tokens: [] }, {}) === null);
+  check('the timings and the gesture are there: a token is carried (owner, 2026-12-07)', rules.GAME_TIMINGS.punctuation.flyMs > 0 && rules.GAME_TIMINGS.punctuation.exampleFlyMs > 0
+    && rules.GAME_TIMINGS_BY_KIND.punctuation === rules.GAME_TIMINGS.punctuation && rules.GAME_GESTURES.punctuation === 'drag' && rules.GAME_KIND_KEYS.punctuation === 'punctuation');
+
+  // The tray of tokens (owner, 2026-12-07): a token a mark the child puts and each extra one, the tray the count.
+  const bag = rules.normalizePunctuationConfig({ text: 'ზურგჩანთაში ჩავდე წიგნი[,] რვეული[,] ფანქარი[,] საშლელი და სახაზავი.', show_example: 1, extra: '.:' });
+  check('a token for each mark the child puts, the example\'s none, the extra ones after, in the tray\'s order', bag.tokens.map((token) => token.text + (token.extra ? '+' : '')).join(' ') === '.+ , , :+'
+    && bag.tokens.filter((token) => !token.extra).map((token) => token.id).join() === 'mark_1,mark_2' && bag.tray.join('') === '.,:',
+    JSON.stringify(bag.tokens));
+  const used = (placedMarks) => bag.tokens.map((token) => rules.punctuationTokenUsed(bag, placedMarks, token.id) ? 'x' : 'o').join('');
+  check('a mark put uses a token of its own kind, the first of them; an extra one is never used', used([]) === 'oooo' && used([2]) === 'oxoo' && used([2, 1]) === 'oxxo');
+  check('the place before the first word is offered only while the tray holds a mark that opens, the place after a full stop only with a quote to close',
+    rules.punctuationOpenPlaces(bag, []).join() === [false, true, true, true, true, true, true, true, false].join()
+      && rules.punctuationOpenPlaces(rules.normalizePunctuationConfig({ text: '[„]მე ვიყიდი[“]. ის წავიდა[.]' }), [])[0] === true
+      && rules.punctuationOpenPlaces(rules.normalizePunctuationConfig({ text: '[„]მე ვიყიდი[“]. ის წავიდა[.]' }), [0])[0] === false
+      && rules.punctuationOpenPlaces(rules.normalizePunctuationConfig({ text: 'მან თქვა: [„]წავალ.[“]' }), []).slice(-1)[0] === true
+      && rules.punctuationOpenPlaces(rules.normalizePunctuationConfig({ text: 'ის წავიდა[.] მერე დაბრუნდა[.]' }), []).slice(-1)[0] === true
+      && rules.punctuationOpenPlaces(rules.normalizePunctuationConfig({ text: 'ის წავიდა[.] მერე დაბრუნდა[.]' }), [0, 1]).slice(-1)[0] === false);
+  const bagLayout = rules.layoutPunctuation(667, 375, bag, { top: 56, left: 64 }, []);
+  const frame = bagLayout.slots.find((slot) => slot.place === 4);
+  check('a token let go near a frame goes to its place, far from every frame it goes back',
+    rules.punctuationDropPlace(bagLayout, frame.rect.left + frame.rect.width / 2 + 4, frame.rect.top - 6) === 4
+      && rules.punctuationDropPlace(bagLayout, frame.rect.left, bagLayout.sheet.top + bagLayout.sheet.height + bagLayout.row * 3) === -1
+      && bagLayout.keys.length === 4 && bagLayout.rings.length === 0);
   check('every mark of the tray has its own outline', rules.PUNCTUATION_MARKS.every((mark) => rules.glyphShape(mark) !== null));
 }
 
