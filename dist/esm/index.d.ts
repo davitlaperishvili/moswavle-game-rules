@@ -43,7 +43,7 @@ export type SuccessState = {
     pointsBase: number;
     isFirstAttemptBonus: boolean;
 };
-export type RuntimeGameKind = "catch-correct" | "shadow-match" | "memory-cards" | "images_order" | "drag-drop-match" | "select-option" | "answer-choice" | "svg-assemble" | "jigsaw" | "count-pick" | "pattern-next" | "sort-bins" | "size-order" | "connect-pairs" | "math-equation" | "text-choice" | "math-input" | "word-build" | "label-diagram" | "reading-text" | "word-problem" | "money-pay" | "clock-set" | "fraction-pick" | "sentence-build" | "syllable-build" | "word-dictation" | "letter-trace" | "text-order" | "text-gaps" | "text-find" | "punctuation" | "table-fill" | "crossword" | "word-form" | "word-sort" | "number-line" | "true-false" | "grid-route" | "chart-read" | "find-in-scene" | "spot-difference" | "peek-reveal" | "clue-guess" | "map-place" | "story-scene" | "hidden-light" | "sound-match" | "generic";
+export type RuntimeGameKind = "catch-correct" | "shadow-match" | "memory-cards" | "images_order" | "drag-drop-match" | "select-option" | "answer-choice" | "svg-assemble" | "jigsaw" | "count-pick" | "pattern-next" | "sort-bins" | "size-order" | "connect-pairs" | "math-equation" | "text-choice" | "math-input" | "word-build" | "label-diagram" | "reading-text" | "word-problem" | "money-pay" | "clock-set" | "fraction-pick" | "sentence-build" | "syllable-build" | "word-dictation" | "letter-trace" | "text-order" | "text-gaps" | "text-find" | "punctuation" | "table-fill" | "crossword" | "word-form" | "word-sort" | "number-line" | "true-false" | "grid-route" | "chart-read" | "find-in-scene" | "spot-difference" | "peek-reveal" | "clue-guess" | "sound-guess" | "map-place" | "story-scene" | "hidden-light" | "sound-match" | "generic";
 export type AnswerChoiceOption = {
     id: string;
     image: string;
@@ -1677,6 +1677,19 @@ export declare const GAME_TIMINGS: {
         readonly successSettleMs: 2200;
         readonly livesOutDelayMs: 320;
         readonly voiceWaitLimitMs: 20000;
+    };
+    /**
+     * A wrong card shakes for `wrongFeedbackMs`, crossed out from then on, and the
+     * sound plays again after it; the right one turns the "?" card over to the
+     * answer in `revealMs`, seen while its name is said over `successSettleMs`. A
+     * sound that never says it ended is let go after `soundWaitLimitMs`.
+     */
+    readonly soundGuess: {
+        readonly wrongFeedbackMs: 650;
+        readonly revealMs: 450;
+        readonly successSettleMs: 1800;
+        readonly livesOutDelayMs: 320;
+        readonly soundWaitLimitMs: 15000;
     };
     /**
      * A card put on its pin flies there over `flyMs`; one on another pin shakes
@@ -5919,6 +5932,90 @@ export declare function clueGuessCardAspect(config: Pick<ClueGuessConfig, "cards
  * `win`. `step` is the clue whose words are fitted into the band.
  */
 export declare function layoutClueGuess(stageWidth: number, stageHeight: number, config: Pick<ClueGuessConfig, "cards" | "clues" | "written" | "numbers">, step?: number, insets?: SceneInsets, controls?: ReadonlyArray<BoardRect>): ClueGuessLayout | null;
+export declare const SOUND_GUESS: {
+    readonly minAnswers: 2;
+    readonly maxAnswers: 4;
+    /** A sound, or a scene of two played at once. */
+    readonly maxLayers: 2;
+    /** Silent this long, the child hears the sound again (owner, 2026-12-07). */
+    readonly stuckRepeatMs: 8000;
+    /** A wrong card has the sound played again (owner, 2026-12-07). */
+    readonly repeatAfterMistake: true;
+};
+export type SoundGuessLayer = {
+    src: string;
+    /** 0 to 1, of the games' own level. */
+    volume: number;
+};
+export type SoundGuessConfig = {
+    /** Played at once; empty when the game has nothing to play. */
+    sounds: SoundGuessLayer[];
+    /** Shuffled, as every answer game's cards. */
+    answers: AnswerChoiceOption[];
+    correctOptionId: string | null;
+    /** The cards are places (backgrounds), shown wider and cropped to fill. */
+    places: boolean;
+    bg_image: string | null;
+    time_limit: number;
+    lives: number;
+    /** Everything the child must see before the clock runs. */
+    imageUris: string[];
+    /** Everything the child must hear: fetched with the pictures. */
+    soundUris: string[];
+};
+export declare function normalizeSoundGuessConfig(game: AuthoredGame, config: Record<string, unknown>): SoundGuessConfig;
+/**
+ * What a tap on a card does. The right card wins; a wrong one is crossed out,
+ * costs a life and has the sound played again; a card crossed out already, or
+ * any tap once the game is decided, is nothing.
+ */
+export type SoundGuessTapResult = {
+    type: "right";
+} | {
+    type: "wrong";
+    playAgain: boolean;
+} | {
+    type: "ignored";
+};
+export declare function resolveSoundGuessTap(config: Pick<SoundGuessConfig, "answers" | "correctOptionId">, crossedOut: readonly string[], answerId: string, done?: boolean): SoundGuessTapResult;
+export declare const SOUND_GUESS_LAYOUT: {
+    /** Room round everything, and between the cards, of the stage's short side within these in px. */
+    readonly margin: 0.04;
+    readonly minMargin: 8;
+    readonly maxMargin: 22;
+    readonly gap: 0.035;
+    readonly minGap: 8;
+    readonly maxGap: 18;
+    /** The cards: a column for two or three, a square of two by two for four (owner, 2026-12-07). */
+    readonly columnShare: 0.24;
+    readonly squareShare: 0.2;
+    readonly maxCard: 190;
+    /** A place's card is wider than tall, as a background is: 4 by 3, and takes more of the width. */
+    readonly placeAspect: number;
+    readonly placeShare: 1.25;
+    /** The room between the cards and the sound, of a gap. */
+    readonly sourceGap: 1.6;
+    /** The sound's card, of its room's short side. */
+    readonly source: 0.84;
+};
+export type SoundGuessLayout = {
+    /** The "?" card the sound comes from, square, in stage pixels. */
+    source: BoardRect;
+    /** The answer cards, in `config.answers` order, in stage pixels. */
+    cards: BoardRect[];
+    cardWidth: number;
+    cardHeight: number;
+    columns: 1 | 2;
+};
+/**
+ * Where everything of the sound game goes: the cards at the right — a column
+ * for two or three, a square for four, a place's card wider — and the sound's
+ * "?" card in the room left of them, square, clear of the phone's edges
+ * (`insets`) and of the player's buttons on the stage (`controls`, the voice in
+ * its corner): round each one it takes the room beside it or above it,
+ * whichever holds the bigger card.
+ */
+export declare function layoutSoundGuess(stageWidth: number, stageHeight: number, config: Pick<SoundGuessConfig, "answers" | "places">, insets?: SceneInsets, controls?: ReadonlyArray<BoardRect>): SoundGuessLayout | null;
 export declare const MAP_PLACE_ITEMS: {
     readonly min: 2;
     readonly max: 6;
@@ -6572,6 +6669,13 @@ export type ClueGuessMetrics = BaseGameMetrics & {
     wrong: number;
     livesRemaining: number;
 };
+export type SoundGuessMetrics = BaseGameMetrics & {
+    /** The cards, the wrong ones tapped, and how many times the sound was played. */
+    cards: number;
+    wrong: number;
+    plays: number;
+    livesRemaining: number;
+};
 export type MapPlaceMetrics = BaseGameMetrics & {
     /** Cards to put, how many were put, and those put on another place. */
     items: number;
@@ -6686,6 +6790,7 @@ export declare const GAME_KIND_KEYS: {
     readonly "spot-difference": "spotDifference";
     readonly "peek-reveal": "peekReveal";
     readonly "clue-guess": "clueGuess";
+    readonly "sound-guess": "soundGuess";
     readonly "map-place": "mapPlace";
     readonly "story-scene": "storyScene";
     readonly "hidden-light": "hiddenLight";
@@ -6757,6 +6862,7 @@ export declare const GAME_GESTURES: {
     readonly "spot-difference": "pick";
     readonly "peek-reveal": "pick";
     readonly "clue-guess": "pick";
+    readonly "sound-guess": "pick";
     readonly "map-place": "drag";
     readonly "story-scene": "tap";
     readonly "hidden-light": "pick";
@@ -6852,6 +6958,7 @@ export type GameMetricsByKind = {
     "spot-difference": SpotDifferenceMetrics;
     "peek-reveal": PeekRevealMetrics;
     "clue-guess": ClueGuessMetrics;
+    "sound-guess": SoundGuessMetrics;
     "map-place": MapPlaceMetrics;
     "story-scene": StorySceneMetrics;
     "hidden-light": HiddenLightMetrics;

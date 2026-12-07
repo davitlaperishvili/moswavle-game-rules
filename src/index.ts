@@ -96,6 +96,7 @@ export type RuntimeGameKind =
   | "spot-difference"
   | "peek-reveal"
   | "clue-guess"
+  | "sound-guess"
   | "map-place"
   | "story-scene"
   | "hidden-light"
@@ -1829,6 +1830,17 @@ export function resolveGameKind(
     "riddle_clues",
   ].includes(normalizedType)) {
     return "clue-guess";
+  }
+
+  if ([
+    "sound_guess",
+    "soundguess",
+    "what_sounds",
+    "what_is_that_sound",
+    "guess_the_sound",
+    "sound_riddle",
+  ].includes(normalizedType)) {
+    return "sound-guess";
   }
 
   if ([
@@ -5469,6 +5481,13 @@ export const GAME_TIMINGS = {
    * after `voiceWaitLimitMs`.
    */
   clueGuess: { leaveMs: 450, wrongFeedbackMs: 650, clueSettleMs: 750, successSettleMs: 2200, livesOutDelayMs: 320, voiceWaitLimitMs: 20000 },
+  /**
+   * A wrong card shakes for `wrongFeedbackMs`, crossed out from then on, and the
+   * sound plays again after it; the right one turns the "?" card over to the
+   * answer in `revealMs`, seen while its name is said over `successSettleMs`. A
+   * sound that never says it ended is let go after `soundWaitLimitMs`.
+   */
+  soundGuess: { wrongFeedbackMs: 650, revealMs: 450, successSettleMs: 1800, livesOutDelayMs: 320, soundWaitLimitMs: 15000 },
   /**
    * A card put on its pin flies there over `flyMs`; one on another pin shakes
    * it for `wrongFeedbackMs` and goes back. The last one put waits `successSettleMs`.
@@ -17615,6 +17634,259 @@ export function layoutClueGuess(
   return { band, ringSize, clueBox, clueFit, cards, win, cardWidth, cardHeight, columns: best.columns, rows: best.rows };
 }
 
+// --- sound_guess: what is that sound -----------------------------------------
+//
+// The riddles mini-course's «რა ხმა ისმის?» (owner, 2026-12-07, the green of an
+// interactive mock). After the instruction a real sound plays — a cow, a train, a
+// kettle; from 5–6 a scene of two sounds at once, «where are we?» — and the child
+// taps what sounds among two to four picture cards at the right (places, wider,
+// for a scene). The sound comes from a card with "?" at the left, whose rings
+// spread while it plays; tapped, it plays the sound again. The cards may be tapped
+// while it plays. A wrong card is crossed out, costs a life and the sound plays
+// again; eight seconds with no tap, it plays again too. The right card gets a tick,
+// the "?" card turns over to the answer, which says its name. The clock stands
+// until the sound has been heard once.
+
+export const SOUND_GUESS = {
+  minAnswers: 2,
+  maxAnswers: 4,
+  /** A sound, or a scene of two played at once. */
+  maxLayers: 2,
+  /** Silent this long, the child hears the sound again (owner, 2026-12-07). */
+  stuckRepeatMs: 8000,
+  /** A wrong card has the sound played again (owner, 2026-12-07). */
+  repeatAfterMistake: true,
+} as const;
+
+export type SoundGuessLayer = {
+  src: string;
+  /** 0 to 1, of the games' own level. */
+  volume: number;
+};
+
+export type SoundGuessConfig = {
+  /** Played at once; empty when the game has nothing to play. */
+  sounds: SoundGuessLayer[];
+  /** Shuffled, as every answer game's cards. */
+  answers: AnswerChoiceOption[];
+  correctOptionId: string | null;
+  /** The cards are places (backgrounds), shown wider and cropped to fill. */
+  places: boolean;
+  bg_image: string | null;
+  time_limit: number;
+  lives: number;
+  /** Everything the child must see before the clock runs. */
+  imageUris: string[];
+  /** Everything the child must hear: fetched with the pictures. */
+  soundUris: string[];
+};
+
+export function normalizeSoundGuessConfig(game: AuthoredGame, config: Record<string, unknown>): SoundGuessConfig {
+  const rawSounds = Array.isArray(config.sounds) ? config.sounds : Array.isArray(config.sg_sounds) ? config.sg_sounds : [];
+  const sounds = rawSounds
+    .map((layer): SoundGuessLayer | null => {
+      const record = asRecord(layer);
+      const src = record
+        ? extractMediaUrl(record.src) ?? extractMediaUrl(record.sound) ?? extractMediaUrl(record.sg_sound) ?? extractMediaUrl(record.url)
+        : extractMediaUrl(layer);
+      if (!src) {
+        return null;
+      }
+      // The author writes 10 to 100; a share is taken as it is.
+      const raw = record ? extractNumber(record.volume ?? record.sg_volume) : null;
+      const volume = raw === null ? 1 : raw > 1 ? raw / 100 : raw;
+      return { src, volume: clampNumber(volume, 0.05, 1) };
+    })
+    .filter((layer): layer is SoundGuessLayer => Boolean(layer))
+    .slice(0, SOUND_GUESS.maxLayers);
+
+  const rawAnswers = Array.isArray(config.answers) ? config.answers : extractOptionsSource(config);
+  const answers = shuffle(rawAnswers
+    .map((answer, index): AnswerChoiceOption | null => {
+      const record = asRecord(answer);
+      const image = record
+        ? extractMediaUrl(record.image) ?? extractMediaUrl(record.image_url) ?? extractMediaUrl(record.picture)
+        : extractMediaUrl(answer);
+      if (!image) {
+        return null;
+      }
+      return {
+        id: record ? extractText(record.id) ?? `${game.id}-answer-${index}` : `${game.id}-answer-${index}`,
+        image,
+        label: record ? extractText(record.label) ?? extractText(record.title) ?? null : null,
+        isCorrect: record ? extractBoolean(record.is_correct) ?? extractBoolean(record.correct) ?? false : false,
+      };
+    })
+    .filter((answer): answer is AnswerChoiceOption => Boolean(answer))
+    .slice(0, SOUND_GUESS.maxAnswers));
+  // One right card: the first one marked, the others plain.
+  const right = answers.find((answer) => answer.isCorrect) ?? null;
+  for (const answer of answers) {
+    answer.isCorrect = answer === right;
+  }
+  const playable = sounds.length > 0 && Boolean(right) && answers.length >= SOUND_GUESS.minAnswers;
+  const bg = normalizeBackground(config);
+
+  return {
+    sounds: playable ? sounds : [],
+    answers: playable ? answers : [],
+    correctOptionId: playable ? right?.id ?? null : null,
+    places: extractBoolean(config.sg_places ?? config.places) ?? false,
+    bg_image: bg,
+    time_limit: extractNumber(config.time_limit) ?? DEFAULT_ANSWER_CHOICE_TIME_LIMIT,
+    lives: Math.max(1, Math.floor(extractNumber(config.lives) ?? 3)),
+    imageUris: [bg, ...(playable ? answers.map((answer) => answer.image) : [])].filter(
+      (uri, index, all): uri is string => typeof uri === "string" && uri !== "" && all.indexOf(uri) === index,
+    ),
+    soundUris: (playable ? sounds : []).map((layer) => layer.src).filter((uri, index, all) => all.indexOf(uri) === index),
+  };
+}
+
+/**
+ * What a tap on a card does. The right card wins; a wrong one is crossed out,
+ * costs a life and has the sound played again; a card crossed out already, or
+ * any tap once the game is decided, is nothing.
+ */
+export type SoundGuessTapResult =
+  | { type: "right" }
+  | { type: "wrong"; playAgain: boolean }
+  | { type: "ignored" };
+
+export function resolveSoundGuessTap(
+  config: Pick<SoundGuessConfig, "answers" | "correctOptionId">,
+  crossedOut: readonly string[],
+  answerId: string,
+  done = false,
+): SoundGuessTapResult {
+  if (done || crossedOut.includes(answerId) || !config.answers.some((answer) => answer.id === answerId)) {
+    return { type: "ignored" };
+  }
+  if (answerId === config.correctOptionId) {
+    return { type: "right" };
+  }
+  return { type: "wrong", playAgain: SOUND_GUESS.repeatAfterMistake };
+}
+
+export const SOUND_GUESS_LAYOUT = {
+  /** Room round everything, and between the cards, of the stage's short side within these in px. */
+  margin: 0.04,
+  minMargin: 8,
+  maxMargin: 22,
+  gap: 0.035,
+  minGap: 8,
+  maxGap: 18,
+  /** The cards: a column for two or three, a square of two by two for four (owner, 2026-12-07). */
+  columnShare: 0.24,
+  squareShare: 0.2,
+  maxCard: 190,
+  /** A place's card is wider than tall, as a background is: 4 by 3, and takes more of the width. */
+  placeAspect: 4 / 3,
+  placeShare: 1.25,
+  /** The room between the cards and the sound, of a gap. */
+  sourceGap: 1.6,
+  /** The sound's card, of its room's short side. */
+  source: 0.84,
+} as const;
+
+export type SoundGuessLayout = {
+  /** The "?" card the sound comes from, square, in stage pixels. */
+  source: BoardRect;
+  /** The answer cards, in `config.answers` order, in stage pixels. */
+  cards: BoardRect[];
+  cardWidth: number;
+  cardHeight: number;
+  columns: 1 | 2;
+};
+
+/**
+ * Where everything of the sound game goes: the cards at the right — a column
+ * for two or three, a square for four, a place's card wider — and the sound's
+ * "?" card in the room left of them, square, clear of the phone's edges
+ * (`insets`) and of the player's buttons on the stage (`controls`, the voice in
+ * its corner): round each one it takes the room beside it or above it,
+ * whichever holds the bigger card.
+ */
+export function layoutSoundGuess(
+  stageWidth: number,
+  stageHeight: number,
+  config: Pick<SoundGuessConfig, "answers" | "places">,
+  insets: SceneInsets = {},
+  controls: ReadonlyArray<BoardRect> = [],
+): SoundGuessLayout | null {
+  const L = SOUND_GUESS_LAYOUT;
+  const count = config.answers.length;
+  if (count === 0 || stageWidth <= 0 || stageHeight <= 0) {
+    return null;
+  }
+  const short = Math.min(stageWidth, stageHeight);
+  const margin = clampNumber(short * L.margin, L.minMargin, L.maxMargin);
+  const gap = clampNumber(short * L.gap, L.minGap, L.maxGap);
+  const frame: BoardRect = {
+    left: (insets.left ?? 0) + margin,
+    top: (insets.top ?? 0) + margin,
+    width: Math.max(stageWidth - (insets.left ?? 0) - (insets.right ?? 0) - margin * 2, 1),
+    height: Math.max(stageHeight - (insets.top ?? 0) - (insets.bottom ?? 0) - margin * 2, 1),
+  };
+
+  const columns: 1 | 2 = count >= 4 ? 2 : 1;
+  const rows = Math.ceil(count / columns);
+  const aspect = config.places ? L.placeAspect : 1;
+  const share = (columns === 2 ? L.squareShare : L.columnShare) * (config.places ? L.placeShare : 1);
+  const cardHeight = Math.max(
+    Math.min((frame.height - (rows - 1) * gap) / rows, (stageWidth * share) / aspect, L.maxCard),
+    1,
+  );
+  const cardWidth = cardHeight * aspect;
+  const cardsWidth = columns * cardWidth + (columns - 1) * gap;
+  const cardsHeight = rows * cardHeight + (rows - 1) * gap;
+  const cardsLeft = frame.left + frame.width - cardsWidth;
+  const cardsTop = frame.top + (frame.height - cardsHeight) / 2;
+  const cards: BoardRect[] = config.answers.map((_answer, index) => ({
+    left: cardsLeft + (index % columns) * (cardWidth + gap),
+    top: cardsTop + Math.floor(index / columns) * (cardHeight + gap),
+    width: cardWidth,
+    height: cardHeight,
+  }));
+
+  // The sound's room, then round each control: beside it or above it.
+  let rooms: BoardRect[] = [{
+    left: frame.left,
+    top: frame.top,
+    width: Math.max(cardsLeft - gap * L.sourceGap - frame.left, 1),
+    height: frame.height,
+  }];
+  for (const control of controls) {
+    rooms = rooms.flatMap((room) => {
+      const right = room.left + room.width;
+      const bottom = room.top + room.height;
+      if (!rectsOverlap(room, control)) {
+        return [room];
+      }
+      const beside = control.left + control.width + gap / 2;
+      const above = control.top - gap / 2;
+      return [
+        { left: beside, top: room.top, width: right - beside, height: room.height },
+        { left: room.left, top: room.top, width: room.width, height: above - room.top },
+      ].filter((rect) => rect.width > 0 && rect.height > 0);
+    });
+  }
+  if (rooms.length === 0) {
+    rooms = [{ left: frame.left, top: frame.top, width: Math.max(cardsLeft - gap - frame.left, 1), height: frame.height }];
+  }
+  let source: BoardRect | null = null;
+  for (const room of rooms) {
+    const side = Math.min(room.width, room.height) * L.source;
+    if (!source || side > source.width) {
+      source = { left: room.left + (room.width - side) / 2, top: room.top + (room.height - side) / 2, width: side, height: side };
+    }
+  }
+  if (!source) {
+    return null;
+  }
+
+  return { source, cards, cardWidth, cardHeight, columns };
+}
+
 // --- map_place: pictures put on their places on a map ---------------------------
 //
 // A map or a plan shown whole, like label_diagram's sheet — never cropped,
@@ -18963,6 +19235,14 @@ export type ClueGuessMetrics = BaseGameMetrics & {
   livesRemaining: number;
 };
 
+export type SoundGuessMetrics = BaseGameMetrics & {
+  /** The cards, the wrong ones tapped, and how many times the sound was played. */
+  cards: number;
+  wrong: number;
+  plays: number;
+  livesRemaining: number;
+};
+
 export type MapPlaceMetrics = BaseGameMetrics & {
   /** Cards to put, how many were put, and those put on another place. */
   items: number;
@@ -19093,6 +19373,7 @@ export const GAME_KIND_KEYS = {
   "spot-difference": "spotDifference",
   "peek-reveal": "peekReveal",
   "clue-guess": "clueGuess",
+  "sound-guess": "soundGuess",
   "map-place": "mapPlace",
   "story-scene": "storyScene",
   "hidden-light": "hiddenLight",
@@ -19149,6 +19430,7 @@ export const GAME_TIMINGS_BY_KIND: {
   "spot-difference": GAME_TIMINGS.spotDifference,
   "peek-reveal": GAME_TIMINGS.peekReveal,
   "clue-guess": GAME_TIMINGS.clueGuess,
+  "sound-guess": GAME_TIMINGS.soundGuess,
   "map-place": GAME_TIMINGS.mapPlace,
   "story-scene": GAME_TIMINGS.storyScene,
   "hidden-light": GAME_TIMINGS.hiddenLight,
@@ -19228,6 +19510,7 @@ export const GAME_GESTURES = {
   "spot-difference": "pick",
   "peek-reveal": "pick",
   "clue-guess": "pick",
+  "sound-guess": "pick",
   "map-place": "drag",
   "story-scene": "tap",
   "hidden-light": "pick",
@@ -19346,6 +19629,7 @@ export type GameMetricsByKind = {
   "spot-difference": SpotDifferenceMetrics;
   "peek-reveal": PeekRevealMetrics;
   "clue-guess": ClueGuessMetrics;
+  "sound-guess": SoundGuessMetrics;
   "map-place": MapPlaceMetrics;
   "story-scene": StorySceneMetrics;
   "hidden-light": HiddenLightMetrics;

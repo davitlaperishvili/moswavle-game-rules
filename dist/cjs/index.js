@@ -50,7 +50,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.WORD_DICTATION_LAYOUT = exports.WORD_DICTATION_ENTER = exports.WORD_DICTATION_ERASE = exports.WORD_DICTATION_LETTERS = exports.WORD_BUILD_LAYOUT = exports.WORD_BUILD_LETTER_UNITS = exports.WORD_BUILD_EXTRA_MAX = exports.WORD_BUILD_LETTERS_MAX = exports.WORD_BUILD_LETTERS_MIN = exports.MATH_INPUT_LAYOUT = exports.MATH_INPUT_DIGITS_MIN = exports.MATH_INPUT_KEYS = exports.TEXT_CHOICE_LAYOUT = exports.TEXT_CHOICE_ANSWERS_MAX = exports.TEXT_CHOICE_ANSWERS_MIN = exports.MEMORY_CARD_FACE = exports.TEXT_ART = exports.LETTER_ALPHABETS = exports.LETTER_TONE_COUNT = exports.MATH_EQUATION_LAYOUT = exports.MATH_NUMBER_SPACE = exports.MATH_EQUATION_TERMS_MAX = exports.MATH_EQUATION_NUMBER_MAX = exports.MATH_EQUATION_PICTURES_MAX = exports.MATH_EQUATION_CHOICES_MAX = exports.MATH_EQUATION_CHOICES_MIN = exports.MATH_EQUATION_BLANKS_MAX = exports.CONNECT_PAIRS_CARD = exports.CONNECT_PAIRS_LAYOUT = exports.CONNECT_PAIRS_MAX = exports.GAME_TIMINGS = exports.SHADOW_MATCH_MISS_TOLERANCE = exports.SHADOW_MATCH_DROP_TOLERANCE = exports.MEMORY_CARD_COLORS = exports.MEMORY_CARD_MAX_SIDE = exports.IMAGE_ORDER_TILE_MAX = exports.SORT_BINS_TILE_MAX = exports.DEFAULT_CATCH_CORRECT_ITEMS = exports.CATCH_CORRECT_MAX_FALL_MS = exports.CATCH_CORRECT_MIN_FALL_MS = exports.CATCH_CORRECT_MIN_FREQUENCY_MS = exports.FAILURE_REASON = exports.SVG_ASSEMBLE_CARD = exports.SCENE_SAFE_AREA = exports.fitCountPickBoard = exports.ANSWER_CHAIN = exports.ANSWER_CHOICE_STACK = exports.PICTURE_COPIES_GAP = exports.CATCH_CORRECT_COPIES_MAX = exports.PICTURE_COPIES_MAX = void 0;
 exports.WORD_FORM_ERASE = exports.WORD_FORM_SPARE_LETTERS = exports.WORD_FORM_SENTENCE_WORDS_MAX = exports.WORD_FORM_LETTERS = exports.WORD_FORM_SENTENCES = exports.CROSSWORD_LAYOUT = exports.CROSSWORD_ERASE = exports.CROSSWORD_COLUMNS_MAX = exports.CROSSWORD_QUESTION_WORDS_MAX = exports.CROSSWORD_WORD_LETTERS = exports.CROSSWORD_KEY_LETTERS = exports.TABLE_FILL_LAYOUT = exports.TABLE_FILL_TALL_ROW_LETTERS_MAX = exports.TABLE_FILL_ROW_LETTERS_MAX = exports.TABLE_FILL_WORD_LETTERS_MAX = exports.TABLE_FILL_CELL_WORDS_MAX = exports.TABLE_FILL_EXTRA_MAX = exports.TABLE_FILL_EXTRA_MIN = exports.TABLE_FILL_CELLS_MAX = exports.TABLE_FILL_CELLS_MIN = exports.TABLE_FILL_COLUMNS_MAX = exports.TABLE_FILL_ROWS_MAX = exports.TABLE_FILL_ROWS_MIN = exports.PUNCTUATION_LAYOUT = exports.PUNCTUATION_LINES_MAX = exports.PUNCTUATION_WORDS_MAX = exports.PUNCTUATION_EXTRA_MAX = exports.PUNCTUATION_MARKS_MAX = exports.PUNCTUATION_MARKS_MIN = exports.PUNCTUATION_MARKS = exports.TEXT_FIND_LAYOUT = exports.TEXT_FIND_TARGET_WORDS_MAX = exports.TEXT_FIND_SENTENCE_TARGETS_MAX = exports.TEXT_FIND_WORD_TARGETS_MAX = exports.TEXT_FIND_SENTENCE_WORDS_MAX = exports.TEXT_FIND_WORDS_MAX = exports.TEXT_GAPS_LAYOUT = exports.TEXT_GAPS_WORDS_MAX = exports.TEXT_GAPS_EXTRA_MAX = exports.TEXT_GAPS_GAPS_MAX = exports.TEXT_GAPS_GAPS_MIN = exports.TEXT_ORDER_LAYOUT = exports.TEXT_ORDER_CHARS_MAX = exports.TEXT_ORDER_STRIPS_MAX = exports.TEXT_ORDER_STRIPS_MIN = exports.LETTER_TRACE_LAYOUT = exports.LETTER_TRACE = exports.LETTER_TRACE_GUIDES = exports.LETTER_TRACE_LETTERS_MAX = exports.LETTER_TRACE_ROUNDS = void 0;
 exports.CLUE_GUESS = exports.PEEK_REVEAL_LAYOUT = exports.PEEK_REVEAL = exports.SPOT_DIFFERENCE_LAYOUT = exports.SPOT_DIFFERENCE_COUNT = exports.SPOT_DIFFERENCE_KINDS = exports.FIND_IN_SCENE_LAYOUT = exports.FIND_IN_SCENE_TARGETS = exports.CHART_READ_LAYOUT = exports.CHART_KEY_WORDS = exports.CHART_WORDS = exports.CHART_BAR_COLORS = exports.CHART_READ_SIZE = exports.GRID_ROUTE_LAYOUT = exports.GRID_DIRECTIONS = exports.GRID_ROUTE_SIZE = exports.TRUE_FALSE_LAYOUT = exports.TRUE_FALSE_STATEMENTS = exports.NUMBER_LINE_LAYOUT = exports.NUMBER_LINE_TICKS_MAX = exports.WORD_SORT_LAYOUT = exports.WORD_SORT_WORDS = exports.WORD_SORT_BINS = exports.SYLLABLE_BUILD_LAYOUT = exports.SYLLABLE_BUILD_EXTRA_MAX = exports.SYLLABLE_BUILD_SYLLABLES = exports.SENTENCE_BUILD_LAYOUT = exports.SENTENCE_BUILD_EXTRA_MAX = exports.SENTENCE_BUILD_WORDS_MAX = exports.FRACTION_PICK_LAYOUT = exports.FRACTION_PICK_OPTIONS = exports.FRACTION_PARTS = exports.CLOCK_SET_LAYOUT = exports.CLOCK_READ_OPTIONS = exports.CLOCK_MINUTE_STEP = exports.MONEY_PAY_LAYOUT = exports.MONEY_WORDS = exports.MONEY_PAY_PIECES_MAX = exports.MONEY_DENOMINATIONS = exports.WORD_PROBLEM_LAYOUT = exports.READING_TEXT_LAYOUT = exports.READING_TEXT_ANSWERS_MAX = exports.READING_TEXT_ANSWERS_MIN = exports.READING_TEXT_QUESTIONS_MAX = exports.LABEL_DIAGRAM_LAYOUT = exports.LABEL_DIAGRAM_LABELS_MAX = exports.LABEL_DIAGRAM_PARTS_MAX = exports.LABEL_DIAGRAM_PARTS_MIN = exports.WORD_FORM_LAYOUT = exports.WORD_FORM_ENTER = void 0;
-exports.panorama = exports.GESTURE_HINT = exports.GAME_GESTURES = exports.GAME_TIMINGS_BY_KIND = exports.GAME_KIND_KEYS = exports.SOUND_MATCH_LAYOUT = exports.SOUND_MATCH_RIGHT = exports.SOUND_MATCH_ANSWERS = exports.HIDDEN_LIGHT_LAYOUT = exports.HIDDEN_LIGHT_ANSWERS = exports.HIDDEN_LIGHT_QUESTIONS = exports.STORY_SCENE_LAYOUT = exports.STORY_SCENE_PIECES = exports.MAP_PLACE_LAYOUT = exports.MAP_PLACE_ITEMS = exports.CLUE_GUESS_LAYOUT = void 0;
+exports.panorama = exports.GESTURE_HINT = exports.GAME_GESTURES = exports.GAME_TIMINGS_BY_KIND = exports.GAME_KIND_KEYS = exports.SOUND_MATCH_LAYOUT = exports.SOUND_MATCH_RIGHT = exports.SOUND_MATCH_ANSWERS = exports.HIDDEN_LIGHT_LAYOUT = exports.HIDDEN_LIGHT_ANSWERS = exports.HIDDEN_LIGHT_QUESTIONS = exports.STORY_SCENE_LAYOUT = exports.STORY_SCENE_PIECES = exports.MAP_PLACE_LAYOUT = exports.MAP_PLACE_ITEMS = exports.SOUND_GUESS_LAYOUT = exports.SOUND_GUESS = exports.CLUE_GUESS_LAYOUT = void 0;
 exports.normalizePictureCopies = normalizePictureCopies;
 exports.layoutPictureCopies = layoutPictureCopies;
 exports.getRuntimeConfig = getRuntimeConfig;
@@ -299,6 +299,9 @@ exports.normalizeClueGuessConfig = normalizeClueGuessConfig;
 exports.resolveClueGuessTap = resolveClueGuessTap;
 exports.clueGuessCardAspect = clueGuessCardAspect;
 exports.layoutClueGuess = layoutClueGuess;
+exports.normalizeSoundGuessConfig = normalizeSoundGuessConfig;
+exports.resolveSoundGuessTap = resolveSoundGuessTap;
+exports.layoutSoundGuess = layoutSoundGuess;
 exports.normalizeMapPlaceConfig = normalizeMapPlaceConfig;
 exports.resolveMapPlaceDrop = resolveMapPlaceDrop;
 exports.layoutMapPlace = layoutMapPlace;
@@ -1371,6 +1374,16 @@ function resolveGameKind(type, config) {
         "riddle_clues",
     ].includes(normalizedType)) {
         return "clue-guess";
+    }
+    if ([
+        "sound_guess",
+        "soundguess",
+        "what_sounds",
+        "what_is_that_sound",
+        "guess_the_sound",
+        "sound_riddle",
+    ].includes(normalizedType)) {
+        return "sound-guess";
     }
     if ([
         "map_place",
@@ -4097,6 +4110,13 @@ exports.GAME_TIMINGS = {
      * after `voiceWaitLimitMs`.
      */
     clueGuess: { leaveMs: 450, wrongFeedbackMs: 650, clueSettleMs: 750, successSettleMs: 2200, livesOutDelayMs: 320, voiceWaitLimitMs: 20000 },
+    /**
+     * A wrong card shakes for `wrongFeedbackMs`, crossed out from then on, and the
+     * sound plays again after it; the right one turns the "?" card over to the
+     * answer in `revealMs`, seen while its name is said over `successSettleMs`. A
+     * sound that never says it ended is let go after `soundWaitLimitMs`.
+     */
+    soundGuess: { wrongFeedbackMs: 650, revealMs: 450, successSettleMs: 1800, livesOutDelayMs: 320, soundWaitLimitMs: 15000 },
     /**
      * A card put on its pin flies there over `flyMs`; one on another pin shakes
      * it for `wrongFeedbackMs` and goes back. The last one put waits `successSettleMs`.
@@ -13459,6 +13479,189 @@ function layoutClueGuess(stageWidth, stageHeight, config, step = 0, insets = {},
     };
     return { band, ringSize, clueBox, clueFit, cards, win, cardWidth, cardHeight, columns: best.columns, rows: best.rows };
 }
+// --- sound_guess: what is that sound -----------------------------------------
+//
+// The riddles mini-course's «რა ხმა ისმის?» (owner, 2026-12-07, the green of an
+// interactive mock). After the instruction a real sound plays — a cow, a train, a
+// kettle; from 5–6 a scene of two sounds at once, «where are we?» — and the child
+// taps what sounds among two to four picture cards at the right (places, wider,
+// for a scene). The sound comes from a card with "?" at the left, whose rings
+// spread while it plays; tapped, it plays the sound again. The cards may be tapped
+// while it plays. A wrong card is crossed out, costs a life and the sound plays
+// again; eight seconds with no tap, it plays again too. The right card gets a tick,
+// the "?" card turns over to the answer, which says its name. The clock stands
+// until the sound has been heard once.
+exports.SOUND_GUESS = {
+    minAnswers: 2,
+    maxAnswers: 4,
+    /** A sound, or a scene of two played at once. */
+    maxLayers: 2,
+    /** Silent this long, the child hears the sound again (owner, 2026-12-07). */
+    stuckRepeatMs: 8000,
+    /** A wrong card has the sound played again (owner, 2026-12-07). */
+    repeatAfterMistake: true,
+};
+function normalizeSoundGuessConfig(game, config) {
+    const rawSounds = Array.isArray(config.sounds) ? config.sounds : Array.isArray(config.sg_sounds) ? config.sg_sounds : [];
+    const sounds = rawSounds
+        .map((layer) => {
+        const record = asRecord(layer);
+        const src = record
+            ? extractMediaUrl(record.src) ?? extractMediaUrl(record.sound) ?? extractMediaUrl(record.sg_sound) ?? extractMediaUrl(record.url)
+            : extractMediaUrl(layer);
+        if (!src) {
+            return null;
+        }
+        // The author writes 10 to 100; a share is taken as it is.
+        const raw = record ? extractNumber(record.volume ?? record.sg_volume) : null;
+        const volume = raw === null ? 1 : raw > 1 ? raw / 100 : raw;
+        return { src, volume: clampNumber(volume, 0.05, 1) };
+    })
+        .filter((layer) => Boolean(layer))
+        .slice(0, exports.SOUND_GUESS.maxLayers);
+    const rawAnswers = Array.isArray(config.answers) ? config.answers : extractOptionsSource(config);
+    const answers = shuffle(rawAnswers
+        .map((answer, index) => {
+        const record = asRecord(answer);
+        const image = record
+            ? extractMediaUrl(record.image) ?? extractMediaUrl(record.image_url) ?? extractMediaUrl(record.picture)
+            : extractMediaUrl(answer);
+        if (!image) {
+            return null;
+        }
+        return {
+            id: record ? extractText(record.id) ?? `${game.id}-answer-${index}` : `${game.id}-answer-${index}`,
+            image,
+            label: record ? extractText(record.label) ?? extractText(record.title) ?? null : null,
+            isCorrect: record ? extractBoolean(record.is_correct) ?? extractBoolean(record.correct) ?? false : false,
+        };
+    })
+        .filter((answer) => Boolean(answer))
+        .slice(0, exports.SOUND_GUESS.maxAnswers));
+    // One right card: the first one marked, the others plain.
+    const right = answers.find((answer) => answer.isCorrect) ?? null;
+    for (const answer of answers) {
+        answer.isCorrect = answer === right;
+    }
+    const playable = sounds.length > 0 && Boolean(right) && answers.length >= exports.SOUND_GUESS.minAnswers;
+    const bg = normalizeBackground(config);
+    return {
+        sounds: playable ? sounds : [],
+        answers: playable ? answers : [],
+        correctOptionId: playable ? right?.id ?? null : null,
+        places: extractBoolean(config.sg_places ?? config.places) ?? false,
+        bg_image: bg,
+        time_limit: extractNumber(config.time_limit) ?? DEFAULT_ANSWER_CHOICE_TIME_LIMIT,
+        lives: Math.max(1, Math.floor(extractNumber(config.lives) ?? 3)),
+        imageUris: [bg, ...(playable ? answers.map((answer) => answer.image) : [])].filter((uri, index, all) => typeof uri === "string" && uri !== "" && all.indexOf(uri) === index),
+        soundUris: (playable ? sounds : []).map((layer) => layer.src).filter((uri, index, all) => all.indexOf(uri) === index),
+    };
+}
+function resolveSoundGuessTap(config, crossedOut, answerId, done = false) {
+    if (done || crossedOut.includes(answerId) || !config.answers.some((answer) => answer.id === answerId)) {
+        return { type: "ignored" };
+    }
+    if (answerId === config.correctOptionId) {
+        return { type: "right" };
+    }
+    return { type: "wrong", playAgain: exports.SOUND_GUESS.repeatAfterMistake };
+}
+exports.SOUND_GUESS_LAYOUT = {
+    /** Room round everything, and between the cards, of the stage's short side within these in px. */
+    margin: 0.04,
+    minMargin: 8,
+    maxMargin: 22,
+    gap: 0.035,
+    minGap: 8,
+    maxGap: 18,
+    /** The cards: a column for two or three, a square of two by two for four (owner, 2026-12-07). */
+    columnShare: 0.24,
+    squareShare: 0.2,
+    maxCard: 190,
+    /** A place's card is wider than tall, as a background is: 4 by 3, and takes more of the width. */
+    placeAspect: 4 / 3,
+    placeShare: 1.25,
+    /** The room between the cards and the sound, of a gap. */
+    sourceGap: 1.6,
+    /** The sound's card, of its room's short side. */
+    source: 0.84,
+};
+/**
+ * Where everything of the sound game goes: the cards at the right — a column
+ * for two or three, a square for four, a place's card wider — and the sound's
+ * "?" card in the room left of them, square, clear of the phone's edges
+ * (`insets`) and of the player's buttons on the stage (`controls`, the voice in
+ * its corner): round each one it takes the room beside it or above it,
+ * whichever holds the bigger card.
+ */
+function layoutSoundGuess(stageWidth, stageHeight, config, insets = {}, controls = []) {
+    const L = exports.SOUND_GUESS_LAYOUT;
+    const count = config.answers.length;
+    if (count === 0 || stageWidth <= 0 || stageHeight <= 0) {
+        return null;
+    }
+    const short = Math.min(stageWidth, stageHeight);
+    const margin = clampNumber(short * L.margin, L.minMargin, L.maxMargin);
+    const gap = clampNumber(short * L.gap, L.minGap, L.maxGap);
+    const frame = {
+        left: (insets.left ?? 0) + margin,
+        top: (insets.top ?? 0) + margin,
+        width: Math.max(stageWidth - (insets.left ?? 0) - (insets.right ?? 0) - margin * 2, 1),
+        height: Math.max(stageHeight - (insets.top ?? 0) - (insets.bottom ?? 0) - margin * 2, 1),
+    };
+    const columns = count >= 4 ? 2 : 1;
+    const rows = Math.ceil(count / columns);
+    const aspect = config.places ? L.placeAspect : 1;
+    const share = (columns === 2 ? L.squareShare : L.columnShare) * (config.places ? L.placeShare : 1);
+    const cardHeight = Math.max(Math.min((frame.height - (rows - 1) * gap) / rows, (stageWidth * share) / aspect, L.maxCard), 1);
+    const cardWidth = cardHeight * aspect;
+    const cardsWidth = columns * cardWidth + (columns - 1) * gap;
+    const cardsHeight = rows * cardHeight + (rows - 1) * gap;
+    const cardsLeft = frame.left + frame.width - cardsWidth;
+    const cardsTop = frame.top + (frame.height - cardsHeight) / 2;
+    const cards = config.answers.map((_answer, index) => ({
+        left: cardsLeft + (index % columns) * (cardWidth + gap),
+        top: cardsTop + Math.floor(index / columns) * (cardHeight + gap),
+        width: cardWidth,
+        height: cardHeight,
+    }));
+    // The sound's room, then round each control: beside it or above it.
+    let rooms = [{
+            left: frame.left,
+            top: frame.top,
+            width: Math.max(cardsLeft - gap * L.sourceGap - frame.left, 1),
+            height: frame.height,
+        }];
+    for (const control of controls) {
+        rooms = rooms.flatMap((room) => {
+            const right = room.left + room.width;
+            const bottom = room.top + room.height;
+            if (!rectsOverlap(room, control)) {
+                return [room];
+            }
+            const beside = control.left + control.width + gap / 2;
+            const above = control.top - gap / 2;
+            return [
+                { left: beside, top: room.top, width: right - beside, height: room.height },
+                { left: room.left, top: room.top, width: room.width, height: above - room.top },
+            ].filter((rect) => rect.width > 0 && rect.height > 0);
+        });
+    }
+    if (rooms.length === 0) {
+        rooms = [{ left: frame.left, top: frame.top, width: Math.max(cardsLeft - gap - frame.left, 1), height: frame.height }];
+    }
+    let source = null;
+    for (const room of rooms) {
+        const side = Math.min(room.width, room.height) * L.source;
+        if (!source || side > source.width) {
+            source = { left: room.left + (room.width - side) / 2, top: room.top + (room.height - side) / 2, width: side, height: side };
+        }
+    }
+    if (!source) {
+        return null;
+    }
+    return { source, cards, cardWidth, cardHeight, columns };
+}
 // --- map_place: pictures put on their places on a map ---------------------------
 //
 // A map or a plan shown whole, like label_diagram's sheet — never cropped,
@@ -14265,6 +14468,7 @@ exports.GAME_KIND_KEYS = {
     "spot-difference": "spotDifference",
     "peek-reveal": "peekReveal",
     "clue-guess": "clueGuess",
+    "sound-guess": "soundGuess",
     "map-place": "mapPlace",
     "story-scene": "storyScene",
     "hidden-light": "hiddenLight",
@@ -14316,6 +14520,7 @@ exports.GAME_TIMINGS_BY_KIND = {
     "spot-difference": exports.GAME_TIMINGS.spotDifference,
     "peek-reveal": exports.GAME_TIMINGS.peekReveal,
     "clue-guess": exports.GAME_TIMINGS.clueGuess,
+    "sound-guess": exports.GAME_TIMINGS.soundGuess,
     "map-place": exports.GAME_TIMINGS.mapPlace,
     "story-scene": exports.GAME_TIMINGS.storyScene,
     "hidden-light": exports.GAME_TIMINGS.hiddenLight,
@@ -14380,6 +14585,7 @@ exports.GAME_GESTURES = {
     "spot-difference": "pick",
     "peek-reveal": "pick",
     "clue-guess": "pick",
+    "sound-guess": "pick",
     "map-place": "drag",
     "story-scene": "tap",
     "hidden-light": "pick",

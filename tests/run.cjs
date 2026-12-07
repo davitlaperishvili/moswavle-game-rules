@@ -4953,6 +4953,64 @@ section('clue_guess: cards taken away clue by clue');
   check('no cards or no stage: no layout', rules.layoutClueGuess(667, 323, { ...boar, cards: [] }) === null && rules.layoutClueGuess(0, 323, boar) === null);
 }
 
+section('sound_guess: what is that sound');
+
+{
+  ['sound_guess', 'Sound Guess', 'what_sounds'].forEach((type) => {
+    check(`${type} resolves to sound-guess`, rules.resolveGameKind(type, {}) === 'sound-guess');
+  });
+  check('a game of hearing and picking, no hand comes', rules.GAME_GESTURES['sound-guess'] === 'pick');
+  check('its timings are registered', rules.GAME_TIMINGS_BY_KIND['sound-guess'] === rules.GAME_TIMINGS.soundGuess
+    && rules.GAME_TIMINGS.soundGuess.soundWaitLimitMs > 0);
+
+  // The cat of the riddles' 2-3 course (lesson 0), as the server sends it.
+  const card = (name, right) => ({ image: `https://x/${name}.webp`, is_correct: right ? 1 : 0 });
+  const cat = rules.normalizeSoundGuessConfig(game('sound_guess', {}), {
+    bg_image: 'https://x/bg-living-room.webp',
+    sounds: [{ src: 'https://x/sound-cat.mp3', volume: 100 }],
+    answers: [card('cat', true), card('pot'), card('mushroom')],
+  });
+  check('one sound at full level, three cards, one right, found by its id after the shuffle',
+    cat.sounds.length === 1 && cat.sounds[0].volume === 1 && cat.answers.length === 3
+      && cat.answers.find((a) => a.id === cat.correctOptionId).image === 'https://x/cat.webp' && cat.places === false);
+  check('the pictures before the clock, the sound with them, each once',
+    cat.imageUris.length === 4 && cat.soundUris.length === 1 && cat.soundUris[0] === 'https://x/sound-cat.mp3');
+  check('three lives unless the author says', cat.lives === 3);
+
+  const forest = rules.normalizeSoundGuessConfig(game('sound_guess', {}), {
+    sg_places: 1, lives: 2,
+    sounds: [{ src: 'https://x/sound-birds.mp3' }, { src: 'https://x/sound-wind.mp3', volume: 45 }, { src: 'https://x/sound-third.mp3' }],
+    answers: [card('bg-beach'), card('bg-forest', true), card('bg-city-street'), card('bg-snowy-forest')],
+  });
+  check('a scene: two sounds at most, the second quieter; the cards are places',
+    forest.sounds.length === 2 && Math.abs(forest.sounds[1].volume - 0.45) < 1e-9 && forest.places === true && forest.lives === 2);
+  check('no sound, or no right card: nothing to play',
+    rules.normalizeSoundGuessConfig(game('sound_guess', {}), { answers: [card('a', true), card('b')] }).answers.length === 0
+      && rules.normalizeSoundGuessConfig(game('sound_guess', {}), { sounds: ['https://x/s.mp3'], answers: [card('a'), card('b')] }).answers.length === 0);
+  check('four cards at most', rules.normalizeSoundGuessConfig(game('sound_guess', {}), { sounds: ['https://x/s.mp3'], answers: ['a', 'b', 'c', 'd', 'e'].map((n, i) => card(n, i === 0)) }).answers.length === 4);
+
+  const right = cat.correctOptionId;
+  const wrong = cat.answers.find((a) => !a.isCorrect).id;
+  check('the right card wins, a wrong one is crossed out and plays the sound again, a crossed one or a decided game is nothing',
+    rules.resolveSoundGuessTap(cat, [], right).type === 'right'
+      && rules.resolveSoundGuessTap(cat, [], wrong).type === 'wrong' && rules.resolveSoundGuessTap(cat, [], wrong).playAgain === true
+      && rules.resolveSoundGuessTap(cat, [wrong], wrong).type === 'ignored'
+      && rules.resolveSoundGuessTap(cat, [], right, true).type === 'ignored');
+
+  const inside = (a, b) => a.left >= b.left - 0.01 && a.top >= b.top - 0.01 && a.left + a.width <= b.left + b.width + 0.01 && a.top + a.height <= b.top + b.height + 0.01;
+  const apart = (a, b) => a.left + a.width <= b.left + 0.01 || b.left + b.width <= a.left + 0.01 || a.top + a.height <= b.top + 0.01 || b.top + b.height <= a.top + 0.01;
+  const speaker = { left: 0, top: 323 - 61, width: 66, height: 61 };
+  const stage = { left: 0, top: 0, width: 667, height: 323 };
+  const phone = rules.layoutSoundGuess(667, 323, cat, {}, [speaker]);
+  check('three cards in a column at the right, the sound\'s square card left of them, clear of the speaker\'s corner',
+    phone.columns === 1 && phone.cards.length === 3 && phone.source.width === phone.source.height && phone.source.width > 150
+      && phone.cards.every((c) => c.left > phone.source.left + phone.source.width && inside(c, stage)) && apart(phone.source, speaker));
+  const places = rules.layoutSoundGuess(568, 272, forest, { left: 30, right: 30 }, [{ left: 30, top: 272 - 54, width: 59, height: 54 }]);
+  check('four places stand two by two, wider than tall, inside the phone\'s edges',
+    places.columns === 2 && places.cardWidth > places.cardHeight * 1.3 && places.cards.every((c) => c.left + c.width <= 568 - 30 + 0.01 && c.top + c.height <= 272));
+  check('no cards or no stage: no layout', rules.layoutSoundGuess(667, 323, { ...cat, answers: [] }) === null && rules.layoutSoundGuess(0, 323, cat) === null);
+}
+
 section('spot_difference: the differences between two copies of one scene');
 
 {
