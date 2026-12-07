@@ -3359,6 +3359,18 @@ section('punctuation: the marks of a text put in their places');
   const lineOf = (word) => Math.round(across.words[word].rect.top);
   check('a dialogue\'s line starts a line: its dash\'s place has a tap at the end of one line and at the start of the next', lineOf(1) !== lineOf(2) && lineOf(4) !== lineOf(5)
     && across.hits.filter((hit) => hit.place === 2).length === 2 && across.hits.filter((hit) => hit.place === 0).length === 1 && across.hits.filter((hit) => hit.place === game.places - 1).length === 1);
+  // Owner, 2026-12-07: "слишком большое красное" — the red of a wrong place was its whole tap, to the sheet's edge at a line's end.
+  const centre = (rect) => rect.left + rect.width / 2;
+  check('a wrong place flashes red round its space alone: a box on each bar, the writing\'s height, under a line wide, never its whole tap',
+    across.spaces.length === across.slots.length
+      && across.spaces.every((space, i) => space.place === across.slots[i].place
+        && Math.abs(centre(space.rect) - centre(across.slots[i].rect)) < 1e-6
+        && Math.abs(space.rect.width - rules.PUNCTUATION_LAYOUT.spaceWidth * across.line) < 1e-6
+        && space.rect.width < across.line
+        && space.rect.top < across.slots[i].rect.top && space.rect.top + space.rect.height > across.slots[i].rect.top + across.slots[i].rect.height
+        && inside(space.rect, across.sheet))
+      && across.hits.filter((hit) => hit.place === 2).every((hit) => across.spaces.some((space) => space.place === 2 && inside(space.rect, hit.rect)))
+      && Math.max(...across.hits.filter((hit) => hit.place === 2).map((hit) => hit.rect.width)) > 10 * across.spaces.find((space) => space.place === 2).rect.width);
   const putDash = rules.layoutPunctuation(667, 375, game, { top: 56, left: 64 }, [1]);
   check('a dash put at a line\'s start moves that line\'s words, not the line before', putDash.words[2].rect.left > across.words[2].rect.left + 1 && putDash.words[1].rect.left === across.words[1].rect.left
     && putDash.marks.some((mark) => mark.mark === 1 && mark.text === '—' && mark.rect.left < putDash.words[2].rect.left));

@@ -3264,6 +3264,13 @@ export declare const PUNCTUATION_LAYOUT: {
     readonly slotWidth: 0.42;
     readonly slotHeight: 0.13;
     readonly slotTop: 0.78;
+    /**
+     * What flashes red where a mark did not belong: the space round its bar, this many lines wide and high, on the
+     * writing's middle — never the place's whole tap, which runs to the next word's middle or to the sheet's edge
+     * (owner, 2026-12-07: "слишком большое красное").
+     */
+    readonly spaceWidth: 0.72;
+    readonly spaceHeight: 1.12;
 };
 export type PunctuationLayout = {
     /** The height of a line of the text's writing: its words and marks are drawn at it. */
@@ -3291,6 +3298,11 @@ export type PunctuationLayout = {
     }>;
     /** Where each place shows it waits, on each line it touches. */
     slots: Array<{
+        place: number;
+        rect: BoardRect;
+    }>;
+    /** The space each place stands in, round its bar, on each line it touches: what flashes red when a mark does not belong there. */
+    spaces: Array<{
         place: number;
         rect: BoardRect;
     }>;

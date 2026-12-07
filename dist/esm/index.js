@@ -7200,6 +7200,13 @@ export const PUNCTUATION_LAYOUT = {
     slotWidth: 0.42,
     slotHeight: 0.13,
     slotTop: 0.78,
+    /**
+     * What flashes red where a mark did not belong: the space round its bar, this many lines wide and high, on the
+     * writing's middle — never the place's whole tap, which runs to the next word's middle or to the sheet's edge
+     * (owner, 2026-12-07: "слишком большое красное").
+     */
+    spaceWidth: 0.72,
+    spaceHeight: 1.12,
 };
 /**
  * Where the rings, the text and the tray go. The background covers the stage;
@@ -7345,6 +7352,14 @@ export function layoutPunctuation(stageWidth, stageHeight, config, insets = {}, 
             width: slotWidth,
             height: slotHeight,
         });
+        const spaceWidth = L.spaceWidth * line;
+        const spaceHeight = L.spaceHeight * line;
+        const spaceAt = (lineIndex, x) => ({
+            left: Math.min(Math.max(x - spaceWidth / 2, sheet.left + 2), sheet.left + sheet.width - spaceWidth - 2),
+            top: rowTop(lineIndex) + (row - spaceHeight) / 2,
+            width: spaceWidth,
+            height: spaceHeight,
+        });
         // Where the space after a piece is: between it and the next piece shown on its line, or just after it.
         const spaceAfter = (pieceIndex) => {
             const span = spans[pieceIndex];
@@ -7355,6 +7370,11 @@ export function layoutPunctuation(stageWidth, stageHeight, config, insets = {}, 
         const spaceBefore = (pieceIndex) => spans[pieceIndex].left - (space * line) / 2;
         const hits = [];
         const slots = [];
+        const spaces = [];
+        const wait = (placeIndex, lineIndex, x) => {
+            slots.push({ place: placeIndex, rect: slotAt(lineIndex, x) });
+            spaces.push({ place: placeIndex, rect: spaceAt(lineIndex, x) });
+        };
         const wordCount = config.places - 1;
         for (let placeIndex = 0; placeIndex < config.places; placeIndex += 1) {
             const before = placeIndex - 1;
@@ -7363,18 +7383,18 @@ export function layoutPunctuation(stageWidth, stageHeight, config, insets = {}, 
                 const lineIndex = wordLine[before];
                 const x = wordPiece[before] === wordPiece[after] ? words[after].rect.left + pad * line : spaceAfter(wordPiece[before]);
                 hits.push({ place: placeIndex, rect: { left: middle(before), width: middle(after) - middle(before), ...band(lineIndex) } });
-                slots.push({ place: placeIndex, rect: slotAt(lineIndex, x) });
+                wait(placeIndex, lineIndex, x);
                 continue;
             }
             if (before >= 0) {
                 const lineIndex = wordLine[before];
                 hits.push({ place: placeIndex, rect: { left: middle(before), width: sheet.left + sheet.width - middle(before), ...band(lineIndex) } });
-                slots.push({ place: placeIndex, rect: slotAt(lineIndex, spaceAfter(wordPiece[before])) });
+                wait(placeIndex, lineIndex, spaceAfter(wordPiece[before]));
             }
             if (after >= 0) {
                 const lineIndex = wordLine[after];
                 hits.push({ place: placeIndex, rect: { left: sheet.left, width: middle(after) - sheet.left, ...band(lineIndex) } });
-                slots.push({ place: placeIndex, rect: slotAt(lineIndex, spaceBefore(wordPiece[after])) });
+                wait(placeIndex, lineIndex, spaceBefore(wordPiece[after]));
             }
         }
         const keys = [];
@@ -7396,6 +7416,7 @@ export function layoutPunctuation(stageWidth, stageHeight, config, insets = {}, 
             marks,
             hits,
             slots,
+            spaces,
             keys,
             keyLine: key * L.keyLine,
             bounds: { left: boundsLeft, top, width: boundsRight - boundsLeft, height: total },
