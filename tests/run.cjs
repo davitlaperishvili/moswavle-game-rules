@@ -4864,6 +4864,95 @@ section('peek_reveal: a picture under tiles that open one by one');
   check('no cards or no stage: no layout', rules.layoutPeekReveal(667, 323, { ...mole, answers: [] }) === null && rules.layoutPeekReveal(0, 323, mole) === null);
 }
 
+section('clue_guess: cards taken away clue by clue');
+
+{
+  ['clue_guess', 'Clue Guess', 'who_am_i_thinking_of'].forEach((type) => {
+    check(`${type} resolves to clue-guess`, rules.resolveGameKind(type, {}) === 'clue-guess');
+  });
+  check('a game of taking cards away is a game of picking, no hand comes', rules.GAME_GESTURES['clue-guess'] === 'pick');
+  check('its timings are registered', rules.GAME_TIMINGS_BY_KIND['clue-guess'] === rules.GAME_TIMINGS.clueGuess
+    && rules.GAME_TIMINGS.clueGuess.wrongFeedbackMs > 0 && rules.GAME_TIMINGS.clueGuess.voiceWaitLimitMs > 0);
+
+  // The boar of the riddles' 4-5 course (lesson 0), as the server sends it.
+  const pic = (name, clue) => ({ image: `https://x/${name}.webp`, clue });
+  const boar = rules.normalizeClueGuessConfig(game('clue_guess', {}), {
+    bg_image: 'https://x/bg-forest.webp',
+    cards: [pic('boar', 0), pic('hedgehog', 2), pic('deer', 2), pic('owl', 1), pic('woodpecker', 1), pic('magpie', 1)],
+    clues: [{ text: 'У него четыре ноги.', voice: 'https://x/clue1.mp3' }, { text: 'Из пасти торчат большие клыки.', voice: 'https://x/clue2.mp3' }],
+  });
+  const id = (name) => boar.cards.find((c) => c.image === `https://x/${name}.webp`).id;
+  check('six cards, two clues, the answer the card no clue takes away',
+    boar.cards.length === 6 && boar.clues.length === 2 && boar.answerId === id('boar')
+      && boar.cards.find((c) => c.id === id('owl')).clue === 0 && boar.cards.find((c) => c.id === id('deer')).clue === 1);
+  check('each clue keeps its words and its clip; said only, unless the author writes it',
+    boar.clues[1].text === 'Из пасти торчат большие клыки.' && boar.clues[0].voice === 'https://x/clue1.mp3' && boar.written === false && boar.numbers === false);
+  check('the background and every picture are fetched before the clock runs, each once',
+    ['bg-forest', 'boar', 'owl', 'magpie'].every((name) => boar.imageUris.filter((uri) => uri.endsWith(`/${name}.webp`)).length === 1) && boar.imageUris.length === 7);
+  check('three lives unless the author says', boar.lives === 3);
+
+  const owl = id('owl');
+  const hedgehog = id('hedgehog');
+  check('a card the clue rules out goes; one that still fits is a mistake; the answer always fits',
+    rules.resolveClueGuessTap(boar, 0, [], owl).type === 'gone' && rules.resolveClueGuessTap(boar, 0, [], owl).clueDone === false
+      && rules.resolveClueGuessTap(boar, 0, [], hedgehog).type === 'wrong' && rules.resolveClueGuessTap(boar, 0, [], id('boar')).type === 'wrong'
+      && rules.resolveClueGuessTap(boar, 1, [], id('boar')).type === 'wrong');
+  check('the clue\'s last card ends it; the last clue\'s last card wins',
+    rules.resolveClueGuessTap(boar, 0, [owl, id('woodpecker')], id('magpie')).clueDone === true
+      && rules.resolveClueGuessTap(boar, 0, [owl, id('woodpecker')], id('magpie')).won === false
+      && rules.resolveClueGuessTap(boar, 1, [owl, id('woodpecker'), id('magpie'), hedgehog], id('deer')).won === true);
+  check('a card gone, a tap past the clues, an unknown card or a decided game is nothing',
+    rules.resolveClueGuessTap(boar, 0, [owl], owl).type === 'ignored' && rules.resolveClueGuessTap(boar, 2, [], owl).type === 'ignored'
+      && rules.resolveClueGuessTap(boar, 0, [], 'nobody').type === 'ignored' && rules.resolveClueGuessTap(boar, 0, [], owl, true).type === 'ignored');
+
+  // The lock's code of grade 4 (lesson 19): numbers, written, two lives.
+  const code = rules.normalizeClueGuessConfig(game('clue_guess', {}), {
+    cg_written: 1, lives: 2,
+    cards: [['627080', 0], ['620 780', 3], ['607280', 2], ['672080', 2], ['726080', 1], ['762080', 1], ['627800', 3], ['625080', 4]].map(([number, clue]) => ({ number, clue })),
+    clues: ['Оно меньше 700000.', 'В разряде десятков тысяч — цифра 2.', 'В разряде сотен — 0.', 'Если округлить до тысяч, получится 627000.'].map((text) => ({ text })),
+  });
+  const space = rules.MATH_NUMBER_SPACE;
+  check('numbers are written as the players write them, the clue\'s too; written, two lives',
+    code.numbers === true && code.written === true && code.lives === 2
+      && code.cards.some((c) => c.number === `627${space}080`) && code.cards.some((c) => c.number === `620${space}780`)
+      && code.clues[3].text === `Если округлить до тысяч, получится 627${space}000.` && code.imageUris.length === 0);
+  check('a clue that takes no card away is left out, the cards\' clues counted again',
+    (() => {
+      const thinned = rules.normalizeClueGuessConfig(game('clue_guess', {}), {
+        cards: [pic('bear', 0), pic('wolf', 3), pic('fox', 1)],
+        clues: [{ text: 'one' }, { text: 'two — nobody goes' }, { text: 'three' }],
+      });
+      return thinned.clues.length === 2 && thinned.clues[1].text === 'three' && thinned.cards.find((c) => c.image.endsWith('/wolf.webp')).clue === 1;
+    })());
+  check('no answer, two answers, or no clue: the extra answer is left out, and without an answer there is no game',
+    rules.normalizeClueGuessConfig(game('clue_guess', {}), { cards: [pic('a', 1), pic('b', 1)], clues: [{ text: 'x' }] }).cards.length === 0
+      && rules.normalizeClueGuessConfig(game('clue_guess', {}), { cards: [pic('a', 0), pic('b', 0), pic('c', 1)], clues: [{ text: 'x' }] }).cards.length === 2
+      && rules.normalizeClueGuessConfig(game('clue_guess', {}), { cards: [pic('a', 0), pic('b', 1)], clues: [] }).cards.length === 0);
+  check('nine cards and five clues at most', rules.normalizeClueGuessConfig(game('clue_guess', {}), {
+    cards: Array.from({ length: 12 }, (_v, i) => pic(`p${i}`, i === 0 ? 0 : 1)),
+    clues: Array.from({ length: 7 }, (_v, i) => ({ text: `c${i}` })),
+  }).cards.length === 9);
+
+  const inside = (a, b) => a.left >= b.left - 0.01 && a.top >= b.top - 0.01 && a.left + a.width <= b.left + b.width + 0.01 && a.top + a.height <= b.top + b.height + 0.01;
+  const apart = (a, b) => a.left + a.width <= b.left + 0.01 || b.left + b.width <= a.left + 0.01 || a.top + a.height <= b.top + 0.01 || b.top + b.height <= a.top + 0.01;
+  const speaker = { left: 0, top: 323 - 61, width: 66, height: 61 };
+  const phone = rules.layoutClueGuess(667, 323, boar, 0, {}, [speaker]);
+  const stage = { left: 0, top: 0, width: 667, height: 323 };
+  check('six pictures stand three by two, square, under the band of two rings, inside the stage',
+    phone.columns === 3 && phone.rows === 2 && phone.cards.length === 6 && phone.cardWidth === phone.cardHeight && phone.cardHeight > 110
+      && phone.cards.every((c) => inside(c, stage) && c.top >= phone.band.top + phone.band.height) && phone.clueBox === null && phone.clueFit === null);
+  check('no card touches another, nor the speaker\'s corner',
+    phone.cards.every((a, i) => phone.cards.every((b, j) => i === j || apart(a, b))) && phone.cards.every((c) => apart(c, speaker)));
+  check('the answer ends in the middle, bigger than a card', phone.win.height > phone.cardHeight && Math.abs(phone.win.left + phone.win.width / 2 - 333.5) < 1 && inside(phone.win, stage));
+  const small = rules.layoutClueGuess(568, 272, code, 3, { left: 30, right: 30 }, [{ left: 30, top: 272 - 54, width: 59, height: 54 }]);
+  check('numbers\' cards are wider than tall, inside the phone\'s edges',
+    small.cardWidth > small.cardHeight * 2 && small.cards.every((c) => c.left >= 30 && c.left + c.width <= 568 - 30 + 0.01 && c.top + c.height <= 272));
+  check('the written clue is fitted into the band beside the rings, on two lines at most',
+    small.clueBox !== null && small.clueFit.lines.length >= 1 && small.clueFit.lines.length <= 2 && small.clueFit.fontSize > 10
+      && inside(small.clueBox, small.band) && small.clueBox.left > small.band.left + 4 * small.ringSize);
+  check('no cards or no stage: no layout', rules.layoutClueGuess(667, 323, { ...boar, cards: [] }) === null && rules.layoutClueGuess(0, 323, boar) === null);
+}
+
 section('spot_difference: the differences between two copies of one scene');
 
 {

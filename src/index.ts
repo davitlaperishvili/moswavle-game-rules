@@ -95,6 +95,7 @@ export type RuntimeGameKind =
   | "find-in-scene"
   | "spot-difference"
   | "peek-reveal"
+  | "clue-guess"
   | "map-place"
   | "story-scene"
   | "hidden-light"
@@ -1817,6 +1818,17 @@ export function resolveGameKind(
     "reveal_tiles",
   ].includes(normalizedType)) {
     return "peek-reveal";
+  }
+
+  if ([
+    "clue_guess",
+    "clueguess",
+    "clues_guess",
+    "who_am_i_thinking_of",
+    "guess_by_clues",
+    "riddle_clues",
+  ].includes(normalizedType)) {
+    return "clue-guess";
   }
 
   if ([
@@ -5449,6 +5461,14 @@ export const GAME_TIMINGS = {
    * over `successSettleMs` before the game ends.
    */
   peekReveal: { tileFlipMs: 380, wrongFeedbackMs: 650, clearStaggerMs: 45, successSettleMs: 1600, livesOutDelayMs: 320 },
+  /**
+   * A card taken away flies off over `leaveMs`; one that still fits shakes for
+   * `wrongFeedbackMs`. The clue done, its ring fills and the next is said after
+   * `clueSettleMs`; the answer comes to the middle and says its name over
+   * `successSettleMs`. A clue's clip that never says it ended frees the cards
+   * after `voiceWaitLimitMs`.
+   */
+  clueGuess: { leaveMs: 450, wrongFeedbackMs: 650, clueSettleMs: 750, successSettleMs: 2200, livesOutDelayMs: 320, voiceWaitLimitMs: 20000 },
   /**
    * A card put on its pin flies there over `flyMs`; one on another pin shakes
    * it for `wrongFeedbackMs` and goes back. The last one put waits `successSettleMs`.
@@ -17241,6 +17261,360 @@ export function layoutPeekReveal(
   return { board: best.board, picture: best.picture, tiles, cards, cardSize, columns };
 }
 
+// --- clue_guess: cards taken away clue by clue -----------------------------------
+//
+// The riddles mini-course's «ვინ ჩავიფიქრე?» (owner, 2026-12-07, on an interactive
+// mock). Three to nine cards — library pictures, or numbers — stand over the
+// background. Tsitsina gives a clue, and the child taps every card that no longer
+// fits it: the card flies off and a dashed place is left where it stood, nothing
+// else moving. A card that still fits shakes, costs a life, and the clue is said
+// again. Once every card the clue rules out is gone, its ring fills and the next
+// clue is said; the last card left is the answer, which comes to the middle and
+// says its name. The cards wait while a clue is said, and the clock stands; ten
+// seconds with no tap, and the clue is said again — never the answer. From the
+// second grade the clue is written over the cards as well (owner, same day: the
+// green of the mock).
+
+export const CLUE_GUESS = {
+  minCards: 3,
+  maxCards: 9,
+  minClues: 1,
+  maxClues: 5,
+  /** Silent this long, the child hears the clue again — never the answer (owner, 2026-12-07). */
+  stuckRepeatMs: 10000,
+  /** A card that still fits costs a life and has the clue said again (owner, 2026-12-07). */
+  repeatAfterMistake: true,
+  /** A written clue keeps to two lines. */
+  clueLines: 2,
+} as const;
+
+export type ClueGuessCard = {
+  id: string;
+  /** A library picture; null on a number's card. */
+  image: string | null;
+  /** The number on a card with no picture, grouped as the players write it (`627 080`). */
+  number: string | null;
+  /** The clue that takes the card away, counted from 0; -1 for the answer. */
+  clue: number;
+};
+
+export type ClueGuessClue = {
+  id: string;
+  /** The clue in the language the game is played in: what is written over the cards. */
+  text: string;
+  /** Its clip, said as the clue comes and again when asked. */
+  voice: string | null;
+};
+
+export type ClueGuessConfig = {
+  /** Shuffled, as every answer game's cards. Empty when the game cannot be played. */
+  cards: ClueGuessCard[];
+  clues: ClueGuessClue[];
+  answerId: string | null;
+  /** The clue is written over the cards as well as said (set at import by the age: from the second grade). */
+  written: boolean;
+  /** Every card is a number: the cards are wider than tall. */
+  numbers: boolean;
+  bg_image: string | null;
+  time_limit: number;
+  lives: number;
+  /** Everything the child must see before the clock runs. */
+  imageUris: string[];
+};
+
+/** A number's card: its digits as the players write them, or the author's text when it is no plain number. */
+function normalizeClueGuessNumber(value: unknown): string | null {
+  const text = extractText(value);
+  if (!text) {
+    return null;
+  }
+  // `\s` holds the no-break spaces a number is grouped with.
+  const digits = text.replace(/\s/g, "");
+  return /^\d{1,9}$/.test(digits) ? formatMathNumber(Number(digits)) : text;
+}
+
+export function normalizeClueGuessConfig(game: AuthoredGame, config: Record<string, unknown>): ClueGuessConfig {
+  const authoredClues = (Array.isArray(config.clues) ? config.clues : [])
+    .slice(0, CLUE_GUESS.maxClues)
+    .map((clue, index): ClueGuessClue => {
+      const record = asRecord(clue);
+      return {
+        id: (record ? extractText(record.id) : null) ?? `${game.id}-clue-${index}`,
+        text: groupMathNumbersInText((record ? extractText(record.text) ?? extractText(record.clue) : extractText(clue)) ?? ""),
+        voice: record ? extractMediaUrl(record.voice) : null,
+      };
+    });
+
+  const authoredCards = (Array.isArray(config.cards) ? config.cards : [])
+    .map((card, index): ClueGuessCard | null => {
+      const record = asRecord(card);
+      if (!record) {
+        return null;
+      }
+      const image = extractMediaUrl(record.image) ?? extractMediaUrl(record.picture);
+      const number = image ? null : normalizeClueGuessNumber(record.number);
+      if (!image && !number) {
+        return null;
+      }
+      // The author counts the clues from 1; none, or one past the last, is the answer.
+      const clue = Math.round(extractNumber(record.clue) ?? 0) - 1;
+      return {
+        id: extractText(record.id) ?? `${game.id}-card-${index}`,
+        image,
+        number,
+        clue: clue >= 0 && clue < authoredClues.length ? clue : -1,
+      };
+    })
+    .filter((card): card is ClueGuessCard => Boolean(card))
+    .slice(0, CLUE_GUESS.maxCards);
+
+  // One answer: the first card no clue takes away. Another such card could never go, so it is left out.
+  const answer = authoredCards.find((card) => card.clue < 0) ?? null;
+  const kept = authoredCards.filter((card) => card === answer || card.clue >= 0);
+  // A clue that takes no card away is left out, and the cards' clues counted again.
+  const renumber = new Map<number, number>();
+  const clues = authoredClues.filter((_clue, index) => {
+    if (!kept.some((card) => card.clue === index)) {
+      return false;
+    }
+    renumber.set(index, renumber.size);
+    return true;
+  });
+  const cards = kept.map((card) => ({ ...card, clue: card.clue < 0 ? -1 : renumber.get(card.clue) ?? -1 }));
+  const playable = Boolean(answer) && clues.length >= CLUE_GUESS.minClues && cards.length >= 2;
+  const bg = normalizeBackground(config);
+  const shuffled = playable ? shuffle(cards) : [];
+
+  return {
+    cards: shuffled,
+    clues: playable ? clues : [],
+    answerId: playable && answer ? answer.id : null,
+    written: extractBoolean(config.cg_written ?? config.written) ?? false,
+    numbers: shuffled.length > 0 && shuffled.every((card) => card.image === null),
+    bg_image: bg,
+    time_limit: extractNumber(config.time_limit) ?? DEFAULT_ANSWER_CHOICE_TIME_LIMIT,
+    lives: Math.max(1, Math.floor(extractNumber(config.lives) ?? 3)),
+    imageUris: [bg, ...shuffled.map((card) => card.image)].filter(
+      (uri, index, all): uri is string => typeof uri === "string" && uri !== "" && all.indexOf(uri) === index,
+    ),
+  };
+}
+
+/**
+ * What a tap on a card does while clue `step` holds. A card the clue rules out
+ * goes (`clueDone` when it was the clue's last, `won` when that was the last
+ * clue's); a card that still fits it is a mistake; a card gone already, a tap
+ * past the clues, or any once the game is decided, is nothing.
+ */
+export type ClueGuessTapResult =
+  | { type: "gone"; clueDone: boolean; won: boolean }
+  | { type: "wrong" }
+  | { type: "ignored" };
+
+export function resolveClueGuessTap(
+  config: Pick<ClueGuessConfig, "cards" | "clues">,
+  step: number,
+  gone: readonly string[],
+  cardId: string,
+  done = false,
+): ClueGuessTapResult {
+  const card = config.cards.find((item) => item.id === cardId);
+  if (done || !card || gone.includes(cardId) || step < 0 || step >= config.clues.length) {
+    return { type: "ignored" };
+  }
+  if (card.clue !== step) {
+    return { type: "wrong" };
+  }
+  const clueDone = !config.cards.some((item) => item.clue === step && item.id !== cardId && !gone.includes(item.id));
+  return { type: "gone", clueDone, won: clueDone && step === config.clues.length - 1 };
+}
+
+export const CLUE_GUESS_LAYOUT = {
+  /** Room round everything, and between the cards, of the stage's short side within these in px. */
+  margin: 0.035,
+  minMargin: 8,
+  maxMargin: 20,
+  gap: 0.03,
+  minGap: 7,
+  maxGap: 16,
+  /** The band of the rings at the top, of the stage's height; taller with the clue written in it. */
+  band: 0.11,
+  minBand: 30,
+  maxBand: 44,
+  writtenBand: 0.17,
+  minWrittenBand: 44,
+  maxWrittenBand: 76,
+  maxBandWidth: 820,
+  /** A ring, of the band's height within these in px; the rings stand this far apart. */
+  ring: 0.56,
+  writtenRing: 0.36,
+  minRing: 15,
+  maxRing: 26,
+  ringGap: 6,
+  /** The band's padding at its ends, and between the rings and the clue. */
+  bandPad: 16,
+  bandTextGap: 12,
+  /** The written clue's letters at most, of the band's height. */
+  clueFont: 0.44,
+  /** A card's height at most: of the stage's height, and in px for a picture and for a number. */
+  cardShare: 0.6,
+  maxCard: 200,
+  maxNumberCard: 120,
+  /** The answer at the end, in the middle: this much bigger than a card may be, and of the room's height at most. */
+  winGrow: 1.45,
+  winShare: 0.72,
+} as const;
+
+export type ClueGuessLayout = {
+  /** The band of the rings (and the written clue), in stage pixels. */
+  band: BoardRect;
+  ringSize: number;
+  /** Where the written clue goes in the band, and its letters fitted there; null when it is only said. */
+  clueBox: BoardRect | null;
+  clueFit: TextFit | null;
+  /** The cards, in `config.cards` order, in stage pixels. */
+  cards: BoardRect[];
+  /** Where the answer stands at the end. */
+  win: BoardRect;
+  cardWidth: number;
+  cardHeight: number;
+  columns: number;
+  rows: number;
+};
+
+/** How much wider than tall a card is: a picture's is square, a number's as wide as its longest number needs. */
+export function clueGuessCardAspect(config: Pick<ClueGuessConfig, "cards" | "numbers">): number {
+  if (!config.numbers) {
+    return 1;
+  }
+  const longest = Math.max(1, ...config.cards.map((card) => (card.number ?? "").length));
+  return clampNumber(0.3 * longest + 0.25, 1, 2.4);
+}
+
+/**
+ * Where everything of the clues game goes. The band of the rings stands at the
+ * top in the middle — with the written clue it runs nearly across — and the
+ * cards take the room under it in the grid that makes them biggest, kept clear
+ * of the phone's edges (`insets`) and of the player's buttons on the stage
+ * (`controls`, the voice in its corner): the grid moves beside a control, and
+ * is made smaller only when there is no room for that. The cards never move
+ * while the game is played (owner, 2026-12-07); at the end the answer goes to
+ * `win`. `step` is the clue whose words are fitted into the band.
+ */
+export function layoutClueGuess(
+  stageWidth: number,
+  stageHeight: number,
+  config: Pick<ClueGuessConfig, "cards" | "clues" | "written" | "numbers">,
+  step = 0,
+  insets: SceneInsets = {},
+  controls: ReadonlyArray<BoardRect> = [],
+): ClueGuessLayout | null {
+  const L = CLUE_GUESS_LAYOUT;
+  const count = config.cards.length;
+  if (count === 0 || stageWidth <= 0 || stageHeight <= 0) {
+    return null;
+  }
+  const short = Math.min(stageWidth, stageHeight);
+  const margin = clampNumber(short * L.margin, L.minMargin, L.maxMargin);
+  const gap = clampNumber(short * L.gap, L.minGap, L.maxGap);
+  const frame: BoardRect = {
+    left: (insets.left ?? 0) + margin,
+    top: (insets.top ?? 0) + margin * 0.6,
+    width: Math.max(stageWidth - (insets.left ?? 0) - (insets.right ?? 0) - margin * 2, 1),
+    height: Math.max(stageHeight - (insets.top ?? 0) - (insets.bottom ?? 0) - margin * 1.6, 1),
+  };
+
+  // The band: the rings, and the written clue beside them.
+  const written = config.written;
+  const bandHeight = written
+    ? clampNumber(stageHeight * L.writtenBand, L.minWrittenBand, L.maxWrittenBand)
+    : clampNumber(stageHeight * L.band, L.minBand, L.maxBand);
+  const ringSize = clampNumber(bandHeight * (written ? L.writtenRing : L.ring), L.minRing, L.maxRing);
+  const ringsWidth = config.clues.length * ringSize + Math.max(0, config.clues.length - 1) * L.ringGap;
+  const bandWidth = written ? Math.min(frame.width, L.maxBandWidth) : Math.min(frame.width, ringsWidth + L.bandPad * 2);
+  const band: BoardRect = { left: frame.left + (frame.width - bandWidth) / 2, top: frame.top, width: bandWidth, height: bandHeight };
+  let clueBox: BoardRect | null = null;
+  let clueFit: TextFit | null = null;
+  if (written) {
+    const textLeft = band.left + L.bandPad + ringsWidth + L.bandTextGap;
+    clueBox = {
+      left: textLeft,
+      top: band.top + bandHeight * 0.1,
+      width: Math.max(band.left + band.width - L.bandPad - textLeft, 1),
+      height: bandHeight * 0.8,
+    };
+    const text = config.clues[clampNumber(step, 0, Math.max(0, config.clues.length - 1))]?.text ?? "";
+    clueFit = fitTextInBox(text, clueBox.width, clueBox.height, bandHeight * L.clueFont, { maxLines: CLUE_GUESS.clueLines, lineHeight: 1.15 });
+  }
+
+  // The cards' room under the band, and the grid that makes them biggest in it.
+  const room: BoardRect = {
+    left: frame.left,
+    top: band.top + bandHeight + gap,
+    width: frame.width,
+    height: Math.max(frame.top + frame.height - (band.top + bandHeight + gap), 1),
+  };
+  const aspect = clueGuessCardAspect(config);
+  const cap = Math.min(stageHeight * L.cardShare, config.numbers ? L.maxNumberCard : L.maxCard);
+  let best: { height: number; columns: number; rows: number; left: number; top: number } | null = null;
+  for (let columns = 1; columns <= count; columns += 1) {
+    const rows = Math.ceil(count / columns);
+    let height = Math.min((room.height - (rows - 1) * gap) / rows, (room.width - (columns - 1) * gap) / columns / aspect, cap);
+    for (let tries = 0; tries < 60 && height > 8; tries += 1) {
+      const gridWidth = columns * height * aspect + (columns - 1) * gap;
+      const gridHeight = rows * height + (rows - 1) * gap;
+      let left = room.left + (room.width - gridWidth) / 2;
+      const top = room.top + (room.height - gridHeight) / 2;
+      // Beside each control the grid touches, if it still fits; else smaller.
+      for (const control of controls) {
+        if (rectsOverlap({ left, top, width: gridWidth, height: gridHeight }, control)) {
+          left = control.left + control.width + gap / 2;
+        }
+      }
+      const grid = { left, top, width: gridWidth, height: gridHeight };
+      const fits = left + gridWidth <= room.left + room.width + 0.01 && !controls.some((control) => rectsOverlap(grid, control));
+      if (fits) {
+        if (!best || height > best.height) {
+          best = { height, columns, rows, left, top };
+        }
+        break;
+      }
+      height *= 0.96;
+    }
+  }
+  if (!best) {
+    return null;
+  }
+
+  const cardHeight = best.height;
+  const cardWidth = cardHeight * aspect;
+  const fullWidth = best.columns * cardWidth + (best.columns - 1) * gap;
+  const cards: BoardRect[] = config.cards.map((_card, index) => {
+    const row = Math.floor(index / best.columns);
+    const inRow = Math.min(best.columns, count - row * best.columns);
+    const rowWidth = inRow * cardWidth + (inRow - 1) * gap;
+    return {
+      left: best.left + (fullWidth - rowWidth) / 2 + (index % best.columns) * (cardWidth + gap),
+      top: best.top + row * (cardHeight + gap),
+      width: cardWidth,
+      height: cardHeight,
+    };
+  });
+
+  let winHeight = Math.min(room.height * L.winShare, cap * L.winGrow);
+  if (winHeight * aspect > room.width) {
+    winHeight = room.width / aspect;
+  }
+  const win: BoardRect = {
+    left: room.left + (room.width - winHeight * aspect) / 2,
+    top: room.top + (room.height - winHeight) / 2,
+    width: winHeight * aspect,
+    height: winHeight,
+  };
+
+  return { band, ringSize, clueBox, clueFit, cards, win, cardWidth, cardHeight, columns: best.columns, rows: best.rows };
+}
+
 // --- map_place: pictures put on their places on a map ---------------------------
 //
 // A map or a plan shown whole, like label_diagram's sheet — never cropped,
@@ -18579,6 +18953,16 @@ export type PeekRevealMetrics = BaseGameMetrics & {
   livesRemaining: number;
 };
 
+export type ClueGuessMetrics = BaseGameMetrics & {
+  /** The cards and the clues, the clues done, the cards taken away and the ones tapped that still fitted. */
+  cards: number;
+  clues: number;
+  cluesDone: number;
+  removed: number;
+  wrong: number;
+  livesRemaining: number;
+};
+
 export type MapPlaceMetrics = BaseGameMetrics & {
   /** Cards to put, how many were put, and those put on another place. */
   items: number;
@@ -18708,6 +19092,7 @@ export const GAME_KIND_KEYS = {
   "find-in-scene": "findInScene",
   "spot-difference": "spotDifference",
   "peek-reveal": "peekReveal",
+  "clue-guess": "clueGuess",
   "map-place": "mapPlace",
   "story-scene": "storyScene",
   "hidden-light": "hiddenLight",
@@ -18763,6 +19148,7 @@ export const GAME_TIMINGS_BY_KIND: {
   "find-in-scene": GAME_TIMINGS.findInScene,
   "spot-difference": GAME_TIMINGS.spotDifference,
   "peek-reveal": GAME_TIMINGS.peekReveal,
+  "clue-guess": GAME_TIMINGS.clueGuess,
   "map-place": GAME_TIMINGS.mapPlace,
   "story-scene": GAME_TIMINGS.storyScene,
   "hidden-light": GAME_TIMINGS.hiddenLight,
@@ -18841,6 +19227,7 @@ export const GAME_GESTURES = {
   "find-in-scene": "pick",
   "spot-difference": "pick",
   "peek-reveal": "pick",
+  "clue-guess": "pick",
   "map-place": "drag",
   "story-scene": "tap",
   "hidden-light": "pick",
@@ -18958,6 +19345,7 @@ export type GameMetricsByKind = {
   "find-in-scene": FindInSceneMetrics;
   "spot-difference": SpotDifferenceMetrics;
   "peek-reveal": PeekRevealMetrics;
+  "clue-guess": ClueGuessMetrics;
   "map-place": MapPlaceMetrics;
   "story-scene": StorySceneMetrics;
   "hidden-light": HiddenLightMetrics;

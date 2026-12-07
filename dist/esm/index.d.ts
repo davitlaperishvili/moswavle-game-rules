@@ -43,7 +43,7 @@ export type SuccessState = {
     pointsBase: number;
     isFirstAttemptBonus: boolean;
 };
-export type RuntimeGameKind = "catch-correct" | "shadow-match" | "memory-cards" | "images_order" | "drag-drop-match" | "select-option" | "answer-choice" | "svg-assemble" | "jigsaw" | "count-pick" | "pattern-next" | "sort-bins" | "size-order" | "connect-pairs" | "math-equation" | "text-choice" | "math-input" | "word-build" | "label-diagram" | "reading-text" | "word-problem" | "money-pay" | "clock-set" | "fraction-pick" | "sentence-build" | "syllable-build" | "word-dictation" | "letter-trace" | "text-order" | "text-gaps" | "text-find" | "punctuation" | "table-fill" | "crossword" | "word-form" | "word-sort" | "number-line" | "true-false" | "grid-route" | "chart-read" | "find-in-scene" | "spot-difference" | "peek-reveal" | "map-place" | "story-scene" | "hidden-light" | "sound-match" | "generic";
+export type RuntimeGameKind = "catch-correct" | "shadow-match" | "memory-cards" | "images_order" | "drag-drop-match" | "select-option" | "answer-choice" | "svg-assemble" | "jigsaw" | "count-pick" | "pattern-next" | "sort-bins" | "size-order" | "connect-pairs" | "math-equation" | "text-choice" | "math-input" | "word-build" | "label-diagram" | "reading-text" | "word-problem" | "money-pay" | "clock-set" | "fraction-pick" | "sentence-build" | "syllable-build" | "word-dictation" | "letter-trace" | "text-order" | "text-gaps" | "text-find" | "punctuation" | "table-fill" | "crossword" | "word-form" | "word-sort" | "number-line" | "true-false" | "grid-route" | "chart-read" | "find-in-scene" | "spot-difference" | "peek-reveal" | "clue-guess" | "map-place" | "story-scene" | "hidden-light" | "sound-match" | "generic";
 export type AnswerChoiceOption = {
     id: string;
     image: string;
@@ -1662,6 +1662,21 @@ export declare const GAME_TIMINGS: {
         readonly clearStaggerMs: 45;
         readonly successSettleMs: 1600;
         readonly livesOutDelayMs: 320;
+    };
+    /**
+     * A card taken away flies off over `leaveMs`; one that still fits shakes for
+     * `wrongFeedbackMs`. The clue done, its ring fills and the next is said after
+     * `clueSettleMs`; the answer comes to the middle and says its name over
+     * `successSettleMs`. A clue's clip that never says it ended frees the cards
+     * after `voiceWaitLimitMs`.
+     */
+    readonly clueGuess: {
+        readonly leaveMs: 450;
+        readonly wrongFeedbackMs: 650;
+        readonly clueSettleMs: 750;
+        readonly successSettleMs: 2200;
+        readonly livesOutDelayMs: 320;
+        readonly voiceWaitLimitMs: 20000;
     };
     /**
      * A card put on its pin flies there over `flyMs`; one on another pin shakes
@@ -5780,6 +5795,130 @@ export type PeekRevealLayout = {
  * holds the bigger board.
  */
 export declare function layoutPeekReveal(stageWidth: number, stageHeight: number, config: Pick<PeekRevealConfig, "answers" | "grid" | "pictureAspect">, insets?: SceneInsets, controls?: ReadonlyArray<BoardRect>): PeekRevealLayout | null;
+export declare const CLUE_GUESS: {
+    readonly minCards: 3;
+    readonly maxCards: 9;
+    readonly minClues: 1;
+    readonly maxClues: 5;
+    /** Silent this long, the child hears the clue again — never the answer (owner, 2026-12-07). */
+    readonly stuckRepeatMs: 10000;
+    /** A card that still fits costs a life and has the clue said again (owner, 2026-12-07). */
+    readonly repeatAfterMistake: true;
+    /** A written clue keeps to two lines. */
+    readonly clueLines: 2;
+};
+export type ClueGuessCard = {
+    id: string;
+    /** A library picture; null on a number's card. */
+    image: string | null;
+    /** The number on a card with no picture, grouped as the players write it (`627 080`). */
+    number: string | null;
+    /** The clue that takes the card away, counted from 0; -1 for the answer. */
+    clue: number;
+};
+export type ClueGuessClue = {
+    id: string;
+    /** The clue in the language the game is played in: what is written over the cards. */
+    text: string;
+    /** Its clip, said as the clue comes and again when asked. */
+    voice: string | null;
+};
+export type ClueGuessConfig = {
+    /** Shuffled, as every answer game's cards. Empty when the game cannot be played. */
+    cards: ClueGuessCard[];
+    clues: ClueGuessClue[];
+    answerId: string | null;
+    /** The clue is written over the cards as well as said (set at import by the age: from the second grade). */
+    written: boolean;
+    /** Every card is a number: the cards are wider than tall. */
+    numbers: boolean;
+    bg_image: string | null;
+    time_limit: number;
+    lives: number;
+    /** Everything the child must see before the clock runs. */
+    imageUris: string[];
+};
+export declare function normalizeClueGuessConfig(game: AuthoredGame, config: Record<string, unknown>): ClueGuessConfig;
+/**
+ * What a tap on a card does while clue `step` holds. A card the clue rules out
+ * goes (`clueDone` when it was the clue's last, `won` when that was the last
+ * clue's); a card that still fits it is a mistake; a card gone already, a tap
+ * past the clues, or any once the game is decided, is nothing.
+ */
+export type ClueGuessTapResult = {
+    type: "gone";
+    clueDone: boolean;
+    won: boolean;
+} | {
+    type: "wrong";
+} | {
+    type: "ignored";
+};
+export declare function resolveClueGuessTap(config: Pick<ClueGuessConfig, "cards" | "clues">, step: number, gone: readonly string[], cardId: string, done?: boolean): ClueGuessTapResult;
+export declare const CLUE_GUESS_LAYOUT: {
+    /** Room round everything, and between the cards, of the stage's short side within these in px. */
+    readonly margin: 0.035;
+    readonly minMargin: 8;
+    readonly maxMargin: 20;
+    readonly gap: 0.03;
+    readonly minGap: 7;
+    readonly maxGap: 16;
+    /** The band of the rings at the top, of the stage's height; taller with the clue written in it. */
+    readonly band: 0.11;
+    readonly minBand: 30;
+    readonly maxBand: 44;
+    readonly writtenBand: 0.17;
+    readonly minWrittenBand: 44;
+    readonly maxWrittenBand: 76;
+    readonly maxBandWidth: 820;
+    /** A ring, of the band's height within these in px; the rings stand this far apart. */
+    readonly ring: 0.56;
+    readonly writtenRing: 0.36;
+    readonly minRing: 15;
+    readonly maxRing: 26;
+    readonly ringGap: 6;
+    /** The band's padding at its ends, and between the rings and the clue. */
+    readonly bandPad: 16;
+    readonly bandTextGap: 12;
+    /** The written clue's letters at most, of the band's height. */
+    readonly clueFont: 0.44;
+    /** A card's height at most: of the stage's height, and in px for a picture and for a number. */
+    readonly cardShare: 0.6;
+    readonly maxCard: 200;
+    readonly maxNumberCard: 120;
+    /** The answer at the end, in the middle: this much bigger than a card may be, and of the room's height at most. */
+    readonly winGrow: 1.45;
+    readonly winShare: 0.72;
+};
+export type ClueGuessLayout = {
+    /** The band of the rings (and the written clue), in stage pixels. */
+    band: BoardRect;
+    ringSize: number;
+    /** Where the written clue goes in the band, and its letters fitted there; null when it is only said. */
+    clueBox: BoardRect | null;
+    clueFit: TextFit | null;
+    /** The cards, in `config.cards` order, in stage pixels. */
+    cards: BoardRect[];
+    /** Where the answer stands at the end. */
+    win: BoardRect;
+    cardWidth: number;
+    cardHeight: number;
+    columns: number;
+    rows: number;
+};
+/** How much wider than tall a card is: a picture's is square, a number's as wide as its longest number needs. */
+export declare function clueGuessCardAspect(config: Pick<ClueGuessConfig, "cards" | "numbers">): number;
+/**
+ * Where everything of the clues game goes. The band of the rings stands at the
+ * top in the middle — with the written clue it runs nearly across — and the
+ * cards take the room under it in the grid that makes them biggest, kept clear
+ * of the phone's edges (`insets`) and of the player's buttons on the stage
+ * (`controls`, the voice in its corner): the grid moves beside a control, and
+ * is made smaller only when there is no room for that. The cards never move
+ * while the game is played (owner, 2026-12-07); at the end the answer goes to
+ * `win`. `step` is the clue whose words are fitted into the band.
+ */
+export declare function layoutClueGuess(stageWidth: number, stageHeight: number, config: Pick<ClueGuessConfig, "cards" | "clues" | "written" | "numbers">, step?: number, insets?: SceneInsets, controls?: ReadonlyArray<BoardRect>): ClueGuessLayout | null;
 export declare const MAP_PLACE_ITEMS: {
     readonly min: 2;
     readonly max: 6;
@@ -6424,6 +6563,15 @@ export type PeekRevealMetrics = BaseGameMetrics & {
     wrong: number;
     livesRemaining: number;
 };
+export type ClueGuessMetrics = BaseGameMetrics & {
+    /** The cards and the clues, the clues done, the cards taken away and the ones tapped that still fitted. */
+    cards: number;
+    clues: number;
+    cluesDone: number;
+    removed: number;
+    wrong: number;
+    livesRemaining: number;
+};
 export type MapPlaceMetrics = BaseGameMetrics & {
     /** Cards to put, how many were put, and those put on another place. */
     items: number;
@@ -6537,6 +6685,7 @@ export declare const GAME_KIND_KEYS: {
     readonly "find-in-scene": "findInScene";
     readonly "spot-difference": "spotDifference";
     readonly "peek-reveal": "peekReveal";
+    readonly "clue-guess": "clueGuess";
     readonly "map-place": "mapPlace";
     readonly "story-scene": "storyScene";
     readonly "hidden-light": "hiddenLight";
@@ -6607,6 +6756,7 @@ export declare const GAME_GESTURES: {
     readonly "find-in-scene": "pick";
     readonly "spot-difference": "pick";
     readonly "peek-reveal": "pick";
+    readonly "clue-guess": "pick";
     readonly "map-place": "drag";
     readonly "story-scene": "tap";
     readonly "hidden-light": "pick";
@@ -6701,6 +6851,7 @@ export type GameMetricsByKind = {
     "find-in-scene": FindInSceneMetrics;
     "spot-difference": SpotDifferenceMetrics;
     "peek-reveal": PeekRevealMetrics;
+    "clue-guess": ClueGuessMetrics;
     "map-place": MapPlaceMetrics;
     "story-scene": StorySceneMetrics;
     "hidden-light": HiddenLightMetrics;
