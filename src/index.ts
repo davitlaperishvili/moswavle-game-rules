@@ -5406,12 +5406,11 @@ export const GAME_TIMINGS = {
    */
   textFind: { wrongFeedbackMs: 520, markMs: 360, successSettleMs: 1400, livesOutDelayMs: 320 },
   /**
-   * punctuation: a mark put where the place does not lack it shakes for `wrongFeedbackMs` and its token
-   * goes back; a right one drops into its place over `flyMs` as the words after it on its line move apart.
-   * The example's token waits `exampleDelayMs` as the game opens and flies into its place over
-   * `exampleFlyMs`. The text stays `successSettleMs` once every mark is in, read whole.
+   * punctuation: a mark put where the place does not lack it shakes for `wrongFeedbackMs`; a right one
+   * drops into its place over `flyMs` as the words after it on its line move apart. The text stays
+   * `successSettleMs` once every mark is in, read whole.
    */
-  punctuation: { wrongFeedbackMs: 520, flyMs: 380, exampleDelayMs: 600, exampleFlyMs: 750, successSettleMs: 1400, livesOutDelayMs: 320 },
+  punctuation: { wrongFeedbackMs: 520, flyMs: 380, successSettleMs: 1400, livesOutDelayMs: 320 },
   /**
    * table_fill: a word put in a cell it does not belong to makes the cell shake for `wrongFeedbackMs`; a
    * right one flies into its cell over `flyMs`. The table stays `successSettleMs` once every cell is filled.
@@ -9603,34 +9602,27 @@ export function layoutTextFind(
 // --- punctuation: the marks of a text put in their places ---------------------
 //
 // «დასვი ნიშნები» of the reading course «კითხვა და წერა», grade 3 (owner,
-// 2026-12-03, on mock screens; made plainer 2026-12-07, on a second mock, after
-// he found the first «не понятно»): the workbook's «დასვი სასვენი ნიშნები, სადაც
-// საჭიროა». A sentence, two or three, or the lines of a dialogue stand on a sheet
-// with some of their marks left out, and under the sheet a tray holds them as
-// tokens (owner, 2026-12-07): a token for each mark the child puts — two commas
-// are two tokens — and the author's one or two more that fit nowhere, in one
-// order (. , ? ! : ; — „ “ ” « »). The child carries a token into the text
-// (owner, 2026-12-07: the hand of the hint carries one); a token tapped and then
-// a place tapped does the same. Every space between two words is a place, and so
-// are the text's two ends where a mark could stand there (owner): nothing tells
-// where a mark goes, and the places show — a dashed frame in every space — only
-// while a token is in hand (owner, 2026-12-07: the underscores of every space
-// made the text unreadable), the nearest lit. The mark goes in if the place
-// lacks it, and the words after it on its line move apart — the lines are set
-// for the text with every mark in, so no word ever goes to another line (owner).
-// A mark the place does not lack, or a place that lacks none, is a mistake that
-// costs a life, and the token goes back. Each mark is a move of its own, the two
-// quotation marks of a speech as well (owner): „ low before it, “ high after it.
-// Several marks of one place stand in their order whatever order they come in
-// («…?“ —»). The tray empties as the marks go in: it is the count (owner,
-// 2026-12-07: the rings over the sheet did not read). The author may give the
-// first as an example (`show_example`): it flies out of the tray into its place
-// as the game opens, showing how a mark goes in (owner, 2026-12-07), and stays
-// on a green plate. The text arrives in the language of the game, written with
-// that language's school marks (ka „…“, ru «…», en “…”), each mark to put in
-// square brackets: «ვაშლი[,] მსხალი[,] ატამი და ქლიავი[.]»; a dialogue's lines
-// stand on lines of their own. Nothing is read aloud but the instruction; every
-// word and mark is drawn by DrawnText.
+// 2026-12-03, on mock screens): the workbook's «დასვი სასვენი ნიშნები, სადაც
+// საჭიროა». A sentence, two or three, or the lines of a dialogue stand on a
+// sheet with some of their marks left out, and under the sheet a tray holds the
+// marks: those the text lacks and one or two more the author adds, always in
+// one order (. , ? ! : ; — „ “ ” « »), each as many times as it is wanted.
+// Every space between two words is a place, and so are a line's two ends
+// (owner): nothing tells where a mark goes. The child taps a mark, which rises
+// and stays chosen, then taps a place (owner); the mark goes in if the place
+// lacks it, and the words of its line move apart to make room — the lines are
+// set for the text with every mark in it, so no word ever goes to another line
+// (owner). A mark the place does not lack, or a place that lacks none, is a
+// mistake that costs a life. Each mark is a move of its own, the two quotation
+// marks of a speech as well (owner): „ low before it, “ high after it. Several
+// marks of one place stand in their order whatever order they come in («…?“ —»).
+// A ring over the sheet for each mark to put fills as it goes in (owner). The
+// author may give the first as an example (`show_example`): it stands from the
+// start. The text arrives in the language of the game, written with that
+// language's school marks (ka „…“, ru «…», en “…”), each mark to put in square
+// brackets: «ვაშლი[,] მსხალი[,] ატამი და ქლიავი[.]»; a dialogue's lines stand on
+// lines of their own. Nothing is read aloud but the instruction; every word and
+// mark is drawn by DrawnText.
 
 /** The marks a tray may hold, in the one order it shows them. */
 export const PUNCTUATION_MARKS: readonly string[] = [".", ",", "?", "!", ":", ";", "—", "„", "“", "”", "«", "»"];
@@ -9643,13 +9635,6 @@ export const PUNCTUATION_EXTRA_MAX = 2;
 export const PUNCTUATION_WORDS_MAX = 40;
 export const PUNCTUATION_LINES_MAX = 5;
 
-/** Marks that open something — a speech, a dialogue's line — and so may stand before a text's first word. */
-const PUNCTUATION_OPENERS: readonly string[] = ["„", "«", "“", "—"];
-/** Marks that close a speech, and so may stand after a text's last full stop. */
-const PUNCTUATION_CLOSERS: readonly string[] = ["“", "”", "»"];
-/** Marks that end a sentence. */
-const PUNCTUATION_ENDS: readonly string[] = [".", "?", "!", "…"];
-
 /** A part of a piece of the text: a word, or a mark — written (`mark` null) or one to put (its number). */
 export type PunctuationPart =
   | { type: "word"; word: number; text: string }
@@ -9658,8 +9643,6 @@ export type PunctuationPart =
 export type PunctuationPiece = { parts: PunctuationPart[]; newLine: boolean };
 /** A mark to put: what it is and its place — the space before word `place` (the text's words count from 0; the last place is after the last word). */
 export type PunctuationMarkToPut = { text: string; place: number };
-/** A token of the tray: a mark the child puts (`extra` false), or one the author added that fits nowhere. Each is put once. */
-export type PunctuationToken = { id: string; text: string; extra: boolean };
 
 export type PunctuationConfig = {
   /** The text with every mark in it, piece by piece, in reading order. */
@@ -9670,10 +9653,8 @@ export type PunctuationConfig = {
   marks: PunctuationMarkToPut[];
   /** Marks standing from the start: 1 with an example (the first), else 0. */
   example: number;
-  /** The kinds of mark the tray holds, in `PUNCTUATION_MARKS` order. */
+  /** The tray: the marks the text lacks and the author's extra ones, in `PUNCTUATION_MARKS` order. */
   tray: string[];
-  /** The tray as the child sees it: a token for each mark the child puts and each extra one, in `PUNCTUATION_MARKS` order. */
-  tokens: PunctuationToken[];
   bg_image: string | null;
   time_limit: number | null;
   lives: number;
@@ -9682,7 +9663,7 @@ export type PunctuationConfig = {
 };
 
 /** A letter or a digit of the three alphabets: what words are made of. */
-const PUNCTUATION_LETTER = /[0-9A-Za-zÀ-ɏЀ-ӿႠ-ჿᲐ-Ჿⴀ-⴯]/;
+const PUNCTUATION_LETTER = /[0-9A-Za-z\u00C0-\u024F\u0400-\u04FF\u10A0-\u10FF\u1C90-\u1CBF\u2D00-\u2D2F]/;
 
 /** A mark of the game as it is put, or null: a hyphen or a short dash written for the long one is the long one. */
 export function punctuationMarkOf(char: string): string | null {
@@ -9793,9 +9774,8 @@ function readPunctuationExtra(source: unknown): string[] {
  * The game as the players draw it. `text` is the text in the language of the
  * game with the marks to put in brackets; `extra` the marks the tray offers that
  * the text does not lack (two at most); `show_example` puts the first from the
- * start (never when there is only one). The tray's tokens are the marks the
- * child puts and the extra ones, in the tray's one order, a mark's tokens side
- * by side. A text with no mark to put, or no word, is no game.
+ * start (never when there is only one). A text with no mark to put, or no word,
+ * is no game.
  */
 export function normalizePunctuationConfig(config: Record<string, unknown>): PunctuationConfig {
   const parsed = parsePunctuation(config.text);
@@ -9807,26 +9787,14 @@ export function normalizePunctuationConfig(config: Record<string, unknown>): Pun
     if (extra.length >= PUNCTUATION_EXTRA_MAX) break;
     if (!needed.has(mark) && !extra.includes(mark)) extra.push(mark);
   }
-  const example = marks.length >= 2 && readTextOrderExample(config.show_example) ? 1 : 0;
-  const order = (text: string) => PUNCTUATION_MARKS.indexOf(text);
-  const tokens: PunctuationToken[] = playable
-    ? [
-      ...marks.slice(example).map((mark, index) => ({ id: `mark_${example + index}`, text: mark.text, extra: false })),
-      ...extra.map((text, index) => ({ id: `extra_${index}`, text, extra: true })),
-    ]
-      .map((token, index) => ({ token, index }))
-      .sort((a, b) => order(a.token.text) - order(b.token.text) || a.index - b.index)
-      .map(({ token }) => token)
-    : [];
   const bg = normalizeBackground(config);
 
   return {
     pieces: playable ? parsed.pieces : [],
     places: playable ? parsed.words.length + 1 : 0,
     marks,
-    example,
+    example: marks.length >= 2 && readTextOrderExample(config.show_example) ? 1 : 0,
     tray: playable ? PUNCTUATION_MARKS.filter((mark) => needed.has(mark) || extra.includes(mark)) : [],
-    tokens,
     bg_image: bg,
     time_limit: extractNumber(config.time_limit),
     lives: Math.max(1, Math.floor(extractNumber(config.lives) ?? 3)),
@@ -9844,65 +9812,13 @@ export function punctuationMarkState(
   return placed.includes(mark) ? "placed" : null;
 }
 
-/** The rings of the first version, one a mark to put: the example's, those put, then those still missing. */
+/** The rings over the sheet, one a mark to put: the example's, those put, then those still missing. */
 export function punctuationRings(
   config: Pick<PunctuationConfig, "marks" | "example">,
   placed: readonly number[],
 ): Array<"example" | "placed" | "hidden"> {
   const child = placed.filter((mark) => mark >= config.example && mark < config.marks.length).length;
   return config.marks.map((_mark, index) => (index < config.example ? "example" : index < config.example + child ? "placed" : "hidden"));
-}
-
-/**
- * Whether a token of the tray is put already. Tokens of one mark are alike: as
- * many of a mark's tokens are used, from its first, as the child has put marks
- * of it. An extra token is never used: it fits nowhere.
- */
-export function punctuationTokenUsed(
-  config: Pick<PunctuationConfig, "marks" | "example" | "tokens">,
-  placed: readonly number[],
-  tokenId: string,
-): boolean {
-  const token = config.tokens.find((item) => item.id === tokenId);
-  if (!token || token.extra) return false;
-  const put = placed.filter((mark) => mark >= config.example && config.marks[mark]?.text === token.text).length;
-  const before = config.tokens.filter((item) => !item.extra && item.text === token.text);
-  return before.findIndex((item) => item.id === tokenId) < put;
-}
-
-/** The marks still in the tray: its tokens not put, extra ones with them. */
-function punctuationTrayLeft(config: Pick<PunctuationConfig, "marks" | "example" | "tokens">, placed: readonly number[]): string[] {
-  return config.tokens.filter((token) => !punctuationTokenUsed(config, placed, token.id)).map((token) => token.text);
-}
-
-/**
- * Which places are offered: every space between two words, always; the place
- * before the first word only while the tray holds a mark that opens (a quote, a
- * dash), and the place after the last word not where a full stop stands already
- * and the tray holds no quote to close (owner, 2026-12-07: a frame before the
- * first word and after the full stop asked for nothing).
- */
-export function punctuationOpenPlaces(
-  config: Pick<PunctuationConfig, "pieces" | "places" | "marks" | "example" | "tokens">,
-  placed: readonly number[],
-): boolean[] {
-  const left = punctuationTrayLeft(config, placed);
-  const last = config.places - 1;
-  const standsAtEnd = config.pieces
-    .flatMap((piece) => piece.parts)
-    .filter((part): part is Extract<PunctuationPart, { type: "mark" }> => part.type === "mark" && part.place === last
-      && (part.mark === null || punctuationMarkState(config, placed, part.mark) !== null))
-    .map((part) => part.text);
-  const ended = standsAtEnd.some((text) => PUNCTUATION_ENDS.includes(text));
-  // “ opens a speech in English and closes one in Georgian and Russian: a text with „ in it closes with “.
-  const low = config.pieces.some((piece) => piece.parts.some((part) => part.type === "mark" && part.text === "„"));
-  const openers = low ? PUNCTUATION_OPENERS.filter((text) => text !== "“") : PUNCTUATION_OPENERS;
-
-  return Array.from({ length: config.places }, (_place, place) => {
-    if (place === 0) return left.some((text) => openers.includes(text));
-    if (place === last && ended) return left.some((text) => PUNCTUATION_CLOSERS.includes(text));
-    return true;
-  });
 }
 
 export type PunctuationTapResult =
@@ -9945,46 +9861,47 @@ export function resolvePunctuationTap(
   return { type: "place", mark: index, complete: missing === 1 };
 }
 
-/** Proportions of the text and the tray. Shares in lines are of a line of the text's writing. */
+/** Proportions of the rings, the text and the tray. Shares in lines are of a line of the text's writing. */
 export const PUNCTUATION_LAYOUT = {
   /** A line of the text's writing is never taller than this, in px. */
   maxLine: 36,
   /**
-   * A line of the text takes this many lines of writing: a finger's row, room for a place's frame; where
+   * A line of the text takes this many lines of writing: a finger's row, room for a place's bar; where
    * the stage has height to spare (a long text is held by the stage's width) up to `maxSpacing`.
    */
   lineSpacing: 1.72,
   maxSpacing: 2,
-  /** Between two words, in lines: every space of one width, room for a place's frame. */
-  gap: 0.36,
   /** The sheet the text is written on: its air round the writing, in lines. */
   sheetPadX: 0.6,
   sheetPadY: 0.3,
-  /** Between the sheet and the tray, in lines, never under `minGap` px. */
+  /** A ring over the sheet, and the air between two, in lines; never smaller than `minRing` px. */
+  ring: 0.56,
+  ringGap: 0.26,
+  minRing: 10,
+  /** Between the rings and the sheet, and the sheet and the tray, in lines, never under `minGap` px. */
+  headGap: 0.3,
   trayGap: 0.5,
   minGap: 6,
-  /** A token of the tray, square: never smaller than `minKey` px (a small finger hits it), else this many lines. */
+  /** A key of the tray, square: never smaller than `minKey` px (a small finger hits it), else this many lines. */
   minKey: 44,
   key: 1.8,
-  /** The smallest a token is made on a stage too short for `minKey`, in px. */
+  /** The smallest a key is made on a stage too short for `minKey`, in px. */
   leastKey: 34,
-  /** Between two tokens, in lines, never under `minKeyGap` px. */
+  /** Between two keys, in lines, never under `minKeyGap` px. */
   keyGap: 0.35,
   minKeyGap: 6,
-  /** A token's mark is drawn on a line of writing this many times the token's side, in its middle. */
+  /** A key's mark is drawn on a line of writing this many times the key's side, in its middle. */
   keyLine: 1.1,
-  /** A place's frame, shown while a token is in hand: its width, its height and its top from the line's box, in lines. */
-  slotWidth: 0.3,
-  slotHeight: 0.66,
-  slotTop: 0.24,
-  /** A token carried is let go on the nearest frame within this many rows of it; farther, it goes back. */
-  dropReach: 1.4,
+  /** Where a place shows it waits: a short bar under its space, its width and height in lines, its top from the line's box. */
+  slotWidth: 0.42,
+  slotHeight: 0.13,
+  slotTop: 0.78,
 } as const;
 
 export type PunctuationLayout = {
   /** The height of a line of the text's writing: its words and marks are drawn at it. */
   line: number;
-  /** The rings of the first version: none now, the tray is the count. */
+  /** Each ring, in `punctuationRings` order. */
   rings: BoardRect[];
   /** The sheet the text is written on. */
   sheet: BoardRect;
@@ -9992,35 +9909,32 @@ export type PunctuationLayout = {
   words: Array<{ text: string; rect: BoardRect }>;
   /** Every mark that stands now — written (`mark` null) or put (its number) — drawn by DrawnText at `line`; `key` is the same in every layout. */
   marks: Array<{ key: string; text: string; mark: number | null; rect: BoardRect }>;
-  /** Each offered place's tap, on each line it touches: its row's height, from the middle of one word to the middle of the next, to the sheet's edge at a line's ends. */
+  /** Each place's tap, on each line it touches: its row's height, from the middle of one word to the middle of the next, to the sheet's edge at a line's ends. */
   hits: Array<{ place: number; rect: BoardRect }>;
-  /** Each offered place's frame, on each line it touches: shown while a token is in hand. */
+  /** Where each place shows it waits, on each line it touches. */
   slots: Array<{ place: number; rect: BoardRect }>;
-  /** Each token of the tray, in `tokens` order. */
+  /** Each key of the tray, in `tray` order. */
   keys: BoardRect[];
-  /** The line of writing a token's mark is drawn on. */
+  /** The line of writing a key's mark is drawn on. */
   keyLine: number;
-  /** The height of a row of the text: how far a token carried reaches a frame. */
-  row: number;
-  /** Around the sheet and the tray. */
+  /** Around the rings, the sheet and the tray. */
   bounds: BoardRect;
 };
 
 /**
- * Where the text and the tray go. The background covers the stage; in what
- * `insets` leave, the tray stands under the sheet, the two as one group a little
- * above the middle. The text is set in lines as a book sets them with every mark
- * in, its spaces of one width, a line of the author's starting a new one, at the
- * biggest writing for which both fit with the tray's tokens a finger wide; then
- * each line is written as it stands with the marks `placed` so far (the
- * example's from the start), from its left, so a mark put moves the words after
- * it on its line and nothing else. Only the places offered
- * (`punctuationOpenPlaces`) have a tap and a frame.
+ * Where the rings, the text and the tray go. The background covers the stage;
+ * in what `insets` leave, the rings stand over the sheet and the tray under it,
+ * the three as one group a little above the middle. The text is set in lines as
+ * a book sets them with every mark in it, a line of the author's starting a new
+ * one, at the biggest writing for which all three fit with the tray's keys a
+ * finger wide; then each line is written as it stands with the marks `placed`
+ * so far (the example's from the start), from its left, so a mark put moves the
+ * words after it on its line and nothing else.
  */
 export function layoutPunctuation(
   stageWidth: number,
   stageHeight: number,
-  config: Pick<PunctuationConfig, "pieces" | "places" | "marks" | "example" | "tokens">,
+  config: Pick<PunctuationConfig, "pieces" | "places" | "marks" | "example" | "tray">,
   insets: SceneInsets = {},
   placed: readonly number[] = [],
 ): PunctuationLayout | null {
@@ -10044,17 +9958,17 @@ export function layoutPunctuation(
   // In lines: what a text advances by, and the room for the outline at a piece's two ends.
   const advance = (text: string) => textLineAdvance(text) / TEXT_ART.lineHeight;
   const pad = TEXT_ART.pad / TEXT_ART.lineHeight;
-  const space = L.gap;
+  const space = advance(" ");
   const shown = (part: PunctuationPart) => part.type === "word" || part.mark === null || punctuationMarkState(config, placed, part.mark) !== null;
   const pieceUnits = (piece: PunctuationPiece, all: boolean) => {
     const parts = piece.parts.filter((part) => all || shown(part));
     return parts.length > 0 ? parts.reduce((sum, part) => sum + advance(part.text), 0) + pad * 2 : 0;
   };
   const finalUnits = config.pieces.map((piece) => pieceUnits(piece, true));
-  const keyCount = config.tokens.length;
-  const open = punctuationOpenPlaces(config, placed);
+  const rings = config.marks.length;
+  const keyCount = config.tray.length;
 
-  // Everything at a line of `line` px, the tokens `minKey` px at least; null when it does not fit.
+  // Everything at a line of `line` px, the keys `minKey` px at least; null when it does not fit.
   const place = (line: number, minKey: number): PunctuationLayout | null => {
     const textRoom = area.width - L.sheetPadX * 2 * line;
     if (textRoom <= 0 || finalUnits.some((units) => units * line > textRoom + 1e-6)) {
@@ -10077,23 +9991,35 @@ export function layoutPunctuation(
     const lineWidths = lines.map((indexes) => indexes.reduce((sum, index, at) => sum + finalUnits[index] + (at > 0 ? space : 0), 0) * line);
     const sheetWidth = Math.max(...lineWidths) + L.sheetPadX * 2 * line;
 
+    const ring = Math.max(L.minRing, L.ring * line);
+    const ringGap = L.ringGap * line;
+    const ringsWidth = rings * ring + (rings - 1) * ringGap;
+    const headGap = Math.max(L.minGap, L.headGap * line);
+
     const key = Math.max(minKey, L.key * line);
     const keyGap = Math.max(L.minKeyGap, L.keyGap * line);
     const perRow = Math.max(1, Math.floor((area.width + keyGap) / (key + keyGap)));
     const keyRows = keyCount > 0 ? Math.ceil(keyCount / perRow) : 0;
     const keysHeight = keyRows > 0 ? keyRows * key + (keyRows - 1) * keyGap : 0;
     const trayGap = keyRows > 0 ? Math.max(L.minGap, L.trayGap * line) : 0;
-    const around = L.sheetPadY * 2 * line + trayGap + keysHeight;
-    if (key > area.width + 1e-6 || around + lines.length * line * L.lineSpacing > area.height + 1e-6) {
+    const around = ring + headGap + L.sheetPadY * 2 * line + trayGap + keysHeight;
+    if (ringsWidth > area.width + 1e-6 || key > area.width + 1e-6 || around + lines.length * line * L.lineSpacing > area.height + 1e-6) {
       return null;
     }
     // The rows take the height to spare, up to `maxSpacing`: a taller row is an easier place to hit.
     const row = Math.min(line * L.maxSpacing, (area.height - around) / lines.length);
     const sheetHeight = lines.length * row + L.sheetPadY * 2 * line;
-    const total = sheetHeight + trayGap + keysHeight;
+    const total = around - L.sheetPadY * 2 * line + sheetHeight;
 
     const top = area.top + (area.height - total) * 0.45;
-    const sheet: BoardRect = { left: area.left + (area.width - sheetWidth) / 2, top, width: sheetWidth, height: sheetHeight };
+    const ringsLeft = area.left + (area.width - ringsWidth) / 2;
+    const ringRects: BoardRect[] = Array.from({ length: rings }, (_item, index) => ({
+      left: ringsLeft + index * (ring + ringGap),
+      top,
+      width: ring,
+      height: ring,
+    }));
+    const sheet: BoardRect = { left: area.left + (area.width - sheetWidth) / 2, top: top + ring + headGap, width: sheetWidth, height: sheetHeight };
     const padX = L.sheetPadX * line;
     const padY = L.sheetPadY * line;
     const rowTop = (lineIndex: number) => sheet.top + padY + lineIndex * row;
@@ -10134,7 +10060,7 @@ export function layoutPunctuation(
       shownOnLine.push(onLine);
     });
 
-    // The places: a tap from the middle of a word to the middle of the next, a frame in the space between.
+    // The places: a tap from the middle of a word to the middle of the next, a bar in the space between.
     const band = (lineIndex: number) => {
       const bandTop = lineIndex === 0 ? sheet.top : rowTop(lineIndex);
       const bandBottom = lineIndex === lines.length - 1 ? sheet.top + sheet.height : rowTop(lineIndex) + row;
@@ -10161,7 +10087,6 @@ export function layoutPunctuation(
     const slots: PunctuationLayout["slots"] = [];
     const wordCount = config.places - 1;
     for (let placeIndex = 0; placeIndex < config.places; placeIndex += 1) {
-      if (!open[placeIndex]) continue;
       const before = placeIndex - 1;
       const after = placeIndex < wordCount ? placeIndex : -1;
       if (before >= 0 && after >= 0 && wordLine[before] === wordLine[after]) {
@@ -10193,12 +10118,12 @@ export function layoutPunctuation(
       }
     }
 
-    const boundsLeft = Math.min(sheet.left, ...keys.map((rect) => rect.left));
-    const boundsRight = Math.max(sheet.left + sheet.width, ...keys.map((rect) => rect.left + rect.width));
+    const boundsLeft = Math.min(ringsLeft, sheet.left, ...keys.map((rect) => rect.left));
+    const boundsRight = Math.max(ringsLeft + ringsWidth, sheet.left + sheet.width, ...keys.map((rect) => rect.left + rect.width));
 
     return {
       line,
-      rings: [],
+      rings: ringRects,
       sheet,
       words,
       marks,
@@ -10206,7 +10131,6 @@ export function layoutPunctuation(
       slots,
       keys,
       keyLine: key * L.keyLine,
-      row,
       bounds: { left: boundsLeft, top, width: boundsRight - boundsLeft, height: total },
     };
   };
@@ -10222,7 +10146,7 @@ export function layoutPunctuation(
     return low > 1 ? place(low, minKey) : null;
   };
 
-  // A stage too short for tokens a finger wide takes them smaller rather than none.
+  // A stage too short for keys a finger wide takes them smaller rather than none.
   return search(L.minKey) ?? search(L.leastKey);
 }
 
@@ -10230,26 +10154,6 @@ export function layoutPunctuation(
 export function punctuationPlaceAt(layout: Pick<PunctuationLayout, "hits">, x: number, y: number): number {
   const hit = layout.hits.find(({ rect }) => x >= rect.left && x <= rect.left + rect.width && y >= rect.top && y <= rect.top + rect.height);
   return hit ? hit.place : -1;
-}
-
-/**
- * The place a token carried is let go on: the frame nearest the point where the
- * token is drawn (across a line counting less than up and down), within
- * `dropReach` rows of it; -1 when none is so near, and the token goes back.
- */
-export function punctuationDropPlace(layout: Pick<PunctuationLayout, "slots" | "row">, x: number, y: number): number {
-  let best = -1;
-  let bestDistance = Number.POSITIVE_INFINITY;
-  for (const { place, rect } of layout.slots) {
-    const dx = Math.abs(rect.left + rect.width / 2 - x);
-    const dy = Math.abs(rect.top + rect.height / 2 - y);
-    const distance = dx + dy * 2.5;
-    if (dy <= layout.row * PUNCTUATION_LAYOUT.dropReach && dx <= layout.row * 3 && distance < bestDistance) {
-      best = place;
-      bestDistance = distance;
-    }
-  }
-  return best;
 }
 
 // --- table_fill: a table filled from a bank of words -------------------------
@@ -19589,8 +19493,9 @@ export const GAME_GESTURES = {
   "text-gaps": "tap",
   // A word or a sentence of the text is tapped where it stands: nothing goes anywhere.
   "text-find": "pick",
-  // A token of the tray is carried into the text (a token tapped, then a place, does the same): owner, 2026-12-07.
-  punctuation: "drag",
+  // A mark tapped in the tray goes to the place tapped in the text. Once a mark is chosen — a tray of one kind has it
+  // chosen from the start — the hand taps the places (their underscores), never the mark (owner, 2026-12-07).
+  punctuation: "tap",
   // A word tapped in the bank goes to the cell tapped in the table.
   "table-fill": "tap",
   // A key types its letter into the row chosen: nothing goes anywhere.
