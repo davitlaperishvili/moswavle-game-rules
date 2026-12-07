@@ -49,8 +49,8 @@ var __importStar = (this && this.__importStar) || (function () {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.WORD_DICTATION_LAYOUT = exports.WORD_DICTATION_ENTER = exports.WORD_DICTATION_ERASE = exports.WORD_DICTATION_LETTERS = exports.WORD_BUILD_LAYOUT = exports.WORD_BUILD_LETTER_UNITS = exports.WORD_BUILD_EXTRA_MAX = exports.WORD_BUILD_LETTERS_MAX = exports.WORD_BUILD_LETTERS_MIN = exports.MATH_INPUT_LAYOUT = exports.MATH_INPUT_DIGITS_MIN = exports.MATH_INPUT_KEYS = exports.TEXT_CHOICE_LAYOUT = exports.TEXT_CHOICE_ANSWERS_MAX = exports.TEXT_CHOICE_ANSWERS_MIN = exports.MEMORY_CARD_FACE = exports.TEXT_ART = exports.LETTER_ALPHABETS = exports.LETTER_TONE_COUNT = exports.MATH_EQUATION_LAYOUT = exports.MATH_NUMBER_SPACE = exports.MATH_EQUATION_TERMS_MAX = exports.MATH_EQUATION_NUMBER_MAX = exports.MATH_EQUATION_PICTURES_MAX = exports.MATH_EQUATION_CHOICES_MAX = exports.MATH_EQUATION_CHOICES_MIN = exports.MATH_EQUATION_BLANKS_MAX = exports.CONNECT_PAIRS_CARD = exports.CONNECT_PAIRS_LAYOUT = exports.CONNECT_PAIRS_MAX = exports.GAME_TIMINGS = exports.SHADOW_MATCH_MISS_TOLERANCE = exports.SHADOW_MATCH_DROP_TOLERANCE = exports.MEMORY_CARD_COLORS = exports.MEMORY_CARD_MAX_SIDE = exports.IMAGE_ORDER_TILE_MAX = exports.SORT_BINS_TILE_MAX = exports.DEFAULT_CATCH_CORRECT_ITEMS = exports.CATCH_CORRECT_MAX_FALL_MS = exports.CATCH_CORRECT_MIN_FALL_MS = exports.CATCH_CORRECT_MIN_FREQUENCY_MS = exports.FAILURE_REASON = exports.SVG_ASSEMBLE_CARD = exports.SCENE_SAFE_AREA = exports.fitCountPickBoard = exports.ANSWER_CHAIN = exports.ANSWER_CHOICE_STACK = exports.PICTURE_COPIES_GAP = exports.CATCH_CORRECT_COPIES_MAX = exports.PICTURE_COPIES_MAX = void 0;
 exports.WORD_FORM_ERASE = exports.WORD_FORM_SPARE_LETTERS = exports.WORD_FORM_SENTENCE_WORDS_MAX = exports.WORD_FORM_LETTERS = exports.WORD_FORM_SENTENCES = exports.CROSSWORD_LAYOUT = exports.CROSSWORD_ERASE = exports.CROSSWORD_COLUMNS_MAX = exports.CROSSWORD_QUESTION_WORDS_MAX = exports.CROSSWORD_WORD_LETTERS = exports.CROSSWORD_KEY_LETTERS = exports.TABLE_FILL_LAYOUT = exports.TABLE_FILL_TALL_ROW_LETTERS_MAX = exports.TABLE_FILL_ROW_LETTERS_MAX = exports.TABLE_FILL_WORD_LETTERS_MAX = exports.TABLE_FILL_CELL_WORDS_MAX = exports.TABLE_FILL_EXTRA_MAX = exports.TABLE_FILL_EXTRA_MIN = exports.TABLE_FILL_CELLS_MAX = exports.TABLE_FILL_CELLS_MIN = exports.TABLE_FILL_COLUMNS_MAX = exports.TABLE_FILL_ROWS_MAX = exports.TABLE_FILL_ROWS_MIN = exports.PUNCTUATION_LAYOUT = exports.PUNCTUATION_LINES_MAX = exports.PUNCTUATION_WORDS_MAX = exports.PUNCTUATION_EXTRA_MAX = exports.PUNCTUATION_MARKS_MAX = exports.PUNCTUATION_MARKS_MIN = exports.PUNCTUATION_MARKS = exports.TEXT_FIND_LAYOUT = exports.TEXT_FIND_TARGET_WORDS_MAX = exports.TEXT_FIND_SENTENCE_TARGETS_MAX = exports.TEXT_FIND_WORD_TARGETS_MAX = exports.TEXT_FIND_SENTENCE_WORDS_MAX = exports.TEXT_FIND_WORDS_MAX = exports.TEXT_GAPS_LAYOUT = exports.TEXT_GAPS_WORDS_MAX = exports.TEXT_GAPS_EXTRA_MAX = exports.TEXT_GAPS_GAPS_MAX = exports.TEXT_GAPS_GAPS_MIN = exports.TEXT_ORDER_LAYOUT = exports.TEXT_ORDER_CHARS_MAX = exports.TEXT_ORDER_STRIPS_MAX = exports.TEXT_ORDER_STRIPS_MIN = exports.LETTER_TRACE_LAYOUT = exports.LETTER_TRACE = exports.LETTER_TRACE_GUIDES = exports.LETTER_TRACE_LETTERS_MAX = exports.LETTER_TRACE_ROUNDS = void 0;
-exports.STORY_SCENE_PIECES = exports.MAP_PLACE_LAYOUT = exports.MAP_PLACE_ITEMS = exports.SPOT_DIFFERENCE_LAYOUT = exports.SPOT_DIFFERENCE_COUNT = exports.SPOT_DIFFERENCE_KINDS = exports.FIND_IN_SCENE_LAYOUT = exports.FIND_IN_SCENE_TARGETS = exports.CHART_READ_LAYOUT = exports.CHART_KEY_WORDS = exports.CHART_WORDS = exports.CHART_BAR_COLORS = exports.CHART_READ_SIZE = exports.GRID_ROUTE_LAYOUT = exports.GRID_DIRECTIONS = exports.GRID_ROUTE_SIZE = exports.TRUE_FALSE_LAYOUT = exports.TRUE_FALSE_STATEMENTS = exports.NUMBER_LINE_LAYOUT = exports.NUMBER_LINE_TICKS_MAX = exports.WORD_SORT_LAYOUT = exports.WORD_SORT_WORDS = exports.WORD_SORT_BINS = exports.SYLLABLE_BUILD_LAYOUT = exports.SYLLABLE_BUILD_EXTRA_MAX = exports.SYLLABLE_BUILD_SYLLABLES = exports.SENTENCE_BUILD_LAYOUT = exports.SENTENCE_BUILD_EXTRA_MAX = exports.SENTENCE_BUILD_WORDS_MAX = exports.FRACTION_PICK_LAYOUT = exports.FRACTION_PICK_OPTIONS = exports.FRACTION_PARTS = exports.CLOCK_SET_LAYOUT = exports.CLOCK_READ_OPTIONS = exports.CLOCK_MINUTE_STEP = exports.MONEY_PAY_LAYOUT = exports.MONEY_WORDS = exports.MONEY_PAY_PIECES_MAX = exports.MONEY_DENOMINATIONS = exports.WORD_PROBLEM_LAYOUT = exports.READING_TEXT_LAYOUT = exports.READING_TEXT_ANSWERS_MAX = exports.READING_TEXT_ANSWERS_MIN = exports.READING_TEXT_QUESTIONS_MAX = exports.LABEL_DIAGRAM_LAYOUT = exports.LABEL_DIAGRAM_LABELS_MAX = exports.LABEL_DIAGRAM_PARTS_MAX = exports.LABEL_DIAGRAM_PARTS_MIN = exports.WORD_FORM_LAYOUT = exports.WORD_FORM_ENTER = void 0;
-exports.panorama = exports.GESTURE_HINT = exports.GAME_GESTURES = exports.GAME_TIMINGS_BY_KIND = exports.GAME_KIND_KEYS = exports.SOUND_MATCH_LAYOUT = exports.SOUND_MATCH_RIGHT = exports.SOUND_MATCH_ANSWERS = exports.HIDDEN_LIGHT_LAYOUT = exports.HIDDEN_LIGHT_ANSWERS = exports.HIDDEN_LIGHT_QUESTIONS = exports.STORY_SCENE_LAYOUT = void 0;
+exports.MAP_PLACE_ITEMS = exports.PEEK_REVEAL_LAYOUT = exports.PEEK_REVEAL = exports.SPOT_DIFFERENCE_LAYOUT = exports.SPOT_DIFFERENCE_COUNT = exports.SPOT_DIFFERENCE_KINDS = exports.FIND_IN_SCENE_LAYOUT = exports.FIND_IN_SCENE_TARGETS = exports.CHART_READ_LAYOUT = exports.CHART_KEY_WORDS = exports.CHART_WORDS = exports.CHART_BAR_COLORS = exports.CHART_READ_SIZE = exports.GRID_ROUTE_LAYOUT = exports.GRID_DIRECTIONS = exports.GRID_ROUTE_SIZE = exports.TRUE_FALSE_LAYOUT = exports.TRUE_FALSE_STATEMENTS = exports.NUMBER_LINE_LAYOUT = exports.NUMBER_LINE_TICKS_MAX = exports.WORD_SORT_LAYOUT = exports.WORD_SORT_WORDS = exports.WORD_SORT_BINS = exports.SYLLABLE_BUILD_LAYOUT = exports.SYLLABLE_BUILD_EXTRA_MAX = exports.SYLLABLE_BUILD_SYLLABLES = exports.SENTENCE_BUILD_LAYOUT = exports.SENTENCE_BUILD_EXTRA_MAX = exports.SENTENCE_BUILD_WORDS_MAX = exports.FRACTION_PICK_LAYOUT = exports.FRACTION_PICK_OPTIONS = exports.FRACTION_PARTS = exports.CLOCK_SET_LAYOUT = exports.CLOCK_READ_OPTIONS = exports.CLOCK_MINUTE_STEP = exports.MONEY_PAY_LAYOUT = exports.MONEY_WORDS = exports.MONEY_PAY_PIECES_MAX = exports.MONEY_DENOMINATIONS = exports.WORD_PROBLEM_LAYOUT = exports.READING_TEXT_LAYOUT = exports.READING_TEXT_ANSWERS_MAX = exports.READING_TEXT_ANSWERS_MIN = exports.READING_TEXT_QUESTIONS_MAX = exports.LABEL_DIAGRAM_LAYOUT = exports.LABEL_DIAGRAM_LABELS_MAX = exports.LABEL_DIAGRAM_PARTS_MAX = exports.LABEL_DIAGRAM_PARTS_MIN = exports.WORD_FORM_LAYOUT = exports.WORD_FORM_ENTER = void 0;
+exports.panorama = exports.GESTURE_HINT = exports.GAME_GESTURES = exports.GAME_TIMINGS_BY_KIND = exports.GAME_KIND_KEYS = exports.SOUND_MATCH_LAYOUT = exports.SOUND_MATCH_RIGHT = exports.SOUND_MATCH_ANSWERS = exports.HIDDEN_LIGHT_LAYOUT = exports.HIDDEN_LIGHT_ANSWERS = exports.HIDDEN_LIGHT_QUESTIONS = exports.STORY_SCENE_LAYOUT = exports.STORY_SCENE_PIECES = exports.MAP_PLACE_LAYOUT = void 0;
 exports.normalizePictureCopies = normalizePictureCopies;
 exports.layoutPictureCopies = layoutPictureCopies;
 exports.getRuntimeConfig = getRuntimeConfig;
@@ -290,6 +290,11 @@ exports.normalizeSpotDifferenceConfig = normalizeSpotDifferenceConfig;
 exports.layoutSpotDifference = layoutSpotDifference;
 exports.spotDifferenceCopyAt = spotDifferenceCopyAt;
 exports.resolveSpotDifferenceTap = resolveSpotDifferenceTap;
+exports.peekRevealOrder = peekRevealOrder;
+exports.normalizePeekRevealConfig = normalizePeekRevealConfig;
+exports.peekRevealTileMs = peekRevealTileMs;
+exports.resolvePeekRevealTap = resolvePeekRevealTap;
+exports.layoutPeekReveal = layoutPeekReveal;
 exports.normalizeMapPlaceConfig = normalizeMapPlaceConfig;
 exports.resolveMapPlaceDrop = resolveMapPlaceDrop;
 exports.layoutMapPlace = layoutMapPlace;
@@ -1342,6 +1347,16 @@ function resolveGameKind(type, config) {
         "find_the_differences",
     ].includes(normalizedType)) {
         return "spot-difference";
+    }
+    if ([
+        "peek_reveal",
+        "peekreveal",
+        "peek",
+        "who_is_hiding",
+        "tiles_reveal",
+        "reveal_tiles",
+    ].includes(normalizedType)) {
+        return "peek-reveal";
     }
     if ([
         "map_place",
@@ -4053,6 +4068,13 @@ exports.GAME_TIMINGS = {
      * last one is seen for `successSettleMs` before the game ends.
      */
     spotDifference: { wrongFeedbackMs: 650, foundMs: 500, successSettleMs: 900, livesOutDelayMs: 320 },
+    /**
+     * A tile turns over in `tileFlipMs`; a wrong card shakes for `wrongFeedbackMs`,
+     * crossed out from then on. The right one clears the tiles left one after
+     * another, `clearStaggerMs` apart, and the picture, whole, says its name
+     * over `successSettleMs` before the game ends.
+     */
+    peekReveal: { tileFlipMs: 380, wrongFeedbackMs: 650, clearStaggerMs: 45, successSettleMs: 1600, livesOutDelayMs: 320 },
     /**
      * A card put on its pin flies there over `flyMs`; one on another pin shakes
      * it for `wrongFeedbackMs` and goes back. The last one put waits `successSettleMs`.
@@ -12929,6 +12951,231 @@ function resolveSpotDifferenceTap(layout, found, stageX, stageY) {
     }
     return { type: "found", id: fresh.id, complete: found.length + 1 === total };
 }
+// --- peek_reveal: a picture under tiles that open one by one --------------------
+//
+// The riddles mini-course's «ვინ იმალება?» (owner, 2026-12-07, on an interactive
+// mock). A library picture lies whole on a light card under tiles — 2×2, 3×3 or
+// 4×4 by age — that open by themselves one after another once the instruction
+// has been said, in a random order or in the author's (the telling part last).
+// At the right stand two to four cards; a tap on the right one at any moment
+// clears every tile and the picture says its name; a wrong one is crossed out,
+// costs a life and opens a tile at once as help (owner, same day).
+exports.PEEK_REVEAL = {
+    grids: [2, 3, 4],
+    /**
+     * Milliseconds between two tiles, by the grid: the whole picture is open in
+     * about 5, 14 and 29 seconds (owner, 2026-12-07: "by age", on the mock).
+     */
+    tileMs: { 2: 1200, 3: 1500, 4: 1800 },
+    /** The next tile glows this long before it opens. */
+    soonMs: 500,
+    /** A wrong card opens the next tile at once (owner, 2026-12-07). */
+    helpAfterMistake: true,
+    minAnswers: 2,
+    maxAnswers: 4,
+};
+function normalizePeekRevealGrid(value) {
+    const number = Math.round(extractNumber(value) ?? 3);
+    return exports.PEEK_REVEAL.grids.includes(number) ? number : 3;
+}
+/**
+ * The order the tiles open in. The author writes the tiles' numbers from 1,
+ * row by row ("13 14 9 10 …" or a list); an order that is not every tile once
+ * is no order, and the tiles are shuffled instead.
+ */
+function peekRevealOrder(grid, authored) {
+    const count = grid * grid;
+    const raw = Array.isArray(authored)
+        ? authored
+        : typeof authored === "string"
+            ? authored.split(/[^0-9]+/).filter((part) => part !== "")
+            : [];
+    const order = raw.map((value) => Math.round(extractNumber(value) ?? 0) - 1);
+    const valid = order.length === count && order.every((tile) => tile >= 0 && tile < count) && new Set(order).size === count;
+    if (valid) {
+        return { order, authored: true };
+    }
+    return { order: shuffle(Array.from({ length: count }, (_value, index) => index)), authored: false };
+}
+function normalizePeekRevealConfig(game, config) {
+    const rawAnswers = Array.isArray(config.answers) ? config.answers : extractOptionsSource(config);
+    const answers = shuffle(rawAnswers
+        .map((answer, index) => {
+        const record = asRecord(answer);
+        const image = record
+            ? extractMediaUrl(record.image) ?? extractMediaUrl(record.image_url) ?? extractMediaUrl(record.picture)
+            : extractMediaUrl(answer);
+        if (!image) {
+            return null;
+        }
+        return {
+            id: record ? extractText(record.id) ?? `${game.id}-answer-${index}` : `${game.id}-answer-${index}`,
+            image,
+            label: record ? extractText(record.label) ?? extractText(record.title) ?? null : null,
+            isCorrect: record ? extractBoolean(record.is_correct) ?? extractBoolean(record.correct) ?? false : false,
+        };
+    })
+        .filter((answer) => Boolean(answer))
+        .slice(0, exports.PEEK_REVEAL.maxAnswers));
+    // One right card: the first one marked, the others plain.
+    const right = answers.find((answer) => answer.isCorrect) ?? null;
+    for (const answer of answers) {
+        answer.isCorrect = answer === right;
+    }
+    const grid = normalizePeekRevealGrid(config.pk_grid ?? config.grid);
+    const { order, authored } = peekRevealOrder(grid, config.pk_order ?? config.order);
+    const picture = extractMediaUrl(config.pk_image) ?? extractMediaUrl(config.picture) ?? right?.image ?? null;
+    const width = extractNumber(config.pk_image_width ?? config.picture_width);
+    const height = extractNumber(config.pk_image_height ?? config.picture_height);
+    const bg = normalizeBackground(config);
+    return {
+        picture,
+        pictureAspect: width && height && width > 0 && height > 0 ? width / height : 1,
+        grid,
+        order,
+        authoredOrder: authored,
+        answers,
+        correctOptionId: right?.id ?? null,
+        bg_image: bg,
+        time_limit: extractNumber(config.time_limit) ?? DEFAULT_ANSWER_CHOICE_TIME_LIMIT,
+        lives: Math.max(1, Math.floor(extractNumber(config.lives) ?? 3)),
+        imageUris: [bg, picture, ...answers.map((answer) => answer.image)].filter((uri, index, all) => typeof uri === "string" && uri !== "" && all.indexOf(uri) === index),
+    };
+}
+/** Milliseconds between two tiles of a grid. */
+function peekRevealTileMs(grid) {
+    return exports.PEEK_REVEAL.tileMs[grid];
+}
+function resolvePeekRevealTap(config, crossedOut, answerId, done = false) {
+    if (done || crossedOut.includes(answerId) || !config.answers.some((answer) => answer.id === answerId)) {
+        return { type: "ignored" };
+    }
+    if (answerId === config.correctOptionId) {
+        return { type: "right" };
+    }
+    return { type: "wrong", openTile: exports.PEEK_REVEAL.helpAfterMistake };
+}
+exports.PEEK_REVEAL_LAYOUT = {
+    /** Room round everything, and between the cards, of the stage's short side within these in px. */
+    margin: 0.04,
+    minMargin: 8,
+    maxMargin: 22,
+    gap: 0.035,
+    minGap: 8,
+    maxGap: 18,
+    /** The cards: a column for two or three, a square of two by two for four (owner, 2026-12-07). */
+    columnShare: 0.24,
+    squareShare: 0.2,
+    maxCard: 190,
+    /** The room between the cards and the board, of a gap. */
+    boardGap: 1.4,
+    /** The light card's padding round the picture, of its room's short side. */
+    pad: 0.07,
+};
+/**
+ * Where everything of the tiles game goes. The cards stand at the right —
+ * a column for two or three, a square for four — and the board takes the
+ * room left of them, the picture whole on it, never cropped (the picture is
+ * the riddle). The board keeps clear of the phone's edges (`insets`) and of
+ * the player's buttons on the stage (`controls`, the voice in its corner):
+ * round each one it takes the room beside it or the room above it, whichever
+ * holds the bigger board.
+ */
+function layoutPeekReveal(stageWidth, stageHeight, config, insets = {}, controls = []) {
+    const L = exports.PEEK_REVEAL_LAYOUT;
+    const count = config.answers.length;
+    if (count === 0 || stageWidth <= 0 || stageHeight <= 0) {
+        return null;
+    }
+    const short = Math.min(stageWidth, stageHeight);
+    const margin = clampNumber(short * L.margin, L.minMargin, L.maxMargin);
+    const gap = clampNumber(short * L.gap, L.minGap, L.maxGap);
+    const frame = {
+        left: (insets.left ?? 0) + margin,
+        top: (insets.top ?? 0) + margin,
+        width: Math.max(stageWidth - (insets.left ?? 0) - (insets.right ?? 0) - margin * 2, 1),
+        height: Math.max(stageHeight - (insets.top ?? 0) - (insets.bottom ?? 0) - margin * 2, 1),
+    };
+    const columns = count >= 4 ? 2 : 1;
+    const rows = Math.ceil(count / columns);
+    const cardSize = Math.max(Math.min((frame.height - (rows - 1) * gap) / rows, stageWidth * (columns === 2 ? L.squareShare : L.columnShare), L.maxCard), 1);
+    const cardsWidth = columns * cardSize + (columns - 1) * gap;
+    const cardsHeight = rows * cardSize + (rows - 1) * gap;
+    const cardsLeft = frame.left + frame.width - cardsWidth;
+    const cardsTop = frame.top + (frame.height - cardsHeight) / 2;
+    const cards = config.answers.map((_answer, index) => ({
+        left: cardsLeft + (index % columns) * (cardSize + gap),
+        top: cardsTop + Math.floor(index / columns) * (cardSize + gap),
+        width: cardSize,
+        height: cardSize,
+    }));
+    // The board's room, then round each control: beside it or above it.
+    let rooms = [{
+            left: frame.left,
+            top: frame.top,
+            width: Math.max(cardsLeft - gap * L.boardGap - frame.left, 1),
+            height: frame.height,
+        }];
+    for (const control of controls) {
+        rooms = rooms.flatMap((room) => {
+            const right = room.left + room.width;
+            const bottom = room.top + room.height;
+            const overlaps = control.left < right && control.left + control.width > room.left
+                && control.top < bottom && control.top + control.height > room.top;
+            if (!overlaps) {
+                return [room];
+            }
+            const beside = control.left + control.width + gap / 2;
+            const above = control.top - gap / 2;
+            return [
+                { left: beside, top: room.top, width: right - beside, height: room.height },
+                { left: room.left, top: room.top, width: room.width, height: above - room.top },
+            ].filter((rect) => rect.width > 0 && rect.height > 0);
+        });
+    }
+    if (rooms.length === 0) {
+        rooms = [{ left: frame.left, top: frame.top, width: Math.max(cardsLeft - gap - frame.left, 1), height: frame.height }];
+    }
+    const aspect = config.pictureAspect > 0 && Number.isFinite(config.pictureAspect) ? config.pictureAspect : 1;
+    let best = null;
+    for (const room of rooms) {
+        const pad = L.pad * Math.min(room.width, room.height);
+        const spaceWidth = Math.max(room.width - pad * 2, 1);
+        const spaceHeight = Math.max(room.height - pad * 2, 1);
+        let width = spaceWidth;
+        let height = width / aspect;
+        if (height > spaceHeight) {
+            height = spaceHeight;
+            width = height * aspect;
+        }
+        const board = {
+            left: room.left + (room.width - width - pad * 2) / 2,
+            top: room.top + (room.height - height - pad * 2) / 2,
+            width: width + pad * 2,
+            height: height + pad * 2,
+        };
+        const picture = { left: board.left + pad, top: board.top + pad, width, height };
+        if (!best || width * height > best.picture.width * best.picture.height) {
+            best = { board, picture };
+        }
+    }
+    if (!best) {
+        return null;
+    }
+    const grid = config.grid;
+    const tiles = [];
+    for (let row = 0; row < grid; row += 1) {
+        for (let column = 0; column < grid; column += 1) {
+            tiles.push({
+                left: best.picture.left + (column * best.picture.width) / grid,
+                top: best.picture.top + (row * best.picture.height) / grid,
+                width: best.picture.width / grid,
+                height: best.picture.height / grid,
+            });
+        }
+    }
+    return { board: best.board, picture: best.picture, tiles, cards, cardSize, columns };
+}
 // --- map_place: pictures put on their places on a map ---------------------------
 //
 // A map or a plan shown whole, like label_diagram's sheet — never cropped,
@@ -13733,6 +13980,7 @@ exports.GAME_KIND_KEYS = {
     "chart-read": "chartRead",
     "find-in-scene": "findInScene",
     "spot-difference": "spotDifference",
+    "peek-reveal": "peekReveal",
     "map-place": "mapPlace",
     "story-scene": "storyScene",
     "hidden-light": "hiddenLight",
@@ -13782,6 +14030,7 @@ exports.GAME_TIMINGS_BY_KIND = {
     "chart-read": exports.GAME_TIMINGS.chartRead,
     "find-in-scene": exports.GAME_TIMINGS.findInScene,
     "spot-difference": exports.GAME_TIMINGS.spotDifference,
+    "peek-reveal": exports.GAME_TIMINGS.peekReveal,
     "map-place": exports.GAME_TIMINGS.mapPlace,
     "story-scene": exports.GAME_TIMINGS.storyScene,
     "hidden-light": exports.GAME_TIMINGS.hiddenLight,
@@ -13844,6 +14093,7 @@ exports.GAME_GESTURES = {
     "chart-read": "pick",
     "find-in-scene": "pick",
     "spot-difference": "pick",
+    "peek-reveal": "pick",
     "map-place": "drag",
     "story-scene": "tap",
     "hidden-light": "pick",

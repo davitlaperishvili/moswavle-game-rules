@@ -43,7 +43,7 @@ export type SuccessState = {
     pointsBase: number;
     isFirstAttemptBonus: boolean;
 };
-export type RuntimeGameKind = "catch-correct" | "shadow-match" | "memory-cards" | "images_order" | "drag-drop-match" | "select-option" | "answer-choice" | "svg-assemble" | "jigsaw" | "count-pick" | "pattern-next" | "sort-bins" | "size-order" | "connect-pairs" | "math-equation" | "text-choice" | "math-input" | "word-build" | "label-diagram" | "reading-text" | "word-problem" | "money-pay" | "clock-set" | "fraction-pick" | "sentence-build" | "syllable-build" | "word-dictation" | "letter-trace" | "text-order" | "text-gaps" | "text-find" | "punctuation" | "table-fill" | "crossword" | "word-form" | "word-sort" | "number-line" | "true-false" | "grid-route" | "chart-read" | "find-in-scene" | "spot-difference" | "map-place" | "story-scene" | "hidden-light" | "sound-match" | "generic";
+export type RuntimeGameKind = "catch-correct" | "shadow-match" | "memory-cards" | "images_order" | "drag-drop-match" | "select-option" | "answer-choice" | "svg-assemble" | "jigsaw" | "count-pick" | "pattern-next" | "sort-bins" | "size-order" | "connect-pairs" | "math-equation" | "text-choice" | "math-input" | "word-build" | "label-diagram" | "reading-text" | "word-problem" | "money-pay" | "clock-set" | "fraction-pick" | "sentence-build" | "syllable-build" | "word-dictation" | "letter-trace" | "text-order" | "text-gaps" | "text-find" | "punctuation" | "table-fill" | "crossword" | "word-form" | "word-sort" | "number-line" | "true-false" | "grid-route" | "chart-read" | "find-in-scene" | "spot-difference" | "peek-reveal" | "map-place" | "story-scene" | "hidden-light" | "sound-match" | "generic";
 export type AnswerChoiceOption = {
     id: string;
     image: string;
@@ -1648,6 +1648,19 @@ export declare const GAME_TIMINGS: {
         readonly wrongFeedbackMs: 650;
         readonly foundMs: 500;
         readonly successSettleMs: 900;
+        readonly livesOutDelayMs: 320;
+    };
+    /**
+     * A tile turns over in `tileFlipMs`; a wrong card shakes for `wrongFeedbackMs`,
+     * crossed out from then on. The right one clears the tiles left one after
+     * another, `clearStaggerMs` apart, and the picture, whole, says its name
+     * over `successSettleMs` before the game ends.
+     */
+    readonly peekReveal: {
+        readonly tileFlipMs: 380;
+        readonly wrongFeedbackMs: 650;
+        readonly clearStaggerMs: 45;
+        readonly successSettleMs: 1600;
         readonly livesOutDelayMs: 320;
     };
     /**
@@ -5664,6 +5677,109 @@ export type SpotDifferenceTapResult =
  * rooms meet, the nearer middle wins, one not found yet before one that is.
  */
 export declare function resolveSpotDifferenceTap(layout: Pick<SpotDifferenceLayout, "copies" | "differences" | "strip">, found: readonly string[], stageX: number, stageY: number): SpotDifferenceTapResult;
+export declare const PEEK_REVEAL: {
+    readonly grids: readonly [2, 3, 4];
+    /**
+     * Milliseconds between two tiles, by the grid: the whole picture is open in
+     * about 5, 14 and 29 seconds (owner, 2026-12-07: "by age", on the mock).
+     */
+    readonly tileMs: {
+        readonly 2: 1200;
+        readonly 3: 1500;
+        readonly 4: 1800;
+    };
+    /** The next tile glows this long before it opens. */
+    readonly soonMs: 500;
+    /** A wrong card opens the next tile at once (owner, 2026-12-07). */
+    readonly helpAfterMistake: true;
+    readonly minAnswers: 2;
+    readonly maxAnswers: 4;
+};
+export type PeekRevealGrid = (typeof PEEK_REVEAL.grids)[number];
+export type PeekRevealConfig = {
+    /** The picture under the tiles: the author's, else the right card's. */
+    picture: string | null;
+    /** Its width over its height, as the server measured it; 1 when unknown. */
+    pictureAspect: number;
+    grid: PeekRevealGrid;
+    /** The tiles in the order they open, numbered from 0 row by row. */
+    order: number[];
+    /** The order is the author's, not shuffled. */
+    authoredOrder: boolean;
+    /** Shuffled, as every answer game's cards. */
+    answers: AnswerChoiceOption[];
+    correctOptionId: string | null;
+    bg_image: string | null;
+    time_limit: number;
+    lives: number;
+    /** Everything the child must see before the clock runs. */
+    imageUris: string[];
+};
+/**
+ * The order the tiles open in. The author writes the tiles' numbers from 1,
+ * row by row ("13 14 9 10 …" or a list); an order that is not every tile once
+ * is no order, and the tiles are shuffled instead.
+ */
+export declare function peekRevealOrder(grid: PeekRevealGrid, authored: unknown): {
+    order: number[];
+    authored: boolean;
+};
+export declare function normalizePeekRevealConfig(game: AuthoredGame, config: Record<string, unknown>): PeekRevealConfig;
+/** Milliseconds between two tiles of a grid. */
+export declare function peekRevealTileMs(grid: PeekRevealGrid): number;
+/**
+ * What a tap on a card does. The right card wins; a wrong one costs a life and,
+ * as help, opens the next tile at once; a card crossed out already, or any tap
+ * once the game is decided, is nothing.
+ */
+export type PeekRevealTapResult = {
+    type: "right";
+} | {
+    type: "wrong";
+    openTile: boolean;
+} | {
+    type: "ignored";
+};
+export declare function resolvePeekRevealTap(config: Pick<PeekRevealConfig, "answers" | "correctOptionId">, crossedOut: readonly string[], answerId: string, done?: boolean): PeekRevealTapResult;
+export declare const PEEK_REVEAL_LAYOUT: {
+    /** Room round everything, and between the cards, of the stage's short side within these in px. */
+    readonly margin: 0.04;
+    readonly minMargin: 8;
+    readonly maxMargin: 22;
+    readonly gap: 0.035;
+    readonly minGap: 8;
+    readonly maxGap: 18;
+    /** The cards: a column for two or three, a square of two by two for four (owner, 2026-12-07). */
+    readonly columnShare: 0.24;
+    readonly squareShare: 0.2;
+    readonly maxCard: 190;
+    /** The room between the cards and the board, of a gap. */
+    readonly boardGap: 1.4;
+    /** The light card's padding round the picture, of its room's short side. */
+    readonly pad: 0.07;
+};
+export type PeekRevealLayout = {
+    /** The light card the picture lies on, in stage pixels. */
+    board: BoardRect;
+    /** The picture on it, in stage pixels: its own box, contained. */
+    picture: BoardRect;
+    /** The tiles over the picture, numbered from 0 row by row, in stage pixels. */
+    tiles: BoardRect[];
+    /** The answer cards, in `config.answers` order, in stage pixels. */
+    cards: BoardRect[];
+    cardSize: number;
+    columns: 1 | 2;
+};
+/**
+ * Where everything of the tiles game goes. The cards stand at the right —
+ * a column for two or three, a square for four — and the board takes the
+ * room left of them, the picture whole on it, never cropped (the picture is
+ * the riddle). The board keeps clear of the phone's edges (`insets`) and of
+ * the player's buttons on the stage (`controls`, the voice in its corner):
+ * round each one it takes the room beside it or the room above it, whichever
+ * holds the bigger board.
+ */
+export declare function layoutPeekReveal(stageWidth: number, stageHeight: number, config: Pick<PeekRevealConfig, "answers" | "grid" | "pictureAspect">, insets?: SceneInsets, controls?: ReadonlyArray<BoardRect>): PeekRevealLayout | null;
 export declare const MAP_PLACE_ITEMS: {
     readonly min: 2;
     readonly max: 6;
@@ -6301,6 +6417,13 @@ export type SpotDifferenceMetrics = BaseGameMetrics & {
     misses: number;
     livesRemaining: number;
 };
+export type PeekRevealMetrics = BaseGameMetrics & {
+    /** The tiles, how many were open when the right card was tapped (all of them on a fail), and the wrong cards. */
+    tiles: number;
+    opened: number;
+    wrong: number;
+    livesRemaining: number;
+};
 export type MapPlaceMetrics = BaseGameMetrics & {
     /** Cards to put, how many were put, and those put on another place. */
     items: number;
@@ -6413,6 +6536,7 @@ export declare const GAME_KIND_KEYS: {
     readonly "chart-read": "chartRead";
     readonly "find-in-scene": "findInScene";
     readonly "spot-difference": "spotDifference";
+    readonly "peek-reveal": "peekReveal";
     readonly "map-place": "mapPlace";
     readonly "story-scene": "storyScene";
     readonly "hidden-light": "hiddenLight";
@@ -6482,6 +6606,7 @@ export declare const GAME_GESTURES: {
     readonly "chart-read": "pick";
     readonly "find-in-scene": "pick";
     readonly "spot-difference": "pick";
+    readonly "peek-reveal": "pick";
     readonly "map-place": "drag";
     readonly "story-scene": "tap";
     readonly "hidden-light": "pick";
@@ -6575,6 +6700,7 @@ export type GameMetricsByKind = {
     "chart-read": ChartReadMetrics;
     "find-in-scene": FindInSceneMetrics;
     "spot-difference": SpotDifferenceMetrics;
+    "peek-reveal": PeekRevealMetrics;
     "map-place": MapPlaceMetrics;
     "story-scene": StorySceneMetrics;
     "hidden-light": HiddenLightMetrics;

@@ -1045,6 +1045,16 @@ export function resolveGameKind(type, config) {
         return "spot-difference";
     }
     if ([
+        "peek_reveal",
+        "peekreveal",
+        "peek",
+        "who_is_hiding",
+        "tiles_reveal",
+        "reveal_tiles",
+    ].includes(normalizedType)) {
+        return "peek-reveal";
+    }
+    if ([
         "map_place",
         "mapplace",
         "place_on_map",
@@ -3754,6 +3764,13 @@ export const GAME_TIMINGS = {
      * last one is seen for `successSettleMs` before the game ends.
      */
     spotDifference: { wrongFeedbackMs: 650, foundMs: 500, successSettleMs: 900, livesOutDelayMs: 320 },
+    /**
+     * A tile turns over in `tileFlipMs`; a wrong card shakes for `wrongFeedbackMs`,
+     * crossed out from then on. The right one clears the tiles left one after
+     * another, `clearStaggerMs` apart, and the picture, whole, says its name
+     * over `successSettleMs` before the game ends.
+     */
+    peekReveal: { tileFlipMs: 380, wrongFeedbackMs: 650, clearStaggerMs: 45, successSettleMs: 1600, livesOutDelayMs: 320 },
     /**
      * A card put on its pin flies there over `flyMs`; one on another pin shakes
      * it for `wrongFeedbackMs` and goes back. The last one put waits `successSettleMs`.
@@ -12630,6 +12647,231 @@ export function resolveSpotDifferenceTap(layout, found, stageX, stageY) {
     }
     return { type: "found", id: fresh.id, complete: found.length + 1 === total };
 }
+// --- peek_reveal: a picture under tiles that open one by one --------------------
+//
+// The riddles mini-course's «ვინ იმალება?» (owner, 2026-12-07, on an interactive
+// mock). A library picture lies whole on a light card under tiles — 2×2, 3×3 or
+// 4×4 by age — that open by themselves one after another once the instruction
+// has been said, in a random order or in the author's (the telling part last).
+// At the right stand two to four cards; a tap on the right one at any moment
+// clears every tile and the picture says its name; a wrong one is crossed out,
+// costs a life and opens a tile at once as help (owner, same day).
+export const PEEK_REVEAL = {
+    grids: [2, 3, 4],
+    /**
+     * Milliseconds between two tiles, by the grid: the whole picture is open in
+     * about 5, 14 and 29 seconds (owner, 2026-12-07: "by age", on the mock).
+     */
+    tileMs: { 2: 1200, 3: 1500, 4: 1800 },
+    /** The next tile glows this long before it opens. */
+    soonMs: 500,
+    /** A wrong card opens the next tile at once (owner, 2026-12-07). */
+    helpAfterMistake: true,
+    minAnswers: 2,
+    maxAnswers: 4,
+};
+function normalizePeekRevealGrid(value) {
+    const number = Math.round(extractNumber(value) ?? 3);
+    return PEEK_REVEAL.grids.includes(number) ? number : 3;
+}
+/**
+ * The order the tiles open in. The author writes the tiles' numbers from 1,
+ * row by row ("13 14 9 10 …" or a list); an order that is not every tile once
+ * is no order, and the tiles are shuffled instead.
+ */
+export function peekRevealOrder(grid, authored) {
+    const count = grid * grid;
+    const raw = Array.isArray(authored)
+        ? authored
+        : typeof authored === "string"
+            ? authored.split(/[^0-9]+/).filter((part) => part !== "")
+            : [];
+    const order = raw.map((value) => Math.round(extractNumber(value) ?? 0) - 1);
+    const valid = order.length === count && order.every((tile) => tile >= 0 && tile < count) && new Set(order).size === count;
+    if (valid) {
+        return { order, authored: true };
+    }
+    return { order: shuffle(Array.from({ length: count }, (_value, index) => index)), authored: false };
+}
+export function normalizePeekRevealConfig(game, config) {
+    const rawAnswers = Array.isArray(config.answers) ? config.answers : extractOptionsSource(config);
+    const answers = shuffle(rawAnswers
+        .map((answer, index) => {
+        const record = asRecord(answer);
+        const image = record
+            ? extractMediaUrl(record.image) ?? extractMediaUrl(record.image_url) ?? extractMediaUrl(record.picture)
+            : extractMediaUrl(answer);
+        if (!image) {
+            return null;
+        }
+        return {
+            id: record ? extractText(record.id) ?? `${game.id}-answer-${index}` : `${game.id}-answer-${index}`,
+            image,
+            label: record ? extractText(record.label) ?? extractText(record.title) ?? null : null,
+            isCorrect: record ? extractBoolean(record.is_correct) ?? extractBoolean(record.correct) ?? false : false,
+        };
+    })
+        .filter((answer) => Boolean(answer))
+        .slice(0, PEEK_REVEAL.maxAnswers));
+    // One right card: the first one marked, the others plain.
+    const right = answers.find((answer) => answer.isCorrect) ?? null;
+    for (const answer of answers) {
+        answer.isCorrect = answer === right;
+    }
+    const grid = normalizePeekRevealGrid(config.pk_grid ?? config.grid);
+    const { order, authored } = peekRevealOrder(grid, config.pk_order ?? config.order);
+    const picture = extractMediaUrl(config.pk_image) ?? extractMediaUrl(config.picture) ?? right?.image ?? null;
+    const width = extractNumber(config.pk_image_width ?? config.picture_width);
+    const height = extractNumber(config.pk_image_height ?? config.picture_height);
+    const bg = normalizeBackground(config);
+    return {
+        picture,
+        pictureAspect: width && height && width > 0 && height > 0 ? width / height : 1,
+        grid,
+        order,
+        authoredOrder: authored,
+        answers,
+        correctOptionId: right?.id ?? null,
+        bg_image: bg,
+        time_limit: extractNumber(config.time_limit) ?? DEFAULT_ANSWER_CHOICE_TIME_LIMIT,
+        lives: Math.max(1, Math.floor(extractNumber(config.lives) ?? 3)),
+        imageUris: [bg, picture, ...answers.map((answer) => answer.image)].filter((uri, index, all) => typeof uri === "string" && uri !== "" && all.indexOf(uri) === index),
+    };
+}
+/** Milliseconds between two tiles of a grid. */
+export function peekRevealTileMs(grid) {
+    return PEEK_REVEAL.tileMs[grid];
+}
+export function resolvePeekRevealTap(config, crossedOut, answerId, done = false) {
+    if (done || crossedOut.includes(answerId) || !config.answers.some((answer) => answer.id === answerId)) {
+        return { type: "ignored" };
+    }
+    if (answerId === config.correctOptionId) {
+        return { type: "right" };
+    }
+    return { type: "wrong", openTile: PEEK_REVEAL.helpAfterMistake };
+}
+export const PEEK_REVEAL_LAYOUT = {
+    /** Room round everything, and between the cards, of the stage's short side within these in px. */
+    margin: 0.04,
+    minMargin: 8,
+    maxMargin: 22,
+    gap: 0.035,
+    minGap: 8,
+    maxGap: 18,
+    /** The cards: a column for two or three, a square of two by two for four (owner, 2026-12-07). */
+    columnShare: 0.24,
+    squareShare: 0.2,
+    maxCard: 190,
+    /** The room between the cards and the board, of a gap. */
+    boardGap: 1.4,
+    /** The light card's padding round the picture, of its room's short side. */
+    pad: 0.07,
+};
+/**
+ * Where everything of the tiles game goes. The cards stand at the right —
+ * a column for two or three, a square for four — and the board takes the
+ * room left of them, the picture whole on it, never cropped (the picture is
+ * the riddle). The board keeps clear of the phone's edges (`insets`) and of
+ * the player's buttons on the stage (`controls`, the voice in its corner):
+ * round each one it takes the room beside it or the room above it, whichever
+ * holds the bigger board.
+ */
+export function layoutPeekReveal(stageWidth, stageHeight, config, insets = {}, controls = []) {
+    const L = PEEK_REVEAL_LAYOUT;
+    const count = config.answers.length;
+    if (count === 0 || stageWidth <= 0 || stageHeight <= 0) {
+        return null;
+    }
+    const short = Math.min(stageWidth, stageHeight);
+    const margin = clampNumber(short * L.margin, L.minMargin, L.maxMargin);
+    const gap = clampNumber(short * L.gap, L.minGap, L.maxGap);
+    const frame = {
+        left: (insets.left ?? 0) + margin,
+        top: (insets.top ?? 0) + margin,
+        width: Math.max(stageWidth - (insets.left ?? 0) - (insets.right ?? 0) - margin * 2, 1),
+        height: Math.max(stageHeight - (insets.top ?? 0) - (insets.bottom ?? 0) - margin * 2, 1),
+    };
+    const columns = count >= 4 ? 2 : 1;
+    const rows = Math.ceil(count / columns);
+    const cardSize = Math.max(Math.min((frame.height - (rows - 1) * gap) / rows, stageWidth * (columns === 2 ? L.squareShare : L.columnShare), L.maxCard), 1);
+    const cardsWidth = columns * cardSize + (columns - 1) * gap;
+    const cardsHeight = rows * cardSize + (rows - 1) * gap;
+    const cardsLeft = frame.left + frame.width - cardsWidth;
+    const cardsTop = frame.top + (frame.height - cardsHeight) / 2;
+    const cards = config.answers.map((_answer, index) => ({
+        left: cardsLeft + (index % columns) * (cardSize + gap),
+        top: cardsTop + Math.floor(index / columns) * (cardSize + gap),
+        width: cardSize,
+        height: cardSize,
+    }));
+    // The board's room, then round each control: beside it or above it.
+    let rooms = [{
+            left: frame.left,
+            top: frame.top,
+            width: Math.max(cardsLeft - gap * L.boardGap - frame.left, 1),
+            height: frame.height,
+        }];
+    for (const control of controls) {
+        rooms = rooms.flatMap((room) => {
+            const right = room.left + room.width;
+            const bottom = room.top + room.height;
+            const overlaps = control.left < right && control.left + control.width > room.left
+                && control.top < bottom && control.top + control.height > room.top;
+            if (!overlaps) {
+                return [room];
+            }
+            const beside = control.left + control.width + gap / 2;
+            const above = control.top - gap / 2;
+            return [
+                { left: beside, top: room.top, width: right - beside, height: room.height },
+                { left: room.left, top: room.top, width: room.width, height: above - room.top },
+            ].filter((rect) => rect.width > 0 && rect.height > 0);
+        });
+    }
+    if (rooms.length === 0) {
+        rooms = [{ left: frame.left, top: frame.top, width: Math.max(cardsLeft - gap - frame.left, 1), height: frame.height }];
+    }
+    const aspect = config.pictureAspect > 0 && Number.isFinite(config.pictureAspect) ? config.pictureAspect : 1;
+    let best = null;
+    for (const room of rooms) {
+        const pad = L.pad * Math.min(room.width, room.height);
+        const spaceWidth = Math.max(room.width - pad * 2, 1);
+        const spaceHeight = Math.max(room.height - pad * 2, 1);
+        let width = spaceWidth;
+        let height = width / aspect;
+        if (height > spaceHeight) {
+            height = spaceHeight;
+            width = height * aspect;
+        }
+        const board = {
+            left: room.left + (room.width - width - pad * 2) / 2,
+            top: room.top + (room.height - height - pad * 2) / 2,
+            width: width + pad * 2,
+            height: height + pad * 2,
+        };
+        const picture = { left: board.left + pad, top: board.top + pad, width, height };
+        if (!best || width * height > best.picture.width * best.picture.height) {
+            best = { board, picture };
+        }
+    }
+    if (!best) {
+        return null;
+    }
+    const grid = config.grid;
+    const tiles = [];
+    for (let row = 0; row < grid; row += 1) {
+        for (let column = 0; column < grid; column += 1) {
+            tiles.push({
+                left: best.picture.left + (column * best.picture.width) / grid,
+                top: best.picture.top + (row * best.picture.height) / grid,
+                width: best.picture.width / grid,
+                height: best.picture.height / grid,
+            });
+        }
+    }
+    return { board: best.board, picture: best.picture, tiles, cards, cardSize, columns };
+}
 // --- map_place: pictures put on their places on a map ---------------------------
 //
 // A map or a plan shown whole, like label_diagram's sheet — never cropped,
@@ -13434,6 +13676,7 @@ export const GAME_KIND_KEYS = {
     "chart-read": "chartRead",
     "find-in-scene": "findInScene",
     "spot-difference": "spotDifference",
+    "peek-reveal": "peekReveal",
     "map-place": "mapPlace",
     "story-scene": "storyScene",
     "hidden-light": "hiddenLight",
@@ -13483,6 +13726,7 @@ export const GAME_TIMINGS_BY_KIND = {
     "chart-read": GAME_TIMINGS.chartRead,
     "find-in-scene": GAME_TIMINGS.findInScene,
     "spot-difference": GAME_TIMINGS.spotDifference,
+    "peek-reveal": GAME_TIMINGS.peekReveal,
     "map-place": GAME_TIMINGS.mapPlace,
     "story-scene": GAME_TIMINGS.storyScene,
     "hidden-light": GAME_TIMINGS.hiddenLight,
@@ -13545,6 +13789,7 @@ export const GAME_GESTURES = {
     "chart-read": "pick",
     "find-in-scene": "pick",
     "spot-difference": "pick",
+    "peek-reveal": "pick",
     "map-place": "drag",
     "story-scene": "tap",
     "hidden-light": "pick",

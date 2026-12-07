@@ -4788,6 +4788,82 @@ section('the text games keep a long number whole: true_false, text_choice, readi
       && sort.words.find((word) => word.word === `5${NB}000`)?.bin === sort.bins[1].id);
 }
 
+section('peek_reveal: a picture under tiles that open one by one');
+
+{
+  ['peek_reveal', 'Peek Reveal', 'who_is_hiding'].forEach((type) => {
+    check(`${type} resolves to peek-reveal`, rules.resolveGameKind(type, {}) === 'peek-reveal');
+  });
+  check('a game of tiles is a game of picking, no hand comes', rules.GAME_GESTURES['peek-reveal'] === 'pick');
+  check('its timings are registered', rules.GAME_TIMINGS_BY_KIND['peek-reveal'] === rules.GAME_TIMINGS.peekReveal
+    && rules.GAME_TIMINGS.peekReveal.wrongFeedbackMs > 0);
+
+  // The mole of the riddles' 4-5 course (lesson 7), as the server sends it.
+  const card = (name, right) => ({ image: `https://x/${name}.webp`, is_correct: right ? 1 : 0 });
+  const mole = rules.normalizePeekRevealConfig(game('peek_reveal', {}), {
+    bg_image: 'https://x/bg-meadow.webp', pk_grid: 4, pk_image_width: 512, pk_image_height: 437,
+    answers: [card('mole', true), card('mouse'), card('rat'), card('hedgehog')],
+  });
+  check('the picture under the tiles is the right card\'s, its proportions the server\'s',
+    mole.picture === 'https://x/mole.webp' && Math.abs(mole.pictureAspect - 512 / 437) < 1e-9);
+  check('one right card, found by its id after the shuffle',
+    mole.answers.length === 4 && mole.answers.filter((a) => a.isCorrect).length === 1
+      && mole.answers.find((a) => a.id === mole.correctOptionId).image === 'https://x/mole.webp');
+  check('no order from the author: every tile once, shuffled',
+    mole.authoredOrder === false && mole.order.length === 16 && new Set(mole.order).size === 16
+      && mole.order.every((tile) => tile >= 0 && tile < 16));
+  check('the background, the picture and every card are fetched before the clock runs, each once',
+    ['bg-meadow', 'mole', 'mouse', 'rat', 'hedgehog'].every((name) => mole.imageUris.filter((uri) => uri.endsWith(`/${name}.webp`)).length === 1));
+  check('three lives and a minute unless the author says', mole.lives === 3 && mole.time_limit === 60);
+
+  const telescope = rules.normalizePeekRevealConfig(game('peek_reveal', {}), {
+    pk_grid: '4', pk_order: '3 8 2 5 1 4 7 6 12 9 16 13 15 14 10 11', lives: 2,
+    answers: [card('binoculars'), card('telescope', true), card('trumpet'), card('flashlight')],
+  });
+  check('the author\'s order, numbered from 1, opens the tiles numbered from 0',
+    telescope.authoredOrder === true && telescope.order[0] === 2 && telescope.order[15] === 10 && telescope.lives === 2);
+  check('an order that misses a tile or repeats one is no order',
+    rules.peekRevealOrder(2, '1 2 3').authored === false && rules.peekRevealOrder(2, '1 1 2 3').authored === false
+      && rules.peekRevealOrder(2, [4, 3, 2, 1]).order.join() === '3,2,1,0');
+  check('a grid is 2, 3 or 4; anything else is 3',
+    rules.normalizePeekRevealConfig(game('peek_reveal', {}), { pk_grid: 2, answers: [card('a', true), card('b')] }).grid === 2
+      && rules.normalizePeekRevealConfig(game('peek_reveal', {}), { pk_grid: 7, answers: [card('a', true), card('b')] }).grid === 3);
+  check('the author may hide a picture of its own; two right cards are one',
+    rules.normalizePeekRevealConfig(game('peek_reveal', {}), { pk_image: 'https://x/doll-side.webp', answers: [card('doll', true), card('leaf', true)] }).picture === 'https://x/doll-side.webp'
+      && rules.normalizePeekRevealConfig(game('peek_reveal', {}), { answers: [card('doll', true), card('leaf', true)] }).answers.filter((a) => a.isCorrect).length === 1);
+  check('four cards at most', rules.normalizePeekRevealConfig(game('peek_reveal', {}), { answers: ['a', 'b', 'c', 'd', 'e'].map((n, i) => card(n, i === 0)) }).answers.length === 4);
+  check('the pace by the grid: the whole picture in about 5, 14 and 29 seconds (owner, 2026-12-07)',
+    rules.peekRevealTileMs(2) === 1200 && rules.peekRevealTileMs(3) === 1500 && rules.peekRevealTileMs(4) === 1800);
+
+  const right = telescope.correctOptionId;
+  const wrong = telescope.answers.find((a) => !a.isCorrect).id;
+  check('the right card wins, a wrong one costs a life and opens a tile, a crossed one or a decided game is nothing',
+    rules.resolvePeekRevealTap(telescope, [], right).type === 'right'
+      && rules.resolvePeekRevealTap(telescope, [], wrong).type === 'wrong' && rules.resolvePeekRevealTap(telescope, [], wrong).openTile === true
+      && rules.resolvePeekRevealTap(telescope, [wrong], wrong).type === 'ignored'
+      && rules.resolvePeekRevealTap(telescope, [], right, true).type === 'ignored'
+      && rules.resolvePeekRevealTap(telescope, [], 'nobody').type === 'ignored');
+
+  const inside = (a, b) => a.left >= b.left - 0.01 && a.top >= b.top - 0.01 && a.left + a.width <= b.left + b.width + 0.01 && a.top + a.height <= b.top + b.height + 0.01;
+  const apart = (a, b) => a.left + a.width <= b.left + 0.01 || b.left + b.width <= a.left + 0.01 || a.top + a.height <= b.top + 0.01 || b.top + b.height <= a.top + 0.01;
+  const speaker = { left: 0, top: 323 - 61, width: 66, height: 61 };
+  const phone = rules.layoutPeekReveal(667, 323, mole, {}, [speaker]);
+  check('four cards stand as a square of two by two at the right, the board left of them',
+    phone.columns === 2 && phone.cards.length === 4 && phone.cardSize > 120
+      && phone.cards.every((c) => c.left > phone.board.left + phone.board.width));
+  check('the picture lies whole on the board, its own proportions, the tiles over it row by row',
+    inside(phone.picture, phone.board) && Math.abs(phone.picture.width / phone.picture.height - 512 / 437) < 1e-6
+      && phone.tiles.length === 16 && phone.tiles.every((t) => inside(t, phone.picture))
+      && phone.tiles[1].left > phone.tiles[0].left && phone.tiles[4].top > phone.tiles[0].top);
+  check('the board keeps clear of the speaker\'s corner', apart(phone.board, speaker));
+  const doll = rules.normalizePeekRevealConfig(game('peek_reveal', {}), { pk_grid: 2, pk_image_width: 420, pk_image_height: 512, answers: [card('doll', true), card('leaf'), card('kettle')] });
+  const small = rules.layoutPeekReveal(568, 272, doll, { left: 30, right: 30 }, [{ left: 30, top: 272 - 54, width: 59, height: 54 }]);
+  check('two or three cards stand in a column, inside the phone\'s edges',
+    small.columns === 1 && small.cards.length === 3 && small.cards.every((c) => c.left + c.width <= 568 - 30 + 0.01 && c.top >= 0 && c.top + c.height <= 272)
+      && small.tiles.length === 4 && small.board.left >= 30);
+  check('no cards or no stage: no layout', rules.layoutPeekReveal(667, 323, { ...mole, answers: [] }) === null && rules.layoutPeekReveal(0, 323, mole) === null);
+}
+
 section('spot_difference: the differences between two copies of one scene');
 
 {
