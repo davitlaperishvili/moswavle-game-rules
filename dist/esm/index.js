@@ -6996,6 +6996,8 @@ export const PUNCTUATION_LINES_MAX = 5;
 /** A letter or a digit of the three alphabets: what words are made of. */
 const PUNCTUATION_LETTER = /[0-9A-Za-z\u00C0-\u024F\u0400-\u04FF\u10A0-\u10FF\u1C90-\u1CBF\u2D00-\u2D2F]/;
 /** A mark of the game as it is put, or null: a hyphen or a short dash written for the long one is the long one. */
+/** The marks that may stand at a line's start, before its first word: a speech's dash and the quotes that open one. */
+export const PUNCTUATION_OPENERS = ["—", "„", "«", "“"];
 export function punctuationMarkOf(char) {
     if (char === "–" || char === "-" || char === "―" || char === "‒")
         return "—";
@@ -7371,8 +7373,21 @@ export function layoutPunctuation(stageWidth, stageHeight, config, insets = {}, 
         const hits = [];
         const slots = [];
         const spaces = [];
-        const wait = (placeIndex, lineIndex, x) => {
-            slots.push({ place: placeIndex, rect: slotAt(lineIndex, x) });
+        // A place's spot on a line holds a mark when a mark of that place stands on that line now: written, the example's or put.
+        const held = new Set();
+        config.pieces.forEach((piece, pieceIndex) => {
+            const span = spans[pieceIndex];
+            if (!span)
+                return;
+            piece.parts.forEach((part) => {
+                if (part.type === "mark" && shown(part))
+                    held.add(`${part.place}:${span.line}`);
+            });
+        });
+        const opensLine = config.tray.some((mark) => PUNCTUATION_OPENERS.includes(mark));
+        const wait = (placeIndex, lineIndex, x, lineStart = false) => {
+            const bar = !held.has(`${placeIndex}:${lineIndex}`) && (!lineStart || opensLine);
+            slots.push({ place: placeIndex, rect: slotAt(lineIndex, x), shown: bar });
             spaces.push({ place: placeIndex, rect: spaceAt(lineIndex, x) });
         };
         const wordCount = config.places - 1;
@@ -7394,7 +7409,7 @@ export function layoutPunctuation(stageWidth, stageHeight, config, insets = {}, 
             if (after >= 0) {
                 const lineIndex = wordLine[after];
                 hits.push({ place: placeIndex, rect: { left: sheet.left, width: middle(after) - sheet.left, ...band(lineIndex) } });
-                wait(placeIndex, lineIndex, spaceBefore(wordPiece[after]));
+                wait(placeIndex, lineIndex, spaceBefore(wordPiece[after]), true);
             }
         }
         const keys = [];

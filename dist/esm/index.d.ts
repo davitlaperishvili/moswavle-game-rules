@@ -3175,6 +3175,8 @@ export type PunctuationConfig = {
     imageUris: string[];
 };
 /** A mark of the game as it is put, or null: a hyphen or a short dash written for the long one is the long one. */
+/** The marks that may stand at a line's start, before its first word: a speech's dash and the quotes that open one. */
+export declare const PUNCTUATION_OPENERS: readonly string[];
 export declare function punctuationMarkOf(char: string): string | null;
 /**
  * A text with each mark to put in square brackets, as the author writes it:
@@ -3296,12 +3298,22 @@ export type PunctuationLayout = {
         place: number;
         rect: BoardRect;
     }>;
-    /** Where each place shows it waits, on each line it touches. */
+    /**
+     * Where each place shows it waits, on each line it touches, in `hits`' order; its bar is drawn only where `shown`
+     * (owner, 2026-12-07). Not where a mark already stands on that line — written, the example's or put («когда вставили
+     * то прочерк должен исчезать», «там где уже стоит запятая или другой знак»), nor at a line's start («в начале
+     * предложения не предлагало вставлять») unless the tray holds a mark that opens one (`PUNCTUATION_OPENERS`). Which
+     * bars stand follows the text and the tray alone, never the answer. Every place keeps its tap.
+     */
     slots: Array<{
         place: number;
         rect: BoardRect;
+        shown: boolean;
     }>;
-    /** The space each place stands in, round its bar, on each line it touches: what flashes red when a mark does not belong there. */
+    /**
+     * The space each place stands in, round its bar, on each line it touches, in `hits`' order: what flashes red where a
+     * mark did not belong — the one tapped alone (owner, 2026-12-07: «почему 2 красные? ошибка та одна»).
+     */
     spaces: Array<{
         place: number;
         rect: BoardRect;

@@ -3372,6 +3372,32 @@ section('punctuation: the marks of a text put in their places');
       && across.hits.filter((hit) => hit.place === 2).every((hit) => across.spaces.some((space) => space.place === 2 && inside(space.rect, hit.rect)))
       && Math.max(...across.hits.filter((hit) => hit.place === 2).map((hit) => hit.rect.width)) > 10 * across.spaces.find((space) => space.place === 2).rect.width);
   const putDash = rules.layoutPunctuation(667, 375, game, { top: 56, left: 64 }, [1]);
+  // Owner, 2026-12-07: «почему 2 красные? ошибка та одна» — a client flashes the space of the tap it got, by its index.
+  check('the spaces and the bars stand in the taps\' order, so the tap a child made names its own space',
+    across.spaces.every((space, i) => space.place === across.hits[i].place) && across.slots.every((slot, i) => slot.place === across.hits[i].place));
+  // Owner, 2026-12-07, on his grade-4 dialogue: no bar at a line's start, none where a mark already stands — written,
+  // the example's or put («когда вставили то прочерк должен исчезать») — unless the tray holds a mark to open a line.
+  const lineStart = (layout, i) => Math.abs(layout.hits[i].rect.left - layout.sheet.left) < 1e-6;
+  const lineEnd = (layout, i) => Math.abs(layout.hits[i].rect.left + layout.hits[i].rect.width - layout.sheet.left - layout.sheet.width) < 1e-6;
+  const spot = (layout, place, test) => layout.slots.findIndex((slot, i) => slot.place === place && test(layout, i));
+  const owner = rules.normalizePunctuationConfig({ text: '— ბაბუ, სხვენზე რა ფრთხიალებს[?]\n— ღამურაა. ნუ გეშინია, ის არაფერს დაგიშავებს.\n— ხომ არ მიკბენს[?]\n— არა, შვილო. ნახე, რა ჭკვიანურად ეკიდება[!]\n— ვაი, რატომ არ ვარდება[?]', extra: '' });
+  const ownerNone = rules.layoutPunctuation(1227, 650, owner, {}, []);
+  const ownerPut = rules.layoutPunctuation(1227, 650, owner, {}, [0]);
+  const sameLine = (layout, i) => !lineStart(layout, i) && !lineEnd(layout, i);
+  check('his dialogue: a tray of ? and ! offers no bar at a line\'s start, nor after a written mark (ბაბუ, | ღამურაა. | დაგიშავებს.)',
+    JSON.stringify(owner.tray) === JSON.stringify(['?', '!'])
+      && ownerNone.slots.every((slot, i) => !lineStart(ownerNone, i) || !slot.shown)
+      && !ownerNone.slots[spot(ownerNone, 1, sameLine)].shown && !ownerNone.slots[spot(ownerNone, 5, sameLine)].shown
+      && !ownerNone.slots[spot(ownerNone, 10, lineEnd)].shown
+      && ownerNone.slots[spot(ownerNone, 2, sameLine)].shown && ownerNone.slots[spot(ownerNone, 4, lineEnd)].shown);
+  check('a mark put takes its bar away on its line alone, and nothing else changes',
+    !ownerPut.slots[spot(ownerPut, 4, lineEnd)].shown
+      && ownerPut.slots.every((slot, i) => (slot.place === 4 && lineEnd(ownerPut, i)) || slot.shown === ownerNone.slots[i].shown));
+  check('a tray with a dash to put offers the line\'s start where none stands, and a dash put there takes it away, not the line end before',
+    across.slots[spot(across, 2, lineStart)].shown && across.slots[spot(across, 2, lineEnd)].shown
+      && !putDash.slots[spot(putDash, 2, lineStart)].shown && putDash.slots[spot(putDash, 2, lineEnd)].shown);
+  const withExample = rules.layoutPunctuation(667, 375, { ...game, example: 1 }, { top: 56, left: 64 }, []);
+  check('the example\'s mark takes its bar away as one put does', !withExample.slots[spot(withExample, game.marks[0].place, lineEnd)].shown);
   check('a dash put at a line\'s start moves that line\'s words, not the line before', putDash.words[2].rect.left > across.words[2].rect.left + 1 && putDash.words[1].rect.left === across.words[1].rect.left
     && putDash.marks.some((mark) => mark.mark === 1 && mark.text === '—' && mark.rect.left < putDash.words[2].rect.left));
   check('a short text writes at its biggest on a big screen', rules.layoutPunctuation(1250, 750, configs[4], {}).line > rules.PUNCTUATION_LAYOUT.maxLine - 0.01);

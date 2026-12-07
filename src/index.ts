@@ -9666,6 +9666,9 @@ export type PunctuationConfig = {
 const PUNCTUATION_LETTER = /[0-9A-Za-z\u00C0-\u024F\u0400-\u04FF\u10A0-\u10FF\u1C90-\u1CBF\u2D00-\u2D2F]/;
 
 /** A mark of the game as it is put, or null: a hyphen or a short dash written for the long one is the long one. */
+/** The marks that may stand at a line's start, before its first word: a speech's dash and the quotes that open one. */
+export const PUNCTUATION_OPENERS: readonly string[] = ["—", "„", "«", "“"];
+
 export function punctuationMarkOf(char: string): string | null {
   if (char === "–" || char === "-" || char === "―" || char === "‒") return "—";
   return PUNCTUATION_MARKS.includes(char) ? char : null;
@@ -9918,9 +9921,18 @@ export type PunctuationLayout = {
   marks: Array<{ key: string; text: string; mark: number | null; rect: BoardRect }>;
   /** Each place's tap, on each line it touches: its row's height, from the middle of one word to the middle of the next, to the sheet's edge at a line's ends. */
   hits: Array<{ place: number; rect: BoardRect }>;
-  /** Where each place shows it waits, on each line it touches. */
-  slots: Array<{ place: number; rect: BoardRect }>;
-  /** The space each place stands in, round its bar, on each line it touches: what flashes red when a mark does not belong there. */
+  /**
+   * Where each place shows it waits, on each line it touches, in `hits`' order; its bar is drawn only where `shown`
+   * (owner, 2026-12-07). Not where a mark already stands on that line — written, the example's or put («когда вставили
+   * то прочерк должен исчезать», «там где уже стоит запятая или другой знак»), nor at a line's start («в начале
+   * предложения не предлагало вставлять») unless the tray holds a mark that opens one (`PUNCTUATION_OPENERS`). Which
+   * bars stand follows the text and the tray alone, never the answer. Every place keeps its tap.
+   */
+  slots: Array<{ place: number; rect: BoardRect; shown: boolean }>;
+  /**
+   * The space each place stands in, round its bar, on each line it touches, in `hits`' order: what flashes red where a
+   * mark did not belong — the one tapped alone (owner, 2026-12-07: «почему 2 красные? ошибка та одна»).
+   */
   spaces: Array<{ place: number; rect: BoardRect }>;
   /** Each key of the tray, in `tray` order. */
   keys: BoardRect[];
@@ -10103,8 +10115,19 @@ export function layoutPunctuation(
     const hits: PunctuationLayout["hits"] = [];
     const slots: PunctuationLayout["slots"] = [];
     const spaces: PunctuationLayout["spaces"] = [];
-    const wait = (placeIndex: number, lineIndex: number, x: number) => {
-      slots.push({ place: placeIndex, rect: slotAt(lineIndex, x) });
+    // A place's spot on a line holds a mark when a mark of that place stands on that line now: written, the example's or put.
+    const held = new Set<string>();
+    config.pieces.forEach((piece, pieceIndex) => {
+      const span = spans[pieceIndex];
+      if (!span) return;
+      piece.parts.forEach((part) => {
+        if (part.type === "mark" && shown(part)) held.add(`${part.place}:${span.line}`);
+      });
+    });
+    const opensLine = config.tray.some((mark) => PUNCTUATION_OPENERS.includes(mark));
+    const wait = (placeIndex: number, lineIndex: number, x: number, lineStart = false) => {
+      const bar = !held.has(`${placeIndex}:${lineIndex}`) && (!lineStart || opensLine);
+      slots.push({ place: placeIndex, rect: slotAt(lineIndex, x), shown: bar });
       spaces.push({ place: placeIndex, rect: spaceAt(lineIndex, x) });
     };
     const wordCount = config.places - 1;
@@ -10126,7 +10149,7 @@ export function layoutPunctuation(
       if (after >= 0) {
         const lineIndex = wordLine[after];
         hits.push({ place: placeIndex, rect: { left: sheet.left, width: middle(after) - sheet.left, ...band(lineIndex) } });
-        wait(placeIndex, lineIndex, spaceBefore(wordPiece[after]));
+        wait(placeIndex, lineIndex, spaceBefore(wordPiece[after]), true);
       }
     }
 
