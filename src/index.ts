@@ -4448,6 +4448,40 @@ export const FAILURE_REASON = {
 } as const satisfies Record<string, GameFailureReason>;
 
 /**
+ * Gentle play: help instead of losing (owner, 2026-12-08, from the platform's
+ * critical analysis — a 4–5-year-old lost a game in every second lesson, to
+ * "the lives are over" or the time, and began it again from nothing). A game
+ * of an age group whose ages end by `GENTLE_PLAY_AGE_MAX` has no lives and no
+ * clock, and the server says so (`gentle` of a game's answer). A mistake
+ * brings help, step by step on the same question:
+ *
+ * - the first: the game's own "wrong", as for everybody;
+ * - from the second (`narrow`): what was got wrong on this step goes away, and
+ *   Tsitsina says the task again `sayAgainAfterMs` later;
+ * - from the third (`show`): the right answer glows, and the child taps it.
+ *
+ * A step is one thing to get right — a question, an item to sort, a pair —
+ * and a right move starts the next one afresh. A game won with help is won
+ * with a mistake: no star and no first-try bonus, as before.
+ */
+export const HELP_LADDER = { narrowFrom: 2, showFrom: 3, sayAgainAfterMs: 1000 } as const;
+
+export const GENTLE_PLAY_AGE_MAX = 5;
+
+export type HelpStep = "none" | "narrow" | "show";
+
+/** The help a step has earned after this many mistakes on it. */
+export function helpStepAfter(mistakesOnStep: number): HelpStep {
+  if (!(mistakesOnStep >= HELP_LADDER.narrowFrom)) return "none";
+  return mistakesOnStep >= HELP_LADDER.showFrom ? "show" : "narrow";
+}
+
+/** Whether an age group plays gently: its ages end by 5. A group with no end ("5+") does not. */
+export function playsGently(ageMax: number | null | undefined): boolean {
+  return typeof ageMax === "number" && Number.isFinite(ageMax) && ageMax > 0 && ageMax <= GENTLE_PLAY_AGE_MAX;
+}
+
+/**
  * The "halfway there" cheer. Fires once, when the child reaches the midpoint
  * of a game with more than two steps, and never on the last step — the win
  * sound covers that. A two-step game gets the ordinary "correct" instead:
@@ -4512,6 +4546,16 @@ export function catchCorrectFallDurationMs(speed: number): number {
   return Math.round(
     clampNumber((100000 / safeSpeed) * 4.5, CATCH_CORRECT_MIN_FALL_MS, CATCH_CORRECT_MAX_FALL_MS),
   );
+}
+
+/**
+ * Catch Correct played gently (HELP_LADDER): no lives, and each mistake — a
+ * wrong catch, a right thing let fall — makes what falls after it a quarter
+ * slower, twice as slow at most.
+ */
+export function gentleCatchFallFactor(mistakes: number): number {
+  const count = Number.isFinite(mistakes) && mistakes > 0 ? mistakes : 0;
+  return Math.min(2, 1 + 0.25 * count);
 }
 
 // --- Sort Bins --------------------------------------------------------------

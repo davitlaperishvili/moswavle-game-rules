@@ -977,6 +977,34 @@ export declare const FAILURE_REASON: {
     readonly movesOut: "moves_out";
 };
 /**
+ * Gentle play: help instead of losing (owner, 2026-12-08, from the platform's
+ * critical analysis — a 4–5-year-old lost a game in every second lesson, to
+ * "the lives are over" or the time, and began it again from nothing). A game
+ * of an age group whose ages end by `GENTLE_PLAY_AGE_MAX` has no lives and no
+ * clock, and the server says so (`gentle` of a game's answer). A mistake
+ * brings help, step by step on the same question:
+ *
+ * - the first: the game's own "wrong", as for everybody;
+ * - from the second (`narrow`): what was got wrong on this step goes away, and
+ *   Tsitsina says the task again `sayAgainAfterMs` later;
+ * - from the third (`show`): the right answer glows, and the child taps it.
+ *
+ * A step is one thing to get right — a question, an item to sort, a pair —
+ * and a right move starts the next one afresh. A game won with help is won
+ * with a mistake: no star and no first-try bonus, as before.
+ */
+export declare const HELP_LADDER: {
+    readonly narrowFrom: 2;
+    readonly showFrom: 3;
+    readonly sayAgainAfterMs: 1000;
+};
+export declare const GENTLE_PLAY_AGE_MAX = 5;
+export type HelpStep = "none" | "narrow" | "show";
+/** The help a step has earned after this many mistakes on it. */
+export declare function helpStepAfter(mistakesOnStep: number): HelpStep;
+/** Whether an age group plays gently: its ages end by 5. A group with no end ("5+") does not. */
+export declare function playsGently(ageMax: number | null | undefined): boolean;
+/**
  * The "halfway there" cheer. Fires once, when the child reaches the midpoint
  * of a game with more than two steps, and never on the last step — the win
  * sound covers that. A two-step game gets the ordinary "correct" instead:
@@ -1010,6 +1038,12 @@ export declare const DEFAULT_CATCH_CORRECT_ITEMS: ReadonlyArray<{
  * wrong catch does; the last life lost so ends the game as `livesOut`.
  */
 export declare function catchCorrectFallDurationMs(speed: number): number;
+/**
+ * Catch Correct played gently (HELP_LADDER): no lives, and each mistake — a
+ * wrong catch, a right thing let fall — makes what falls after it a quarter
+ * slower, twice as slow at most.
+ */
+export declare function gentleCatchFallFactor(mistakes: number): number;
 export type SquaresFit = {
     side: number;
     columns: number;

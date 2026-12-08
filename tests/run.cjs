@@ -5193,5 +5193,18 @@ section('a journey street: the same point of the picture on the same point of th
     p.depthAt(depth, part, 0, 0) === 0 && p.depthAt(depth, part, 4000, 0) === 1 && p.nearnessAt(depth, part, 0, 0) === 1);
 }
 
+section('gentle play: help instead of losing, for ages 2-5');
+{
+  check('the first mistake is the game\'s own "wrong"', rules.helpStepAfter(0) === 'none' && rules.helpStepAfter(1) === 'none');
+  check('the second takes what was wrong away', rules.helpStepAfter(2) === 'narrow');
+  check('the third shows the right answer, and so on', rules.helpStepAfter(3) === 'show' && rules.helpStepAfter(9) === 'show');
+  check('nonsense asks no help', rules.helpStepAfter(NaN) === 'none' && rules.helpStepAfter(-1) === 'none');
+  check('2-3, 3-4 and 4-5 play gently', [3, 4, 5].every((age) => rules.playsGently(age)));
+  check('5-6, the grades and a group with no end do not',
+    [6, 7, 10].every((age) => !rules.playsGently(age)) && !rules.playsGently(null) && !rules.playsGently(undefined));
+  check('a catch falls a quarter slower a mistake, twice as slow at most',
+    rules.gentleCatchFallFactor(0) === 1 && rules.gentleCatchFallFactor(2) === 1.5 && rules.gentleCatchFallFactor(9) === 2);
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed === 0 ? 0 : 1);
