@@ -3118,6 +3118,24 @@ export function playsGently(ageMax) {
     return typeof ageMax === "number" && Number.isFinite(ageMax) && ageMax > 0 && ageMax <= GENTLE_PLAY_AGE_MAX;
 }
 /**
+ * The smallest a thing to tap may be, in pixels (owner, 2026-12-08, from the
+ * platform's critical analysis: pictures of a scene were tapped in boxes of 30
+ * and less): 48, and 64 for the youngest — the games played gently, ages 2–5.
+ * A smaller picture keeps its size; the box that takes its tap grows round it.
+ */
+export const MIN_TAP_TARGET = { all: 48, young: 64 };
+/** The box that takes a thing's tap: the thing's own, grown round its middle to at least `min` each way. */
+export function tapBoxAround(rect, min) {
+    const width = Math.max(rect.width, min);
+    const height = Math.max(rect.height, min);
+    return {
+        left: rect.left - (width - rect.width) / 2,
+        top: rect.top - (height - rect.height) / 2,
+        width,
+        height,
+    };
+}
+/**
  * The "halfway there" cheer. Fires once, when the child reaches the midpoint
  * of a game with more than two steps, and never on the last step — the win
  * sound covers that. A two-step game gets the ordinary "correct" instead:

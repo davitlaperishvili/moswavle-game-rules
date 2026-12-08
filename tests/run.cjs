@@ -5206,5 +5206,16 @@ section('gentle play: help instead of losing, for ages 2-5');
     rules.gentleCatchFallFactor(0) === 1 && rules.gentleCatchFallFactor(2) === 1.5 && rules.gentleCatchFallFactor(9) === 2);
 }
 
+section('a thing to tap is never smaller than a finger');
+{
+  check('48 for everybody, 64 for the youngest', rules.MIN_TAP_TARGET.all === 48 && rules.MIN_TAP_TARGET.young === 64);
+  const box = rules.tapBoxAround({ left: 100, top: 50, width: 30, height: 20 }, 48);
+  check('a small picture\'s box grows round its middle', box.width === 48 && box.height === 48 && box.left === 91 && box.top === 36);
+  const big = rules.tapBoxAround({ left: 10, top: 10, width: 120, height: 90 }, 64);
+  check('a big one keeps its own', big.left === 10 && big.top === 10 && big.width === 120 && big.height === 90);
+  const wide = rules.tapBoxAround({ left: 0, top: 0, width: 100, height: 20 }, 48);
+  check('each way apart: a wide thin one grows in height alone', wide.width === 100 && wide.height === 48 && wide.left === 0 && wide.top === -14);
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed === 0 ? 0 : 1);
