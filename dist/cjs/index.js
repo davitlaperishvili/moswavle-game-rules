@@ -47,10 +47,10 @@ var __importStar = (this && this.__importStar) || (function () {
     };
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.WORD_DICTATION_LETTERS = exports.WORD_BUILD_LAYOUT = exports.WORD_BUILD_LETTER_UNITS = exports.WORD_BUILD_EXTRA_MAX = exports.WORD_BUILD_LETTERS_MAX = exports.WORD_BUILD_LETTERS_MIN = exports.MATH_INPUT_LAYOUT = exports.MATH_INPUT_DIGITS_MIN = exports.MATH_INPUT_KEYS = exports.TEXT_CHOICE_LAYOUT = exports.TEXT_CHOICE_ANSWERS_MAX = exports.TEXT_CHOICE_ANSWERS_MIN = exports.MEMORY_CARD_FACE = exports.TEXT_ART = exports.LETTER_ALPHABETS = exports.LETTER_TONE_COUNT = exports.MATH_EQUATION_LAYOUT = exports.MATH_NUMBER_SPACE = exports.MATH_EQUATION_TERMS_MAX = exports.MATH_EQUATION_NUMBER_MAX = exports.MATH_EQUATION_PICTURES_MAX = exports.MATH_EQUATION_CHOICES_MAX = exports.MATH_EQUATION_CHOICES_MIN = exports.MATH_EQUATION_BLANKS_MAX = exports.CONNECT_PAIRS_CARD = exports.CONNECT_PAIRS_LAYOUT = exports.CONNECT_PAIRS_MAX = exports.GAME_TIMINGS = exports.SHADOW_MATCH_MISS_TOLERANCE = exports.SHADOW_MATCH_DROP_TOLERANCE = exports.MEMORY_CARD_COLORS = exports.MEMORY_CARD_MAX_SIDE = exports.IMAGE_ORDER_TILE_MAX = exports.SORT_BINS_TILE_MAX = exports.DEFAULT_CATCH_CORRECT_ITEMS = exports.CATCH_CORRECT_MAX_FALL_MS = exports.CATCH_CORRECT_MIN_FALL_MS = exports.CATCH_CORRECT_MIN_FREQUENCY_MS = exports.MIN_TAP_TARGET = exports.GENTLE_PLAY_AGE_MAX = exports.HELP_LADDER = exports.FAILURE_REASON = exports.SVG_ASSEMBLE_CARD = exports.SCENE_SAFE_AREA = exports.fitCountPickBoard = exports.ANSWER_CHAIN = exports.ANSWER_CHOICE_STACK = exports.PICTURE_COPIES_GAP = exports.CATCH_CORRECT_COPIES_MAX = exports.PICTURE_COPIES_MAX = void 0;
-exports.WORD_FORM_SENTENCES = exports.CROSSWORD_LAYOUT = exports.CROSSWORD_ERASE = exports.CROSSWORD_COLUMNS_MAX = exports.CROSSWORD_QUESTION_WORDS_MAX = exports.CROSSWORD_WORD_LETTERS = exports.CROSSWORD_KEY_LETTERS = exports.TABLE_FILL_LAYOUT = exports.TABLE_FILL_TALL_ROW_LETTERS_MAX = exports.TABLE_FILL_ROW_LETTERS_MAX = exports.TABLE_FILL_WORD_LETTERS_MAX = exports.TABLE_FILL_CELL_WORDS_MAX = exports.TABLE_FILL_EXTRA_MAX = exports.TABLE_FILL_EXTRA_MIN = exports.TABLE_FILL_CELLS_MAX = exports.TABLE_FILL_CELLS_MIN = exports.TABLE_FILL_COLUMNS_MAX = exports.TABLE_FILL_ROWS_MAX = exports.TABLE_FILL_ROWS_MIN = exports.PUNCTUATION_LAYOUT = exports.PUNCTUATION_OPENERS = exports.PUNCTUATION_LINES_MAX = exports.PUNCTUATION_WORDS_MAX = exports.PUNCTUATION_EXTRA_MAX = exports.PUNCTUATION_MARKS_MAX = exports.PUNCTUATION_MARKS_MIN = exports.PUNCTUATION_MARKS = exports.TEXT_FIND_LAYOUT = exports.TEXT_FIND_TARGET_WORDS_MAX = exports.TEXT_FIND_SENTENCE_TARGETS_MAX = exports.TEXT_FIND_WORD_TARGETS_MAX = exports.TEXT_FIND_SENTENCE_WORDS_MAX = exports.TEXT_FIND_WORDS_MAX = exports.TEXT_GAPS_LAYOUT = exports.TEXT_GAPS_WORDS_MAX = exports.TEXT_GAPS_EXTRA_MAX = exports.TEXT_GAPS_GAPS_MAX = exports.TEXT_GAPS_GAPS_MIN = exports.TEXT_ORDER_LAYOUT = exports.TEXT_ORDER_CHARS_MAX = exports.TEXT_ORDER_STRIPS_MAX = exports.TEXT_ORDER_STRIPS_MIN = exports.LETTER_TRACE_LAYOUT = exports.LETTER_TRACE = exports.LETTER_TRACE_GUIDES = exports.LETTER_TRACE_LETTERS_MAX = exports.LETTER_TRACE_ROUNDS = exports.WORD_DICTATION_LAYOUT = exports.WORD_DICTATION_ENTER = exports.WORD_DICTATION_ERASE = void 0;
-exports.SPOT_DIFFERENCE_COUNT = exports.SPOT_DIFFERENCE_KINDS = exports.FIND_IN_SCENE_LAYOUT = exports.FIND_IN_SCENE_TARGETS = exports.CHART_READ_LAYOUT = exports.CHART_KEY_WORDS = exports.CHART_WORDS = exports.CHART_BAR_COLORS = exports.CHART_READ_SIZE = exports.GRID_ROUTE_LAYOUT = exports.GRID_DIRECTIONS = exports.GRID_ROUTE_SIZE = exports.TRUE_FALSE_LAYOUT = exports.TRUE_FALSE_STATEMENTS = exports.NUMBER_LINE_LAYOUT = exports.NUMBER_LINE_TICKS_MAX = exports.WORD_SORT_LAYOUT = exports.WORD_SORT_WORDS = exports.WORD_SORT_BINS = exports.SYLLABLE_BUILD_LAYOUT = exports.SYLLABLE_BUILD_EXTRA_MAX = exports.SYLLABLE_BUILD_SYLLABLES = exports.SENTENCE_BUILD_LAYOUT = exports.SENTENCE_BUILD_EXTRA_MAX = exports.SENTENCE_BUILD_WORDS_MAX = exports.FRACTION_PICK_LAYOUT = exports.FRACTION_PICK_OPTIONS = exports.FRACTION_PARTS = exports.CLOCK_SET_LAYOUT = exports.CLOCK_READ_OPTIONS = exports.CLOCK_MINUTE_STEP = exports.MONEY_PAY_LAYOUT = exports.MONEY_WORDS = exports.MONEY_PAY_PIECES_MAX = exports.MONEY_DENOMINATIONS = exports.WORD_PROBLEM_LAYOUT = exports.READING_TEXT_LAYOUT = exports.READING_TEXT_ANSWERS_MAX = exports.READING_TEXT_ANSWERS_MIN = exports.READING_TEXT_QUESTIONS_MAX = exports.LABEL_DIAGRAM_LAYOUT = exports.LABEL_DIAGRAM_LABELS_MAX = exports.LABEL_DIAGRAM_PARTS_MAX = exports.LABEL_DIAGRAM_PARTS_MIN = exports.WORD_FORM_LAYOUT = exports.WORD_FORM_ENTER = exports.WORD_FORM_ERASE = exports.WORD_FORM_SPARE_LETTERS = exports.WORD_FORM_SENTENCE_WORDS_MAX = exports.WORD_FORM_LETTERS = void 0;
-exports.panorama = exports.GESTURE_HINT = exports.GAME_GESTURES = exports.GAME_TIMINGS_BY_KIND = exports.GAME_KIND_KEYS = exports.SOUND_MATCH_LAYOUT = exports.SOUND_MATCH_RIGHT = exports.SOUND_MATCH_ANSWERS = exports.HIDDEN_LIGHT_LAYOUT = exports.HIDDEN_LIGHT_ANSWERS = exports.HIDDEN_LIGHT_QUESTIONS = exports.STORY_SCENE_LAYOUT = exports.STORY_SCENE_PIECES = exports.MAP_PLACE_LAYOUT = exports.MAP_PLACE_ITEMS = exports.SOUND_GUESS_LAYOUT = exports.SOUND_GUESS = exports.CLUE_GUESS_LAYOUT = exports.CLUE_GUESS = exports.PEEK_REVEAL_LAYOUT = exports.PEEK_REVEAL = exports.SPOT_DIFFERENCE_LAYOUT = void 0;
+exports.WORD_BUILD_LETTER_UNITS = exports.WORD_BUILD_EXTRA_MAX = exports.WORD_BUILD_LETTERS_MAX = exports.WORD_BUILD_LETTERS_MIN = exports.MATH_INPUT_LAYOUT = exports.MATH_INPUT_DIGITS_MIN = exports.MATH_INPUT_KEYS = exports.TEXT_CHOICE_LAYOUT = exports.TEXT_CHOICE_ANSWERS_MAX = exports.TEXT_CHOICE_ANSWERS_MIN = exports.MEMORY_CARD_FACE = exports.TEXT_ART = exports.LETTER_ALPHABETS = exports.LETTER_TONE_COUNT = exports.MATH_EQUATION_LAYOUT = exports.MATH_NUMBER_SPACE = exports.MATH_EQUATION_TERMS_MAX = exports.MATH_EQUATION_NUMBER_MAX = exports.MATH_EQUATION_PICTURES_MAX = exports.MATH_EQUATION_CHOICES_MAX = exports.MATH_EQUATION_CHOICES_MIN = exports.MATH_EQUATION_BLANKS_MAX = exports.CONNECT_PAIRS_CARD = exports.CONNECT_PAIRS_LAYOUT = exports.CONNECT_PAIRS_MAX = exports.GAME_TIMINGS = exports.SHADOW_MATCH_MISS_TOLERANCE = exports.SHADOW_MATCH_DROP_TOLERANCE = exports.MEMORY_CARD_COLORS = exports.MEMORY_CARD_MAX_SIDE = exports.IMAGE_ORDER_TILE_MAX = exports.SORT_BINS_TILE_MAX = exports.DEFAULT_CATCH_CORRECT_ITEMS = exports.CATCH_CORRECT_MAX_FALL_MS = exports.CATCH_CORRECT_MIN_FALL_MS = exports.CATCH_CORRECT_MIN_FREQUENCY_MS = exports.MIN_TAP_TARGET = exports.EXPLAIN_LADDER = exports.EXPLAIN_TIMING = exports.GENTLE_PLAY_AGE_MAX = exports.HELP_LADDER = exports.FAILURE_REASON = exports.SVG_ASSEMBLE_CARD = exports.SCENE_SAFE_AREA = exports.fitCountPickBoard = exports.ANSWER_CHAIN = exports.ANSWER_CHOICE_STACK = exports.PICTURE_COPIES_GAP = exports.CATCH_CORRECT_COPIES_MAX = exports.PICTURE_COPIES_MAX = void 0;
+exports.CROSSWORD_ERASE = exports.CROSSWORD_COLUMNS_MAX = exports.CROSSWORD_QUESTION_WORDS_MAX = exports.CROSSWORD_WORD_LETTERS = exports.CROSSWORD_KEY_LETTERS = exports.TABLE_FILL_LAYOUT = exports.TABLE_FILL_TALL_ROW_LETTERS_MAX = exports.TABLE_FILL_ROW_LETTERS_MAX = exports.TABLE_FILL_WORD_LETTERS_MAX = exports.TABLE_FILL_CELL_WORDS_MAX = exports.TABLE_FILL_EXTRA_MAX = exports.TABLE_FILL_EXTRA_MIN = exports.TABLE_FILL_CELLS_MAX = exports.TABLE_FILL_CELLS_MIN = exports.TABLE_FILL_COLUMNS_MAX = exports.TABLE_FILL_ROWS_MAX = exports.TABLE_FILL_ROWS_MIN = exports.PUNCTUATION_LAYOUT = exports.PUNCTUATION_OPENERS = exports.PUNCTUATION_LINES_MAX = exports.PUNCTUATION_WORDS_MAX = exports.PUNCTUATION_EXTRA_MAX = exports.PUNCTUATION_MARKS_MAX = exports.PUNCTUATION_MARKS_MIN = exports.PUNCTUATION_MARKS = exports.TEXT_FIND_LAYOUT = exports.TEXT_FIND_TARGET_WORDS_MAX = exports.TEXT_FIND_SENTENCE_TARGETS_MAX = exports.TEXT_FIND_WORD_TARGETS_MAX = exports.TEXT_FIND_SENTENCE_WORDS_MAX = exports.TEXT_FIND_WORDS_MAX = exports.TEXT_GAPS_LAYOUT = exports.TEXT_GAPS_WORDS_MAX = exports.TEXT_GAPS_EXTRA_MAX = exports.TEXT_GAPS_GAPS_MAX = exports.TEXT_GAPS_GAPS_MIN = exports.TEXT_ORDER_LAYOUT = exports.TEXT_ORDER_CHARS_MAX = exports.TEXT_ORDER_STRIPS_MAX = exports.TEXT_ORDER_STRIPS_MIN = exports.LETTER_TRACE_LAYOUT = exports.LETTER_TRACE = exports.LETTER_TRACE_GUIDES = exports.LETTER_TRACE_LETTERS_MAX = exports.LETTER_TRACE_ROUNDS = exports.WORD_DICTATION_LAYOUT = exports.WORD_DICTATION_ENTER = exports.WORD_DICTATION_ERASE = exports.WORD_DICTATION_LETTERS = exports.WORD_BUILD_LAYOUT = void 0;
+exports.FIND_IN_SCENE_LAYOUT = exports.FIND_IN_SCENE_TARGETS = exports.CHART_READ_LAYOUT = exports.CHART_KEY_WORDS = exports.CHART_WORDS = exports.CHART_BAR_COLORS = exports.CHART_READ_SIZE = exports.GRID_ROUTE_LAYOUT = exports.GRID_DIRECTIONS = exports.GRID_ROUTE_SIZE = exports.TRUE_FALSE_LAYOUT = exports.TRUE_FALSE_STATEMENTS = exports.NUMBER_LINE_LAYOUT = exports.NUMBER_LINE_TICKS_MAX = exports.WORD_SORT_LAYOUT = exports.WORD_SORT_WORDS = exports.WORD_SORT_BINS = exports.SYLLABLE_BUILD_LAYOUT = exports.SYLLABLE_BUILD_EXTRA_MAX = exports.SYLLABLE_BUILD_SYLLABLES = exports.SENTENCE_BUILD_LAYOUT = exports.SENTENCE_BUILD_EXTRA_MAX = exports.SENTENCE_BUILD_WORDS_MAX = exports.FRACTION_PICK_LAYOUT = exports.FRACTION_PICK_OPTIONS = exports.FRACTION_PARTS = exports.CLOCK_SET_LAYOUT = exports.CLOCK_READ_OPTIONS = exports.CLOCK_MINUTE_STEP = exports.MONEY_PAY_LAYOUT = exports.MONEY_WORDS = exports.MONEY_PAY_PIECES_MAX = exports.MONEY_DENOMINATIONS = exports.WORD_PROBLEM_LAYOUT = exports.READING_TEXT_LAYOUT = exports.READING_TEXT_ANSWERS_MAX = exports.READING_TEXT_ANSWERS_MIN = exports.READING_TEXT_QUESTIONS_MAX = exports.LABEL_DIAGRAM_LAYOUT = exports.LABEL_DIAGRAM_LABELS_MAX = exports.LABEL_DIAGRAM_PARTS_MAX = exports.LABEL_DIAGRAM_PARTS_MIN = exports.WORD_FORM_LAYOUT = exports.WORD_FORM_ENTER = exports.WORD_FORM_ERASE = exports.WORD_FORM_SPARE_LETTERS = exports.WORD_FORM_SENTENCE_WORDS_MAX = exports.WORD_FORM_LETTERS = exports.WORD_FORM_SENTENCES = exports.CROSSWORD_LAYOUT = void 0;
+exports.panorama = exports.GESTURE_HINT = exports.GAME_GESTURES = exports.GAME_TIMINGS_BY_KIND = exports.GAME_KIND_KEYS = exports.SOUND_MATCH_LAYOUT = exports.SOUND_MATCH_RIGHT = exports.SOUND_MATCH_ANSWERS = exports.HIDDEN_LIGHT_LAYOUT = exports.HIDDEN_LIGHT_ANSWERS = exports.HIDDEN_LIGHT_QUESTIONS = exports.STORY_SCENE_LAYOUT = exports.STORY_SCENE_PIECES = exports.MAP_PLACE_LAYOUT = exports.MAP_PLACE_ITEMS = exports.SOUND_GUESS_LAYOUT = exports.SOUND_GUESS = exports.CLUE_GUESS_LAYOUT = exports.CLUE_GUESS = exports.PEEK_REVEAL_LAYOUT = exports.PEEK_REVEAL = exports.SPOT_DIFFERENCE_LAYOUT = exports.SPOT_DIFFERENCE_COUNT = exports.SPOT_DIFFERENCE_KINDS = void 0;
 exports.normalizePictureCopies = normalizePictureCopies;
 exports.layoutPictureCopies = layoutPictureCopies;
 exports.getRuntimeConfig = getRuntimeConfig;
@@ -93,6 +93,11 @@ exports.normalizeSvgAssembleConfig = normalizeSvgAssembleConfig;
 exports.createClientEventId = createClientEventId;
 exports.shuffle = shuffle;
 exports.helpStepAfter = helpStepAfter;
+exports.parseExplainLine = parseExplainLine;
+exports.explainSpokenText = explainSpokenText;
+exports.explainLineKeys = explainLineKeys;
+exports.explainPartAt = explainPartAt;
+exports.explainLadder = explainLadder;
 exports.playsGently = playsGently;
 exports.tapBoxAround = tapBoxAround;
 exports.shouldPlayHalfway = shouldPlayHalfway;
@@ -3427,6 +3432,66 @@ function helpStepAfter(mistakesOnStep) {
     if (!(mistakesOnStep >= exports.HELP_LADDER.narrowFrom))
         return "none";
     return mistakesOnStep >= exports.HELP_LADDER.showFrom ? "show" : "narrow";
+}
+const EXPLAIN_MARK = /\{(\+?)([^{}]*)\}/g;
+/** A line's parts: its words, each with what it lights. Words before the first mark light nothing. */
+function parseExplainLine(markup) {
+    const parts = [];
+    let show = [];
+    let keep = false;
+    let from = 0;
+    const push = (text) => {
+        if (text.trim() !== "")
+            parts.push({ text, show, keep });
+    };
+    for (const mark of String(markup ?? "").matchAll(EXPLAIN_MARK)) {
+        push(markup.slice(from, mark.index));
+        keep = mark[1] === "+";
+        show = mark[2].split(",").map((key) => key.trim()).filter((key) => key !== "");
+        from = (mark.index ?? 0) + mark[0].length;
+    }
+    push(String(markup ?? "").slice(from));
+    return parts;
+}
+/** The words of a line as the voice reads them: the marks taken out, the spaces tidied. */
+function explainSpokenText(markup) {
+    return parseExplainLine(markup).map((part) => part.text).join("").replace(/\s+/g, " ").trim();
+}
+/** Every key a line lights, once each, in order. */
+function explainLineKeys(markup) {
+    return [...new Set(parseExplainLine(markup).flatMap((part) => part.show))];
+}
+/** The part being said at this second of the clip, -1 before the first. */
+function explainPartAt(starts, seconds) {
+    let now = -1;
+    starts.forEach((start, index) => {
+        if (seconds + exports.EXPLAIN_TIMING.leadSeconds >= start)
+            now = index;
+    });
+    return now;
+}
+/**
+ * What lights an element as the words that name it are said: `leadSeconds`
+ * ahead of them, so the eye finds it as the ear hears it.
+ */
+exports.EXPLAIN_TIMING = { leadSeconds: 0.05, afterWrongMs: 350, betweenLinesMs: 250 };
+/**
+ * What a step's mistake brings beside its line (docs/mistake-explanations.md):
+ *
+ * - played gently (2–5): from the second mistake what was tapped goes away
+ *   (`leave`); from the third the right answer is shown and explained (`show`);
+ * - 5+: nothing goes away; from the second mistake the right answer is shown;
+ * - either way it is shown at once when no wrong answer of the step is left
+ *   untried (`wrongLeft` 0) — nothing else is left to choose.
+ */
+exports.EXPLAIN_LADDER = { showFromOlder: 2 };
+function explainLadder(input) {
+    const mistakes = Number.isFinite(input.mistakesOnStep) ? input.mistakesOnStep : 0;
+    const noneLeft = input.wrongLeft === 0;
+    if (input.gentle) {
+        return { leave: mistakes >= exports.HELP_LADDER.narrowFrom, show: mistakes >= exports.HELP_LADDER.showFrom || (mistakes >= 1 && noneLeft) };
+    }
+    return { leave: false, show: mistakes >= exports.EXPLAIN_LADDER.showFromOlder || (mistakes >= 1 && noneLeft) };
 }
 /** Whether an age group plays gently: its ages end by 5. A group with no end ("5+") does not. */
 function playsGently(ageMax) {

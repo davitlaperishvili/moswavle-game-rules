@@ -1002,6 +1002,66 @@ export declare const GENTLE_PLAY_AGE_MAX = 5;
 export type HelpStep = "none" | "narrow" | "show";
 /** The help a step has earned after this many mistakes on it. */
 export declare function helpStepAfter(mistakesOnStep: number): HelpStep;
+/**
+ * Tsitsina explains a mistake (owner, 2026-12-09; docs/mistake-explanations.md
+ * of the platform): after a wrong answer she says a line written for that game
+ * and that answer, voiced whole, and what she names lights up while she says
+ * it. A line is written with what to light before the words that name it:
+ *
+ *   "{a1}ეს ტორტია. {a1}ტორტი ტკბილია."   "{}Let's count: {+p0}one, {+p3}two."
+ *
+ * `{key,key}` lights those elements from there on, `{+key}` adds to what is
+ * lit, `{}` lights nothing. The server keeps the text, its clip and when each
+ * part starts in the clip (`starts`, from the clip's forced alignment).
+ */
+export type ExplainPart = {
+    text: string;
+    show: string[];
+    keep: boolean;
+};
+/** One explanation as a game's answer sends it, in the game's language. */
+export type ExplainLine = {
+    parts: ExplainPart[];
+    clip: string;
+    starts: number[];
+};
+/** A line's parts: its words, each with what it lights. Words before the first mark light nothing. */
+export declare function parseExplainLine(markup: string): ExplainPart[];
+/** The words of a line as the voice reads them: the marks taken out, the spaces tidied. */
+export declare function explainSpokenText(markup: string): string;
+/** Every key a line lights, once each, in order. */
+export declare function explainLineKeys(markup: string): string[];
+/** The part being said at this second of the clip, -1 before the first. */
+export declare function explainPartAt(starts: readonly number[], seconds: number): number;
+/**
+ * What lights an element as the words that name it are said: `leadSeconds`
+ * ahead of them, so the eye finds it as the ear hears it.
+ */
+export declare const EXPLAIN_TIMING: {
+    readonly leadSeconds: 0.05;
+    readonly afterWrongMs: 350;
+    readonly betweenLinesMs: 250;
+};
+/**
+ * What a step's mistake brings beside its line (docs/mistake-explanations.md):
+ *
+ * - played gently (2–5): from the second mistake what was tapped goes away
+ *   (`leave`); from the third the right answer is shown and explained (`show`);
+ * - 5+: nothing goes away; from the second mistake the right answer is shown;
+ * - either way it is shown at once when no wrong answer of the step is left
+ *   untried (`wrongLeft` 0) — nothing else is left to choose.
+ */
+export declare const EXPLAIN_LADDER: {
+    readonly showFromOlder: 2;
+};
+export declare function explainLadder(input: {
+    gentle: boolean;
+    mistakesOnStep: number;
+    wrongLeft?: number | null;
+}): {
+    leave: boolean;
+    show: boolean;
+};
 /** Whether an age group plays gently: its ages end by 5. A group with no end ("5+") does not. */
 export declare function playsGently(ageMax: number | null | undefined): boolean;
 /**

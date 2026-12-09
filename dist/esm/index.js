@@ -3113,6 +3113,66 @@ export function helpStepAfter(mistakesOnStep) {
         return "none";
     return mistakesOnStep >= HELP_LADDER.showFrom ? "show" : "narrow";
 }
+const EXPLAIN_MARK = /\{(\+?)([^{}]*)\}/g;
+/** A line's parts: its words, each with what it lights. Words before the first mark light nothing. */
+export function parseExplainLine(markup) {
+    const parts = [];
+    let show = [];
+    let keep = false;
+    let from = 0;
+    const push = (text) => {
+        if (text.trim() !== "")
+            parts.push({ text, show, keep });
+    };
+    for (const mark of String(markup ?? "").matchAll(EXPLAIN_MARK)) {
+        push(markup.slice(from, mark.index));
+        keep = mark[1] === "+";
+        show = mark[2].split(",").map((key) => key.trim()).filter((key) => key !== "");
+        from = (mark.index ?? 0) + mark[0].length;
+    }
+    push(String(markup ?? "").slice(from));
+    return parts;
+}
+/** The words of a line as the voice reads them: the marks taken out, the spaces tidied. */
+export function explainSpokenText(markup) {
+    return parseExplainLine(markup).map((part) => part.text).join("").replace(/\s+/g, " ").trim();
+}
+/** Every key a line lights, once each, in order. */
+export function explainLineKeys(markup) {
+    return [...new Set(parseExplainLine(markup).flatMap((part) => part.show))];
+}
+/** The part being said at this second of the clip, -1 before the first. */
+export function explainPartAt(starts, seconds) {
+    let now = -1;
+    starts.forEach((start, index) => {
+        if (seconds + EXPLAIN_TIMING.leadSeconds >= start)
+            now = index;
+    });
+    return now;
+}
+/**
+ * What lights an element as the words that name it are said: `leadSeconds`
+ * ahead of them, so the eye finds it as the ear hears it.
+ */
+export const EXPLAIN_TIMING = { leadSeconds: 0.05, afterWrongMs: 350, betweenLinesMs: 250 };
+/**
+ * What a step's mistake brings beside its line (docs/mistake-explanations.md):
+ *
+ * - played gently (2–5): from the second mistake what was tapped goes away
+ *   (`leave`); from the third the right answer is shown and explained (`show`);
+ * - 5+: nothing goes away; from the second mistake the right answer is shown;
+ * - either way it is shown at once when no wrong answer of the step is left
+ *   untried (`wrongLeft` 0) — nothing else is left to choose.
+ */
+export const EXPLAIN_LADDER = { showFromOlder: 2 };
+export function explainLadder(input) {
+    const mistakes = Number.isFinite(input.mistakesOnStep) ? input.mistakesOnStep : 0;
+    const noneLeft = input.wrongLeft === 0;
+    if (input.gentle) {
+        return { leave: mistakes >= HELP_LADDER.narrowFrom, show: mistakes >= HELP_LADDER.showFrom || (mistakes >= 1 && noneLeft) };
+    }
+    return { leave: false, show: mistakes >= EXPLAIN_LADDER.showFromOlder || (mistakes >= 1 && noneLeft) };
+}
 /** Whether an age group plays gently: its ages end by 5. A group with no end ("5+") does not. */
 export function playsGently(ageMax) {
     return typeof ageMax === "number" && Number.isFinite(ageMax) && ageMax > 0 && ageMax <= GENTLE_PLAY_AGE_MAX;

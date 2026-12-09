@@ -5206,6 +5206,34 @@ section('gentle play: help instead of losing, for ages 2-5');
     rules.gentleCatchFallFactor(0) === 1 && rules.gentleCatchFallFactor(2) === 1.5 && rules.gentleCatchFallFactor(9) === 2);
 }
 
+section('Tsitsina explains a mistake: a line, its lights, the ladder');
+{
+  const cake = rules.parseExplainLine('{a1}ეს ტორტია. {a1}ტორტი ტკბილია.');
+  check('a mark lights its keys for the words after it',
+    cake.length === 2 && cake[0].text === 'ეს ტორტია. ' && cake[0].show.join() === 'a1' && !cake[0].keep && cake[1].show.join() === 'a1');
+  const count = rules.parseExplainLine('{}Давай посчитаем: {+p0}один, {+p3, p4}два.');
+  check('{} lights nothing, {+…} adds, keys are trimmed',
+    count[0].show.length === 0 && count[1].keep && count[1].show.join() === 'p0' && count[2].show.join() === 'p3,p4');
+  check('words before the first mark light nothing', rules.parseExplainLine('Смотри: {c8}восемь')[0].show.length === 0);
+  check('a mark with no words after it is no part', rules.parseExplainLine('{a1}Это торт.{a2}').length === 1);
+  check('the voice reads the words alone', rules.explainSpokenText('{a1}Это торт. {+a2,a3} Торт  сладкий.') === 'Это торт. Торт сладкий.');
+  check('every key once, in order', rules.explainLineKeys('{a2}x {a1,a2}y {+p0}z').join() === 'a2,a1,p0');
+  check('a line with no marks is one part', rules.parseExplainLine('Просто так.').length === 1);
+  check('the part said at a second, a little ahead',
+    rules.explainPartAt([0.1, 1.46], 0) === -1 && rules.explainPartAt([0.1, 1.46], 0.06) === 0
+      && rules.explainPartAt([0.1, 1.46], 1.42) === 1 && rules.explainPartAt([0.1, 1.46], 9) === 1);
+  const gentle = (m, left) => rules.explainLadder({ gentle: true, mistakesOnStep: m, wrongLeft: left });
+  check('2-5: the first mistake is its line alone', !gentle(1, 2).leave && !gentle(1, 2).show);
+  check('2-5: the second takes the card away', gentle(2, 1).leave && !gentle(2, 1).show);
+  check('2-5: the third shows the right one', gentle(3, 0).leave && gentle(3, 5).show);
+  check('2-5: nothing left to choose shows it at once', gentle(2, 0).show && gentle(1, 0).show);
+  const older = (m, left) => rules.explainLadder({ gentle: false, mistakesOnStep: m, wrongLeft: left });
+  check('5+: nothing goes away', !older(1, 2).leave && !older(5, 0).leave);
+  check('5+: the first mistake does not name the answer', !older(1, 2).show);
+  check('5+: the second shows it, and so does nothing left', older(2, 3).show && older(1, 0).show);
+  check('no mistake shows nothing', !gentle(0, 0).show && !older(0, 0).show);
+}
+
 section('a thing to tap is never smaller than a finger');
 {
   check('48 for everybody, 64 for the youngest', rules.MIN_TAP_TARGET.all === 48 && rules.MIN_TAP_TARGET.young === 64);
