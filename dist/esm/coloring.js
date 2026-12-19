@@ -170,7 +170,7 @@ function thinColoringOps(ops) {
  * kept: thinned, a stroke still looks the same, and nothing a child did is lost.
  */
 export function coloringSavedOps(ops) {
-    let kept = compactColoringOps(ops);
+    let kept = compactColoringStamps(compactColoringOps(ops));
     while (JSON.stringify(packColoringOps(kept)).length > COLORING_SAVE_MAX_CHARS) {
         const thinner = thinColoringOps(kept);
         if (JSON.stringify(thinner).length >= JSON.stringify(kept).length) {
@@ -179,6 +179,128 @@ export function coloringSavedOps(ops) {
         kept = thinner;
     }
     return packColoringOps(kept);
+}
+/* ---------- stamps ---------- */
+/** The longer side of a stamp just put, in the page's units, and how small and how big it may be made. */
+export const COLORING_STAMP_SIDE = 190;
+export const COLORING_STAMP_SMALLEST = 35;
+export const COLORING_STAMP_BIGGEST = 320;
+/** The most stamps a sheet holds: past it a tap puts no more. */
+export const COLORING_STAMPS_MAX = 60;
+/**
+ * The sets of the box, four tabs of up to nine pictures, the first picture of each its tab's. A key is
+ * its file's name in the plugin (`assets/coloring/stamps/<key>.webp`), and the server reads the keys
+ * of its own copy of this list (`Moswavle_ColoringHandler::STAMP_SETS`): change the two together.
+ */
+export const COLORING_STAMP_SETS = [
+    { key: 'hats', items: ['hat', 'cap', 'party-hat', 'crown', 'glasses', 'sunglasses', 'scarf', 'balloon'] },
+    { key: 'sea', items: ['starfish', 'seashell', 'coral', 'seaweed', 'anchor', 'seahorse', 'pearl'] },
+    { key: 'garden', items: ['flower', 'daisy', 'tulip', 'butterfly', 'heart-shape', 'star-shape', 'sun', 'cloud', 'rainbow'] },
+    { key: 'gems', items: ['gem-ruby', 'gem-emerald', 'gem-amber', 'gem-turquoise', 'treasure-chest'] },
+];
+/** The stamps on the sheet now, the one put or moved last on top. */
+export function coloringStamps(ops) {
+    const now = new Map();
+    compactColoringOps(ops).forEach((op) => {
+        if (op.t !== 'g')
+            return;
+        now.delete(op.i);
+        if (!op.d)
+            now.set(op.i, op);
+    });
+    return [...now.values()];
+}
+/** Every stamp once, where it stands now: a saved drawing has no need of how it got there. */
+export function compactColoringStamps(ops) {
+    const standing = new Set(coloringStamps(ops));
+    return ops.filter((op) => op.t !== 'g' || standing.has(op));
+}
+/** The number of the next stamp put. */
+export function nextColoringStampId(ops) {
+    return ops.reduce((most, op) => (op.t === 'g' ? Math.max(most, op.i) : most), 0) + 1;
+}
+/** A stamp's width and height in the page's units; `ratio` is its picture's width over its height. */
+export function coloringStampSize(stamp, ratio) {
+    const side = (COLORING_STAMP_SIDE * stamp.s) / 100;
+    return ratio >= 1 ? { width: side, height: side / ratio } : { width: side * ratio, height: side };
+}
+/** A point of the page seen from a stamp: its middle 0, 0, its turn taken away. */
+function fromStamp(stamp, x, y) {
+    const turn = (-stamp.r * Math.PI) / 180;
+    const dx = x - stamp.x;
+    const dy = y - stamp.y;
+    return [dx * Math.cos(turn) - dy * Math.sin(turn), dx * Math.sin(turn) + dy * Math.cos(turn)];
+}
+/**
+ * What of a stamp the finger is on: the one picked has a bin at its top left corner and a handle that
+ * turns and grows it at its bottom right one, `reach` their radius in the page's units.
+ */
+export function coloringStampPart(stamp, ratio, x, y, picked, reach) {
+    const { width, height } = coloringStampSize(stamp, ratio);
+    const [dx, dy] = fromStamp(stamp, x, y);
+    if (picked) {
+        if (Math.hypot(dx - width / 2, dy - height / 2) <= reach)
+            return 'turn';
+        if (Math.hypot(dx + width / 2, dy + height / 2) <= reach)
+            return 'bin';
+    }
+    return Math.abs(dx) <= width / 2 + 10 && Math.abs(dy) <= height / 2 + 10 ? 'body' : null;
+}
+/** The stamp on top under a point, or null. */
+export function coloringStampAt(stamps, ratioOf, x, y) {
+    for (let i = stamps.length - 1; i >= 0; i--) {
+        if (coloringStampPart(stamps[i], ratioOf(stamps[i].k), x, y, false, 0))
+            return stamps[i];
+    }
+    return null;
+}
+/** A stamp after the finger went from one point to another: carried by its body, or turned and grown by its handle. */
+export function dragColoringStamp(stamp, way, from, to, page) {
+    if (way === 'body') {
+        const within = (value, most) => Math.round(Math.max(0, Math.min(most, value)));
+        return { ...stamp, x: within(stamp.x + to[0] - from[0], page.w), y: within(stamp.y + to[1] - from[1], page.h) };
+    }
+    const before = Math.hypot(from[0] - stamp.x, from[1] - stamp.y) || 1;
+    const after = Math.hypot(to[0] - stamp.x, to[1] - stamp.y);
+    const turned = Math.atan2(to[1] - stamp.y, to[0] - stamp.x) - Math.atan2(from[1] - stamp.y, from[0] - stamp.x);
+    const r = Math.round(stamp.r + (turned * 180) / Math.PI);
+    return {
+        ...stamp,
+        s: Math.round(Math.max(COLORING_STAMP_SMALLEST, Math.min(COLORING_STAMP_BIGGEST, (stamp.s * after) / before))),
+        r: ((r % 360) + 360) % 360,
+    };
+}
+/* ---------- the mirror ---------- */
+/** A stroke's points on the other side of the sheet's middle. */
+export function mirrorColoringPoints(p, w) {
+    return p.map((value, i) => (i % 2 === 0 ? w - value : value));
+}
+/* ---------- the movie ---------- */
+/** The longest a drawing takes to draw itself, and the shortest. */
+export const COLORING_MOVIE_MS = 9000;
+export const COLORING_MOVIE_SHORTEST_MS = 1500;
+/**
+ * A drawing as the movie of itself: every action in its order, a long line longer, all of it in
+ * COLORING_MOVIE_MS however much was done. `ops` as they are on the page, unpacked.
+ */
+export function coloringMovie(ops) {
+    const acts = compactColoringStamps(compactColoringOps(ops)).filter((op) => op.t !== 'x' && !(op.t === 's' && op.c === COLORING_ERASER && op.p.length < 2));
+    const weights = acts.map((op) => (op.t === 's' ? 150 + Math.sqrt(op.p.length / 2) * 90 : 420));
+    const whole = weights.reduce((sum, weight) => sum + weight, 0);
+    if (whole === 0)
+        return { steps: [], duration: 0 };
+    const duration = Math.max(COLORING_MOVIE_SHORTEST_MS, Math.min(COLORING_MOVIE_MS, whole));
+    let at = 0;
+    const steps = acts.map((op, i) => {
+        const from = (at / whole) * duration;
+        at += weights[i];
+        return { op, from, to: (at / whole) * duration };
+    });
+    return { steps, duration };
+}
+/** The points of a stroke drawn so far, `part` from 0 to 1: one at least. */
+export function coloringStrokeSoFar(p, part) {
+    return p.slice(0, Math.max(1, Math.ceil((p.length / 2) * Math.max(0, Math.min(1, part)))) * 2);
 }
 const COLORING_ROOM = { width: 740, height: 360, gap: 8, tools: 54, box: 170, column: 37, rim: 5, maxUnit: 1.8 };
 /**

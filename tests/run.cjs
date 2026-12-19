@@ -4677,6 +4677,37 @@ section('coloring pages');
     && [[640, 360], [852, 393], [768, 1024]].every(([w, h]) => inside(rules.layoutColoringScreen(w, h, page, undefined, 27), w, h)));
   check('the free twenty keep the box as it was', rules.layoutColoringScreen(800, 370, page, undefined, 20).box.width === phone.box.width);
   check('a screen not measured yet breaks nothing', rules.layoutColoringScreen(0, 0, page).paper.width === 0);
+
+  const stamp = (i, extra = {}) => ({ t: 'g', i, k: 'hat', x: 500, y: 300, s: 100, r: 0, ...extra });
+  const stamped = [stamp(1), { t: 'f', a: 1, c: 1 }, stamp(2, { k: 'sun' }), stamp(1, { x: 600 }), stamp(2, { d: 1 }), stamp(3)];
+  check('a stamp stands where it was put last, one thrown away is gone',
+    JSON.stringify(rules.coloringStamps(stamped).map((one) => [one.i, one.x])) === '[[1,600],[3,500]]');
+  check('a saved drawing holds each stamp once', rules.coloringSavedOps(stamped).length === 3 && rules.coloringSavedOps(stamped)[0].t === 'f');
+  check('a clean sheet takes the stamps, back brings them',
+    rules.coloringStamps([...stamped, { t: 'x' }]).length === 0 && rules.coloringStamps(rules.undoColoringOp([...stamped, { t: 'x' }])).length === 2);
+  check('back takes a stamp\'s move back', rules.coloringStamps(rules.undoColoringOp(stamped.slice(0, 4)))[0].x === 500);
+  check('the next stamp has a number of its own', rules.nextColoringStampId(stamped) === 4 && rules.nextColoringStampId([]) === 1);
+  check('a wide picture is as wide as the side, a tall one as tall',
+    rules.coloringStampSize(stamp(1), 2).height === 95 && rules.coloringStampSize(stamp(1), 0.5).height === 190);
+  check('a stamp is found by its body, its bin and its handle only when picked',
+    rules.coloringStampPart(stamp(1), 1, 500, 300, false, 40) === 'body' && rules.coloringStampPart(stamp(1), 1, 595, 395, true, 40) === 'turn'
+    && rules.coloringStampPart(stamp(1), 1, 405, 205, true, 40) === 'bin' && rules.coloringStampPart(stamp(1), 1, 620, 420, false, 40) === null);
+  check('turned a quarter, its handle turns with it', rules.coloringStampPart(stamp(1, { r: 90 }), 1, 405, 395, true, 20) === 'turn');
+  check('the stamp on top is the one taken', rules.coloringStampAt([stamp(1), stamp(2)], () => 1, 500, 300).i === 2 && rules.coloringStampAt([stamp(1)], () => 1, 10, 10) === null);
+  const sheetOf = { w: 1024, h: 768 };
+  check('carried, it never leaves the sheet', rules.dragColoringStamp(stamp(1), 'body', [500, 300], [2000, -900], sheetOf).x === 1024 && rules.dragColoringStamp(stamp(1), 'body', [500, 300], [510, 290], sheetOf).y === 290);
+  const turned = rules.dragColoringStamp(stamp(1), 'turn', [600, 300], [500, 500], sheetOf);
+  check('its handle turns and grows it', turned.r === 90 && turned.s === 200);
+  check('no bigger and no smaller than may be', rules.dragColoringStamp(stamp(1), 'turn', [510, 300], [1000, 300], sheetOf).s === 320 && rules.dragColoringStamp(stamp(1), 'turn', [900, 300], [501, 300], sheetOf).s === 35);
+  check('the mirror turns a line about the middle', rules.mirrorColoringPoints([100, 50, 110, 60], 1024).join() === '924,50,914,60');
+  check('every stamp of the sets is there once, nine a set at most',
+    rules.COLORING_STAMP_SETS.every((set) => set.items.length <= 9) && new Set(rules.COLORING_STAMP_SETS.flatMap((set) => set.items)).size === rules.COLORING_STAMP_SETS.flatMap((set) => set.items).length);
+  const movie = rules.coloringMovie([...ops, stamp(1), stamp(1, { x: 700 })]);
+  check('the movie shows what is on the sheet, in order, each once', movie.steps.length === 5 && movie.steps[4].op.x === 700 && movie.steps[0].from === 0
+    && movie.steps.every((step, i) => i === 0 || step.from === movie.steps[i - 1].to) && Math.abs(movie.steps[4].to - movie.duration) < 0.001);
+  check('hours of drawing are nine seconds of movie', rules.coloringMovie(Array.from({ length: 900 }, () => stroke(1, [1, 1, 9, 9]))).duration === rules.COLORING_MOVIE_MS);
+  check('nothing drawn, no movie', rules.coloringMovie([{ t: 'x' }]).duration === 0);
+  check('a line grows from its first point to its last', rules.coloringStrokeSoFar([1, 2, 3, 4, 5, 6], 0).length === 2 && rules.coloringStrokeSoFar([1, 2, 3, 4, 5, 6], 1).length === 6);
 }
 
 section('a label kept whole: catch circles and memory cards');
