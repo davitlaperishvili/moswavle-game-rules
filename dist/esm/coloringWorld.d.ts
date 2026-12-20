@@ -85,7 +85,7 @@ export interface ColoringBody {
 }
 /** How long a hero takes from its sheet to its place. */
 export declare const COLORING_ARRIVAL_S = 2.4;
-/** The world's bodies, the far ones first. One with no place in the world is left out. */
+/** The world's bodies: the shadows first, as they never lie over one coloured, then the far ones. One with no place in the world is left out. */
 export declare function coloringBodies(scene: ColoringWorldScene, dwellers: ReadonlyArray<{
     key: string;
     painted: boolean;

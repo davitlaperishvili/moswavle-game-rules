@@ -5308,7 +5308,7 @@ section('the worlds of the coloring collections');
   const bodies = rules.coloringBodies(scene, [
     { key: 'trex', painted: true, cut: bare }, { key: 'longneck', painted: false, cut: bare }, { key: 'nobody', painted: true, cut: bare }, { key: 'plesiosaur', painted: true, cut: bare },
   ]);
-  check('the far ones first, a stranger left out', bodies.map((body) => body.key).join() === 'plesiosaur,longneck,trex');
+  check('the shadows first, then the far ones, a stranger left out', bodies.map((body) => body.key).join() === 'longneck,plesiosaur,trex');
   const trex = bodies[2];
   let inside = true;
   let away = 0;
@@ -5318,11 +5318,11 @@ section('the worlds of the coloring collections');
     away = Math.max(away, Math.abs(trex.x - trex.life.x));
   }
   check('a painted one walks, within its ground', inside && away > 60);
-  check('a shadow waits at its place', bodies[1].x === bodies[1].life.x);
-  const pose = rules.coloringBodyPose(bodies[1], 5);
-  check('it stands on its feet, as wide as its life says', near(pose.picture.y + pose.picture.height, 0) && near(pose.width, 350) && pose.y === 612);
-  check('a swimmer has water to its belly', rules.coloringBodyPose(bodies[0], 5).waterline === 0 && pose.waterline === null);
-  check('a finger finds it', rules.coloringBodyAt(bodies, 5, 850, 560)?.key === 'longneck' && rules.coloringBodyAt(bodies, 5, 850, 60) === null);
+  check('a shadow waits at its place', bodies[0].x === bodies[0].life.x);
+  const pose = rules.coloringBodyPose(bodies[0], 5);
+  check('it stands on its feet, as wide as its life says', near(pose.picture.y + pose.picture.height, 0) && near(pose.width, 340) && pose.y === 636);
+  check('a swimmer has water to its belly', rules.coloringBodyPose(bodies[1], 5).waterline === 0 && pose.waterline === null);
+  check('a finger finds it', rules.coloringBodyAt(bodies, 5, 780, 560)?.key === 'longneck' && rules.coloringBodyAt(bodies, 5, 850, 60) === null);
   const held = trex.x;
   for (let t = 200; t < 210; t += 0.05) rules.coloringBodiesStep(bodies, t, 0.05, 'trex');
   check('one picked stands still', trex.x === held);

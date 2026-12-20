@@ -31,16 +31,16 @@ exports.COLORING_WORLDS = {
         focusY: 0.85,
         smoke: { x: 1060, y: 224 },
         dwellers: {
-            pterosaur: { way: 'fly', x: 700, y: 236, w: 300, from: 380, to: 1230, speed: 60, faces: 1 },
-            plesiosaur: { way: 'swim', x: 400, y: 560, w: 260, from: 250, to: 560, speed: 22, faces: -1, sink: 0.34 },
-            longneck: { way: 'walk', x: 850, y: 612, w: 350, from: 780, to: 1000, speed: 20, faces: 1 },
-            spinosaurus: { way: 'walk', x: 1230, y: 628, w: 290, from: 1130, to: 1300, speed: 26, faces: -1 },
-            parasaurolophus: { way: 'walk', x: 420, y: 730, w: 270, from: 330, to: 560, speed: 30, faces: 1 },
-            stegosaurus: { way: 'walk', x: 760, y: 742, w: 280, from: 680, to: 860, speed: 20, faces: -1 },
-            trex: { way: 'walk', x: 1130, y: 758, w: 290, from: 1020, to: 1290, speed: 34, faces: 1 },
-            hatching: { way: 'sit', x: 340, y: 846, w: 190, from: 340, to: 340, speed: 0, faces: 1 },
-            triceratops: { way: 'walk', x: 660, y: 856, w: 290, from: 570, to: 800, speed: 24, faces: 1 },
-            ankylosaurus: { way: 'walk', x: 1080, y: 862, w: 270, from: 980, to: 1260, speed: 18, faces: -1 },
+            pterosaur: { way: 'fly', x: 520, y: 236, w: 300, from: 380, to: 1230, speed: 60, faces: 1 },
+            plesiosaur: { way: 'swim', x: 340, y: 560, w: 250, from: 240, to: 520, speed: 22, faces: -1, sink: 0.34 },
+            longneck: { way: 'walk', x: 780, y: 636, w: 340, from: 740, to: 940, speed: 20, faces: 1 },
+            spinosaurus: { way: 'walk', x: 1120, y: 618, w: 270, from: 1060, to: 1290, speed: 26, faces: -1 },
+            parasaurolophus: { way: 'walk', x: 480, y: 736, w: 260, from: 350, to: 600, speed: 30, faces: 1 },
+            stegosaurus: { way: 'walk', x: 930, y: 742, w: 270, from: 760, to: 1000, speed: 20, faces: -1 },
+            trex: { way: 'walk', x: 1270, y: 752, w: 270, from: 1120, to: 1340, speed: 34, faces: 1 },
+            hatching: { way: 'sit', x: 310, y: 852, w: 180, from: 310, to: 310, speed: 0, faces: 1 },
+            triceratops: { way: 'walk', x: 690, y: 860, w: 270, from: 560, to: 820, speed: 24, faces: 1 },
+            ankylosaurus: { way: 'walk', x: 1090, y: 864, w: 260, from: 980, to: 1280, speed: 18, faces: -1 },
         },
     },
 };
@@ -118,7 +118,7 @@ function coloringCut(contours, worn, ratioOf) {
 /** How long a hero takes from its sheet to its place. */
 exports.COLORING_ARRIVAL_S = 2.4;
 const HOP_S = 0.8;
-/** The world's bodies, the far ones first. One with no place in the world is left out. */
+/** The world's bodies: the shadows first, as they never lie over one coloured, then the far ones. One with no place in the world is left out. */
 function coloringBodies(scene, dwellers) {
     return dwellers
         .filter((dweller) => scene.dwellers[dweller.key])
@@ -126,7 +126,7 @@ function coloringBodies(scene, dwellers) {
         const life = scene.dwellers[dweller.key];
         return { ...dweller, life, x: life.x, dir: life.faces, turn: life.faces, phase: index * 1.7, restUntil: 1 + (index % 4) * 1.3, hopAt: -9, arrival: null };
     })
-        .sort((a, b) => a.life.y - b.life.y);
+        .sort((a, b) => Number(a.painted) - Number(b.painted) || a.life.y - b.life.y);
 }
 /** A hero comes from where it was on the sheet (its middle and width, in the world's units). */
 function coloringArrive(body, from, t) {
