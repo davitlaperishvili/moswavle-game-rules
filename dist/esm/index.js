@@ -7752,7 +7752,9 @@ export const TABLE_FILL_LAYOUT = {
     lineStep: 0.92,
     /** A row of cells is never lower than `minRow` px (a small finger hits a cell), else `leastRow` on a stage too short. */
     minRow: 36,
-    leastRow: 30,
+    leastRow: 20,
+    /** A line of the cells' writing lower than this, in px, is hard to read: the rows and the bank's words get lower first. */
+    readLine: 16,
     /** The sheet the table is drawn on: its air round the cells, in lines. */
     sheetPad: 0.32,
     /** Between the sheet and the bank, in lines, never under `minGap` px. */
@@ -7761,7 +7763,7 @@ export const TABLE_FILL_LAYOUT = {
     /** A word of the bank: never lower than `minChip` px, else this many lines; `leastChip` on a stage too short. */
     minChip: 44,
     chipHeight: 1.8,
-    leastChip: 32,
+    leastChip: 24,
     /** A word of the bank: its air at either end, and between two words, in lines; never under `minChipGap` px apart. */
     chipPadX: 0.45,
     chipGap: 0.35,
@@ -7985,8 +7987,19 @@ export function layoutTableFill(stageWidth, stageHeight, config, insets = {}) {
             return under;
         return beside ?? under;
     };
-    // A stage too short for rows and words a finger high takes them lower rather than none.
-    return arrange(L.minRow, L.minChip) ?? arrange(L.leastRow, L.leastChip);
+    // A stage too short for rows and words a finger high takes them lower, step by step, until the writing reads:
+    // on a phone 320 high the table kept its rows and wrote its words 2 px high (2026-12-20).
+    const steps = 6;
+    let best = null;
+    for (let step = 0; step <= steps; step += 1) {
+        const lower = (from, to) => from + ((to - from) * step) / steps;
+        const found = arrange(lower(L.minRow, L.leastRow), lower(L.minChip, L.leastChip));
+        if (found && (!best || found.line > best.line + 1e-3))
+            best = found;
+        if (best && best.line >= L.readLine)
+            break;
+    }
+    return best;
 }
 // --- crossword: words found by their meaning, crossing a key word -------------
 //

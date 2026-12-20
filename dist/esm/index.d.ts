@@ -3559,7 +3559,9 @@ export declare const TABLE_FILL_LAYOUT: {
     readonly lineStep: 0.92;
     /** A row of cells is never lower than `minRow` px (a small finger hits a cell), else `leastRow` on a stage too short. */
     readonly minRow: 36;
-    readonly leastRow: 30;
+    readonly leastRow: 20;
+    /** A line of the cells' writing lower than this, in px, is hard to read: the rows and the bank's words get lower first. */
+    readonly readLine: 16;
     /** The sheet the table is drawn on: its air round the cells, in lines. */
     readonly sheetPad: 0.32;
     /** Between the sheet and the bank, in lines, never under `minGap` px. */
@@ -3568,7 +3570,7 @@ export declare const TABLE_FILL_LAYOUT: {
     /** A word of the bank: never lower than `minChip` px, else this many lines; `leastChip` on a stage too short. */
     readonly minChip: 44;
     readonly chipHeight: 1.8;
-    readonly leastChip: 32;
+    readonly leastChip: 24;
     /** A word of the bank: its air at either end, and between two words, in lines; never under `minChipGap` px apart. */
     readonly chipPadX: 0.45;
     readonly chipGap: 0.35;

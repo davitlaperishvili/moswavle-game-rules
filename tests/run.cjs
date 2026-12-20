@@ -3530,6 +3530,7 @@ section('table_fill: a table filled from a bank of words');
   check('a short table writes at its biggest on a big screen', rules.layoutTableFill(1250, 750, configs[0], {}).line > rules.TABLE_FILL_LAYOUT.maxLine - 0.01);
   const squat = rules.layoutTableFill(568, 250, configs[3], { top: 40 });
   check('a stage too short for rows and words a finger high takes them lower, never none', squat !== null && squat.chips.every((rect) => rect.height >= rules.TABLE_FILL_LAYOUT.leastChip - 1e-6));
+  check('five rows on the smallest phone are still read, their rows lower', rules.layoutTableFill(568, 320, configs[3], { top: 68, left: 88 }).line >= 14);
   check('no rows, no layout', rules.layoutTableFill(852, 393, { columns: [], rowHeaders: false, rows: [], bank: [] }, {}) === null);
   check('the timings and the gesture are there', rules.GAME_TIMINGS.tableFill.flyMs > 0 && rules.GAME_TIMINGS_BY_KIND['table-fill'] === rules.GAME_TIMINGS.tableFill && rules.GAME_GESTURES['table-fill'] === 'tap' && rules.GAME_KIND_KEYS['table-fill'] === 'tableFill');
 }
