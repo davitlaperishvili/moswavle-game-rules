@@ -5276,6 +5276,37 @@ section('a thing to tap is never smaller than a finger');
   check('each way apart: a wide thin one grows in height alone', wide.width === 100 && wide.height === 48 && wide.left === 0 && wide.top === -14);
 }
 
+section('a page drawn by steps');
+{
+  const across = Array.from({ length: 21 }, (_, i) => [100 + i * 10, 300]).flat();
+  const ring = Array.from({ length: 41 }, (_, i) => [500 + Math.round(Math.cos((i / 20) * Math.PI) * 120), 300 + Math.round(Math.sin((i / 20) * Math.PI) * 120)]).flat();
+  const steps = [[ring], [across, across]];
+  const line = (n) => ({ t: 'l', n, p: [1, 2, 4, 6] });
+  check('the first line comes first', rules.nextColoringLine(steps, []).n === 0);
+  check('then the next step\'s', (({ step, line: at, n }) => step === 1 && at === 1 && n === 2)(rules.nextColoringLine(steps, [line(0), line(1)])));
+  check('then none', rules.nextColoringLine(steps, [line(0), line(1), line(2)]) === null);
+  check('a clean sheet begins again', rules.nextColoringLine(steps, [line(0), { t: 'x' }]).n === 0);
+  check('"back" takes the last line alone', rules.coloringOwnLines(rules.undoColoringOp([line(0), line(1)])).length === 1);
+  check('a line is saved as steps and comes back whole', rules.coloringSavedOps([line(0)])[0].p.join() === '1,2,3,4' && rules.unpackColoringOps(rules.coloringSavedOps([line(0)]))[0].p.join() === '1,2,4,6');
+
+  const covered = [];
+  check('a finger covers what is near it', rules.coverColoringLine(across, covered, 100, 320) < 0.3);
+  check('far from the line it covers nothing more', rules.coverColoringLine(across, covered, 200, 420) < 0.3);
+  let part = 0;
+  for (let x = 100; x <= 300; x += 15) part = rules.coverColoringLine(across, covered, x, 320);
+  check('gone along it, it is drawn', part === 1);
+
+  const high = rules.ownColoringLine(across, Array.from({ length: 21 }, (_, i) => [100 + i * 10, 330]).flat());
+  check('the child\'s hand stays in its line, a little', high[21] > 305 && high[21] <= 313);
+  check('and its ends on the lines they come to', high[1] === 300 && high[high.length - 1] === 300);
+  const own = rules.ownColoringLine(ring, ring.map((value, i) => (i % 2 ? value : value + 20)));
+  check('a ring stays closed', Math.hypot(own[0] - own[own.length - 2], own[1] - own[own.length - 1]) <= 2);
+  check('a line nobody touched is the true one', rules.ownColoringLine(across, []).join() === across.join());
+  check('a long line is shown longer', rules.coloringShowMs(ring) > rules.coloringShowMs(across) && rules.coloringShowMs([0, 0, 9, 9]) === 650);
+  check('a path of a part of it', rules.coloringLinePath(across, 0.5).endsWith('L200 300') && rules.coloringLinePath([5, 6]) === 'M5 6l0.1 0');
+  check('the movie draws it', rules.coloringMovie([line(0)]).steps.length === 1);
+}
+
 section('the mirror stands where the child draws, and things are worn');
 {
   check('the glass stands under the finger', rules.coloringAxisAt(300.4, 1024) === 300);

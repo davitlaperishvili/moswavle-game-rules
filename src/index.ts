@@ -19864,6 +19864,9 @@ export * from "./coloring.js";
 // The worlds of the coloring collections: who lives where, how each moves, what comes off a sheet.
 export * from "./coloringWorld.js";
 
+// A page drawn by steps: the next line, how much of it is gone over, the child's own line.
+export * from "./coloringSteps.js";
+
 // What a page's hero wears: a hat, glasses and a scarf that sit in their places.
 export * from "./coloringWear.js";
 

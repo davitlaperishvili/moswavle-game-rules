@@ -127,7 +127,7 @@ export function undoColoringOp(ops) {
 /** Each point as its step from the one before: the numbers are small, so the text is. */
 export function packColoringOps(ops) {
     return ops.map((op) => {
-        if (op.t !== 's') {
+        if (op.t !== 's' && op.t !== 'l') {
             return op;
         }
         const p = op.p.slice();
@@ -140,7 +140,7 @@ export function packColoringOps(ops) {
 /** What packColoringOps made, as points on the page again. */
 export function unpackColoringOps(ops) {
     return ops.map((op) => {
-        if (op.t !== 's') {
+        if (op.t !== 's' && op.t !== 'l') {
             return op;
         }
         const p = op.p.slice();
@@ -300,7 +300,7 @@ export const COLORING_MOVIE_SHORTEST_MS = 1500;
  */
 export function coloringMovie(ops) {
     const acts = compactColoringStamps(compactColoringOps(ops)).filter((op) => op.t !== 'x' && !(op.t === 's' && op.c === COLORING_ERASER && op.p.length < 2));
-    const weights = acts.map((op) => (op.t === 's' ? 150 + Math.sqrt(op.p.length / 2) * 90 : 420));
+    const weights = acts.map((op) => (op.t === 's' || op.t === 'l' ? 150 + Math.sqrt(op.p.length / 2) * 90 : 420));
     const whole = weights.reduce((sum, weight) => sum + weight, 0);
     if (whole === 0)
         return { steps: [], duration: 0 };

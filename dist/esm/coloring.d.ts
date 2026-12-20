@@ -110,7 +110,16 @@ export interface ColoringStamp {
 export interface ColoringClear {
     t: 'x';
 }
-export type ColoringOp = ColoringFill | ColoringStroke | ColoringClear | ColoringStamp;
+/**
+ * A line the child drew itself, of a page drawn by steps (coloringSteps.ts): the `n`th of the page. It
+ * lies over the paint, as the lines of the other pages do. Saved as a stroke is, each point a step.
+ */
+export interface ColoringOwnLine {
+    t: 'l';
+    n: number;
+    p: number[];
+}
+export type ColoringOp = ColoringFill | ColoringStroke | ColoringClear | ColoringStamp | ColoringOwnLine;
 /** What was done before the last clean sheet is gone for good: nothing saves it. */
 export declare function compactColoringOps(ops: readonly ColoringOp[]): ColoringOp[];
 /** The list with the last action taken back: a scribble of many pieces goes whole. */
@@ -185,7 +194,7 @@ export declare function mirrorColoringPoints(p: readonly number[], w: number, ax
 export declare const COLORING_MOVIE_MS = 9000;
 export declare const COLORING_MOVIE_SHORTEST_MS = 1500;
 export interface ColoringMovieStep {
-    op: ColoringFill | ColoringStroke | ColoringStamp;
+    op: ColoringFill | ColoringStroke | ColoringStamp | ColoringOwnLine;
     /** When it begins and is done, from the movie's start. */
     from: number;
     to: number;

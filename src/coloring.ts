@@ -174,7 +174,17 @@ export interface ColoringClear {
   t: 'x';
 }
 
-export type ColoringOp = ColoringFill | ColoringStroke | ColoringClear | ColoringStamp;
+/**
+ * A line the child drew itself, of a page drawn by steps (coloringSteps.ts): the `n`th of the page. It
+ * lies over the paint, as the lines of the other pages do. Saved as a stroke is, each point a step.
+ */
+export interface ColoringOwnLine {
+  t: 'l';
+  n: number;
+  p: number[];
+}
+
+export type ColoringOp = ColoringFill | ColoringStroke | ColoringClear | ColoringStamp | ColoringOwnLine;
 
 /** What was done before the last clean sheet is gone for good: nothing saves it. */
 export function compactColoringOps(ops: readonly ColoringOp[]): ColoringOp[] {
@@ -205,7 +215,7 @@ export function undoColoringOp(ops: readonly ColoringOp[]): ColoringOp[] {
 /** Each point as its step from the one before: the numbers are small, so the text is. */
 export function packColoringOps(ops: readonly ColoringOp[]): ColoringOp[] {
   return ops.map((op) => {
-    if (op.t !== 's') {
+    if (op.t !== 's' && op.t !== 'l') {
       return op;
     }
 
@@ -221,7 +231,7 @@ export function packColoringOps(ops: readonly ColoringOp[]): ColoringOp[] {
 /** What packColoringOps made, as points on the page again. */
 export function unpackColoringOps(ops: readonly ColoringOp[]): ColoringOp[] {
   return ops.map((op) => {
-    if (op.t !== 's') {
+    if (op.t !== 's' && op.t !== 'l') {
       return op;
     }
 
@@ -421,7 +431,7 @@ export const COLORING_MOVIE_MS = 9000;
 export const COLORING_MOVIE_SHORTEST_MS = 1500;
 
 export interface ColoringMovieStep {
-  op: ColoringFill | ColoringStroke | ColoringStamp;
+  op: ColoringFill | ColoringStroke | ColoringStamp | ColoringOwnLine;
   /** When it begins and is done, from the movie's start. */
   from: number;
   to: number;
@@ -435,7 +445,7 @@ export function coloringMovie(ops: readonly ColoringOp[]): { steps: ColoringMovi
   const acts = compactColoringStamps(compactColoringOps(ops)).filter(
     (op): op is ColoringMovieStep['op'] => op.t !== 'x' && !(op.t === 's' && op.c === COLORING_ERASER && op.p.length < 2),
   );
-  const weights = acts.map((op) => (op.t === 's' ? 150 + Math.sqrt(op.p.length / 2) * 90 : 420));
+  const weights = acts.map((op) => (op.t === 's' || op.t === 'l' ? 150 + Math.sqrt(op.p.length / 2) * 90 : 420));
   const whole = weights.reduce((sum, weight) => sum + weight, 0);
   if (whole === 0) return { steps: [], duration: 0 };
 
