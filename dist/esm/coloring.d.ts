@@ -186,6 +186,14 @@ export declare function dragColoringStamp(stamp: ColoringStamp, way: 'body' | 't
  * wherever its handle is carried.
  */
 export declare function coloringAxisAt(x: number, w: number): number;
+/**
+ * Where the glass stands for a line that begins at x, y (owner, 2026-12-20: with the mirror on, whatever is
+ * drawn is mirrored at once — a figure begun aside was mirrored past the sheet's edge, round the first one's
+ * glass). By the figure drawn at it the glass stays, so a wing gets its spots; a line begun away from that
+ * figure is a new one, with its own glass under the finger. `held`: its handle was carried there by the child,
+ * and waits for the first line.
+ */
+export declare function coloringAxisFor(ops: readonly ColoringOp[], axis: number | null, held: boolean, x: number, y: number, w: number): number;
 /** A point's other side in a glass at `axis`. */
 export declare function mirrorColoringX(x: number, axis: number): number;
 /** A stroke's points on the other side of its glass; `axis` none is the sheet's middle. */
