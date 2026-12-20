@@ -29,6 +29,8 @@ exports.coloringStampSize = coloringStampSize;
 exports.coloringStampPart = coloringStampPart;
 exports.coloringStampAt = coloringStampAt;
 exports.dragColoringStamp = dragColoringStamp;
+exports.coloringAxisAt = coloringAxisAt;
+exports.mirrorColoringX = mirrorColoringX;
 exports.mirrorColoringPoints = mirrorColoringPoints;
 exports.coloringMovie = coloringMovie;
 exports.coloringStrokeSoFar = coloringStrokeSoFar;
@@ -295,9 +297,24 @@ function dragColoringStamp(stamp, way, from, to, page) {
     };
 }
 /* ---------- the mirror ---------- */
-/** A stroke's points on the other side of the sheet's middle. */
-function mirrorColoringPoints(p, w) {
-    return p.map((value, i) => (i % 2 === 0 ? w - value : value));
+/** Nearer than this to the sheet's middle, the glass stands in the middle: a page's hero is drawn round it. */
+const AXIS_SNAP = 16;
+/**
+ * Where the mirror's glass stands when the child puts it at `x` (owner, 2026-12-20: a butterfly
+ * anywhere, not in the sheet's middle alone): under the finger that begins the first line, and then
+ * wherever its handle is carried.
+ */
+function coloringAxisAt(x, w) {
+    const at = Math.round(Math.max(0, Math.min(w, x)));
+    return Math.abs(at - w / 2) <= AXIS_SNAP ? Math.round(w / 2) : at;
+}
+/** A point's other side in a glass at `axis`. */
+function mirrorColoringX(x, axis) {
+    return 2 * axis - x;
+}
+/** A stroke's points on the other side of its glass; `axis` none is the sheet's middle. */
+function mirrorColoringPoints(p, w, axis = w / 2) {
+    return p.map((value, i) => (i % 2 === 0 ? mirrorColoringX(value, axis) : value));
 }
 /* ---------- the movie ---------- */
 /** The longest a drawing takes to draw itself, and the shortest. */

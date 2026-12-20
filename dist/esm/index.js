@@ -14501,5 +14501,7 @@ export * from "./letterStrokes.js";
 export * from "./coloring.js";
 // The worlds of the coloring collections: who lives where, how each moves, what comes off a sheet.
 export * from "./coloringWorld.js";
+// What a page's hero wears: a hat, glasses and a scarf that sit in their places.
+export * from "./coloringWear.js";
 // A journey street's panorama: its camera and where a point of the picture is on the screen.
 export * as panorama from "./panorama.js";

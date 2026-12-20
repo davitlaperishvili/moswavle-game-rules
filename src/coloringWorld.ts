@@ -114,6 +114,8 @@ export function wornColoringStamps(
   onHero: (x: number, y: number) => boolean,
 ): ColoringStamp[] {
   return stamps.filter((stamp) => {
+    // Put on it, it is worn however little of it touches.
+    if (stamp.u) return true;
     const { width, height } = coloringStampSize(stamp, ratioOf(stamp.k));
     const turn = (stamp.r * Math.PI) / 180;
     let on = 0;

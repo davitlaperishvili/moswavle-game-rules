@@ -5276,6 +5276,47 @@ section('a thing to tap is never smaller than a finger');
   check('each way apart: a wide thin one grows in height alone', wide.width === 100 && wide.height === 48 && wide.left === 0 && wide.top === -14);
 }
 
+section('the mirror stands where the child draws, and things are worn');
+{
+  check('the glass stands under the finger', rules.coloringAxisAt(300.4, 1024) === 300);
+  check('near the middle, in the middle', rules.coloringAxisAt(500, 1024) === 512 && rules.coloringAxisAt(490, 1024) === 490);
+  check('a line turns about its own glass', rules.mirrorColoringPoints([100, 50, 110, 60], 1024, 200).join() === '300,50,290,60');
+  check('a saved stroke keeps its glass', rules.unpackColoringOps(rules.coloringSavedOps([{ t: 's', c: 1, w: 6, p: [1, 2, 5, 6], m: 1, v: 300 }]))[0].v === 300);
+
+  const near = (a, b, by = 1.5) => Math.abs(a - b) <= by;
+  const ratio = 384 / 329;
+  const stamp = { t: 'g', i: 3, k: 'crown', x: 420, y: 100, s: 100, r: 0 };
+  const fit = { faces: 1, head: [400, 200, 500, 200], eyes: [420, 240, 480, 240] };
+  const worn = rules.wearColoringStamp(stamp, ratio, fit);
+  // Its line is 0.8 of its width: on a line of 100 it is 125 wide.
+  check('a crown is as wide as the head', near(rules.coloringStampSize(worn, ratio).width, 125) && worn.r === 0 && worn.u === 1);
+  const size = rules.coloringStampSize(worn, ratio);
+  check('its line lies on the head\'s', near(worn.x, 450) && near(worn.y + (0.78 - 0.5) * size.height, 200));
+  const tilted = rules.wearColoringStamp(stamp, ratio, { faces: 1, head: [400, 200, 500, 300] });
+  check('and leans as the head does', tilted.r === 45);
+  const seat = rules.COLORING_WEAR.cap.seat;
+  const cap = rules.wearColoringStamp({ ...stamp, k: 'cap' }, 1.2, { faces: -1, head: [400, 200, 500, 200] });
+  const lean = (Math.atan2((seat[3] - seat[1]) / 1.2, seat[2] - seat[0]) * 180) / Math.PI;
+  check('a cap looks where the hero does', cap.f === 1 && near(cap.r, (360 + lean) % 360));
+  check('glasses take the face from the front', rules.wearColoringStamp({ ...stamp, k: 'glasses' }, 2.5, fit).u === 2);
+  check('no neck, no scarf; a balloon is not worn', rules.wearColoringStamp({ ...stamp, k: 'scarf' }, 1, fit) === null && rules.wearColoringStamp({ ...stamp, k: 'balloon' }, 1, fit) === null);
+
+  check('near its place it goes on by itself', rules.fitColoringStamp({ ...stamp, x: worn.x + 40, y: worn.y }, ratio, fit).u === 1);
+  const off = rules.fitColoringStamp({ ...worn, x: worn.x + 200 }, ratio, fit);
+  check('carried away it is bare again', off.u === undefined && off.x === worn.x + 200);
+  check('put with a tap on the hero it goes on from anywhere', rules.fitColoringStamp({ ...stamp, x: 900, y: 700 }, ratio, fit, true).u === 1);
+  check('with no hero it stays where it was put', rules.fitColoringStamp(stamp, ratio, null, true).x === 420);
+
+  const hat = { ...worn, i: 1, k: 'hat' };
+  const glasses = { ...worn, i: 2, k: 'glasses' };
+  check('a crown takes the hat\'s place, not the glasses\'', rules.coloringWornBefore([hat, glasses], worn).map((one) => one.i).join() === '1');
+  check('a hat is drawn over the glasses put on after it', rules.layerColoringStamps([hat, glasses, { ...stamp, i: 9 }]).map((one) => one.i).join() === '9,2,1');
+  check('each with its own picture', rules.coloringStampPicture(hat) === 'hat-worn' && rules.coloringStampPicture({ k: 'glasses', u: 2 }) === 'glasses-front' && rules.coloringStampPicture(stamp) === 'crown');
+  const hold = rules.coloringContoursHold(['M100 200l100 0 0 60 -100 0z']);
+  check('a point on the hero', hold(150, 230) && !hold(150, 270) && !hold(90, 230));
+  check('a worn thing goes to the world whatever it touches', rules.wornColoringStamps([worn], () => 1, () => false).length === 1);
+}
+
 section('the worlds of the coloring collections');
 {
   const scene = rules.COLORING_WORLDS.dinosaurs;

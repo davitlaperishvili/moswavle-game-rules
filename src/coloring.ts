@@ -133,7 +133,8 @@ export interface ColoringFill {
  * A stroke. `p` is x, y, x, y… in the page's units, or, saved, x and y of the
  * first point and then each one's step from the last. `a` keeps it inside that
  * area; `j` says this piece goes on from the one before. `m`: drawn in the mirror
- * too, the sheet's middle its glass, the second line kept inside the area `b`.
+ * too, the second line kept inside the area `b`; `v` is where its glass stands,
+ * the sheet's middle when it is not said.
  */
 export interface ColoringStroke {
   t: 's';
@@ -144,6 +145,7 @@ export interface ColoringStroke {
   j?: 1;
   m?: 1;
   b?: number;
+  v?: number;
 }
 
 /**
@@ -161,6 +163,10 @@ export interface ColoringStamp {
   s: number;
   r: number;
   d?: 1;
+  /** Worn by the page's hero (coloringWear.ts): 1 from the side, 2 on a face seen from the front. */
+  u?: 1 | 2;
+  /** Turned over: the hero looks to the left. */
+  f?: 1;
 }
 
 /** A clean sheet. It is an action like the others, so "back" brings the drawing back. */
@@ -385,9 +391,27 @@ export function dragColoringStamp(
 
 /* ---------- the mirror ---------- */
 
-/** A stroke's points on the other side of the sheet's middle. */
-export function mirrorColoringPoints(p: readonly number[], w: number): number[] {
-  return p.map((value, i) => (i % 2 === 0 ? w - value : value));
+/** Nearer than this to the sheet's middle, the glass stands in the middle: a page's hero is drawn round it. */
+const AXIS_SNAP = 16;
+
+/**
+ * Where the mirror's glass stands when the child puts it at `x` (owner, 2026-12-20: a butterfly
+ * anywhere, not in the sheet's middle alone): under the finger that begins the first line, and then
+ * wherever its handle is carried.
+ */
+export function coloringAxisAt(x: number, w: number): number {
+  const at = Math.round(Math.max(0, Math.min(w, x)));
+  return Math.abs(at - w / 2) <= AXIS_SNAP ? Math.round(w / 2) : at;
+}
+
+/** A point's other side in a glass at `axis`. */
+export function mirrorColoringX(x: number, axis: number): number {
+  return 2 * axis - x;
+}
+
+/** A stroke's points on the other side of its glass; `axis` none is the sheet's middle. */
+export function mirrorColoringPoints(p: readonly number[], w: number, axis: number = w / 2): number[] {
+  return p.map((value, i) => (i % 2 === 0 ? mirrorColoringX(value, axis) : value));
 }
 
 /* ---------- the movie ---------- */

@@ -14821,5 +14821,7 @@ __exportStar(require("./letterStrokes.js"), exports);
 __exportStar(require("./coloring.js"), exports);
 // The worlds of the coloring collections: who lives where, how each moves, what comes off a sheet.
 __exportStar(require("./coloringWorld.js"), exports);
+// What a page's hero wears: a hat, glasses and a scarf that sit in their places.
+__exportStar(require("./coloringWear.js"), exports);
 // A journey street's panorama: its camera and where a point of the picture is on the screen.
 exports.panorama = __importStar(require("./panorama.js"));
