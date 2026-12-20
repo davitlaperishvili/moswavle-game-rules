@@ -5314,6 +5314,12 @@ section('the mirror stands where the child draws, and things are worn');
   check('each with its own picture', rules.coloringStampPicture(hat) === 'hat-worn' && rules.coloringStampPicture({ k: 'glasses', u: 2 }) === 'glasses-front' && rules.coloringStampPicture(stamp) === 'crown');
   const hold = rules.coloringContoursHold(['M100 200l100 0 0 60 -100 0z']);
   check('a point on the hero', hold(150, 230) && !hold(150, 270) && !hold(90, 230));
+  const page = { w: 1024, areas: ['M0 0l50 0 0 50z', 'M100 200l100 0 0 60 -100 0z'], hero: [1] };
+  const touched = (op) => rules.coloringHeroTouched(page, [op]);
+  check('the hero filled or drawn on is touched', touched({ t: 'f', a: 1, c: 2 }) && touched({ t: 's', c: 1, w: 6, p: [10, 10, 150, 230] }));
+  check('the scenery alone does not bring it', !touched({ t: 'f', a: 0, c: 2 }) && !touched({ t: 's', c: 1, w: 6, p: [10, 10, 30, 30] }));
+  check('in the mirror it is touched too', touched({ t: 's', c: 1, w: 6, p: [300, 230], m: 1, v: 225 }));
+  check('the eraser and what was cleaned do not count', !touched({ t: 's', c: -1, w: 6, p: [150, 230] }) && !rules.coloringHeroTouched(page, [{ t: 'f', a: 1, c: 2 }, { t: 'x' }]));
   check('a worn thing goes to the world whatever it touches', rules.wornColoringStamps([worn], () => 1, () => false).length === 1);
 }
 

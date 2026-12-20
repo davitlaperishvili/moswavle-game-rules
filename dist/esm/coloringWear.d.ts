@@ -8,7 +8,7 @@
  * rim goes, across an eye (or from eye to eye on a face seen from the front), across the neck. A
  * thing has the same line on its own picture. Putting one line on the other is the whole of it.
  */
-import { type ColoringStamp } from './coloring.js';
+import { type ColoringOp, type ColoringStamp } from './coloring.js';
 export type ColoringWearSlot = 'head' | 'eye' | 'neck';
 /** x and y of a line's left end, then of its right one, in the page's units. */
 export type ColoringFitLine = readonly [number, number, number, number];
@@ -49,4 +49,13 @@ export declare function coloringStampPicture(stamp: Pick<ColoringStamp, 'k' | 'u
 export declare function layerColoringStamps(stamps: readonly ColoringStamp[]): ColoringStamp[];
 /** Whether a point is on the hero, by its contours as the cutter writes them. */
 export declare function coloringContoursHold(contours: readonly string[]): (x: number, y: number) => boolean;
+/**
+ * Whether the hero itself was coloured or dressed, so it has something to live in its world with: a
+ * hill drawn on beside it does not bring it there white. The drawing as it is on the page, unpacked.
+ */
+export declare function coloringHeroTouched(page: {
+    w: number;
+    areas: readonly string[];
+    hero: readonly number[];
+}, ops: readonly ColoringOp[]): boolean;
 export {};

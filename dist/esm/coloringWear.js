@@ -8,7 +8,8 @@
  * rim goes, across an eye (or from eye to eye on a face seen from the front), across the neck. A
  * thing has the same line on its own picture. Putting one line on the other is the whole of it.
  */
-import { COLORING_STAMP_BIGGEST, COLORING_STAMP_SMALLEST, coloringStampSize } from './coloring.js';
+import { COLORING_ERASER, COLORING_STAMP_BIGGEST, COLORING_STAMP_SMALLEST, coloringStampSize, coloringStamps, compactColoringOps, mirrorColoringPoints, } from './coloring.js';
+import { coloringHeroContours } from './coloringWorld.js';
 /** What can be worn, by the stamp's key. Its pictures are drawn by the platform's asset-sourcing/coloring/worn-stamps.cjs. */
 export const COLORING_WEAR = {
     hat: { slot: 'head', seat: [0.22, 0.9, 0.8, 0.62] },
@@ -103,4 +104,16 @@ export function coloringContoursHold(contours) {
         }
         return inside;
     });
+}
+/**
+ * Whether the hero itself was coloured or dressed, so it has something to live in its world with: a
+ * hill drawn on beside it does not bring it there white. The drawing as it is on the page, unpacked.
+ */
+export function coloringHeroTouched(page, ops) {
+    const now = compactColoringOps(ops);
+    if (now.some((op) => op.t === 'f' && page.hero.includes(op.a)) || coloringStamps(now).some((stamp) => stamp.u))
+        return true;
+    const onHero = coloringContoursHold(coloringHeroContours(page.areas, page.hero));
+    const touches = (p) => p.some((x, i) => i % 2 === 0 && onHero(x, p[i + 1]));
+    return now.some((op) => op.t === 's' && op.c !== COLORING_ERASER && (touches(op.p) || (op.m === 1 && touches(mirrorColoringPoints(op.p, page.w, op.v)))));
 }

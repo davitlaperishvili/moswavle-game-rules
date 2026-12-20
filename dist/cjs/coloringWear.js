@@ -18,7 +18,9 @@ exports.coloringWornBefore = coloringWornBefore;
 exports.coloringStampPicture = coloringStampPicture;
 exports.layerColoringStamps = layerColoringStamps;
 exports.coloringContoursHold = coloringContoursHold;
+exports.coloringHeroTouched = coloringHeroTouched;
 const coloring_js_1 = require("./coloring.js");
+const coloringWorld_js_1 = require("./coloringWorld.js");
 /** What can be worn, by the stamp's key. Its pictures are drawn by the platform's asset-sourcing/coloring/worn-stamps.cjs. */
 exports.COLORING_WEAR = {
     hat: { slot: 'head', seat: [0.22, 0.9, 0.8, 0.62] },
@@ -113,4 +115,16 @@ function coloringContoursHold(contours) {
         }
         return inside;
     });
+}
+/**
+ * Whether the hero itself was coloured or dressed, so it has something to live in its world with: a
+ * hill drawn on beside it does not bring it there white. The drawing as it is on the page, unpacked.
+ */
+function coloringHeroTouched(page, ops) {
+    const now = (0, coloring_js_1.compactColoringOps)(ops);
+    if (now.some((op) => op.t === 'f' && page.hero.includes(op.a)) || (0, coloring_js_1.coloringStamps)(now).some((stamp) => stamp.u))
+        return true;
+    const onHero = coloringContoursHold((0, coloringWorld_js_1.coloringHeroContours)(page.areas, page.hero));
+    const touches = (p) => p.some((x, i) => i % 2 === 0 && onHero(x, p[i + 1]));
+    return now.some((op) => op.t === 's' && op.c !== coloring_js_1.COLORING_ERASER && (touches(op.p) || (op.m === 1 && touches((0, coloring_js_1.mirrorColoringPoints)(op.p, page.w, op.v)))));
 }

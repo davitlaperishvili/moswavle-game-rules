@@ -9,7 +9,18 @@
  * thing has the same line on its own picture. Putting one line on the other is the whole of it.
  */
 
-import { COLORING_STAMP_BIGGEST, COLORING_STAMP_SMALLEST, coloringStampSize, type ColoringStamp } from './coloring.js';
+import {
+  COLORING_ERASER,
+  COLORING_STAMP_BIGGEST,
+  COLORING_STAMP_SMALLEST,
+  coloringStampSize,
+  coloringStamps,
+  compactColoringOps,
+  mirrorColoringPoints,
+  type ColoringOp,
+  type ColoringStamp,
+} from './coloring.js';
+import { coloringHeroContours } from './coloringWorld.js';
 
 export type ColoringWearSlot = 'head' | 'eye' | 'neck';
 
@@ -141,4 +152,17 @@ export function coloringContoursHold(contours: readonly string[]): (x: number, y
       }
       return inside;
     });
+}
+
+/**
+ * Whether the hero itself was coloured or dressed, so it has something to live in its world with: a
+ * hill drawn on beside it does not bring it there white. The drawing as it is on the page, unpacked.
+ */
+export function coloringHeroTouched(page: { w: number; areas: readonly string[]; hero: readonly number[] }, ops: readonly ColoringOp[]): boolean {
+  const now = compactColoringOps(ops);
+  if (now.some((op) => op.t === 'f' && page.hero.includes(op.a)) || coloringStamps(now).some((stamp) => stamp.u)) return true;
+
+  const onHero = coloringContoursHold(coloringHeroContours(page.areas, page.hero));
+  const touches = (p: readonly number[]) => p.some((x, i) => i % 2 === 0 && onHero(x, p[i + 1]));
+  return now.some((op) => op.t === 's' && op.c !== COLORING_ERASER && (touches(op.p) || (op.m === 1 && touches(mirrorColoringPoints(op.p, page.w, op.v)))));
 }
