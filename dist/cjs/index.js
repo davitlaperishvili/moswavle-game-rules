@@ -14819,5 +14819,7 @@ __exportStar(require("./letters.js"), exports);
 __exportStar(require("./letterStrokes.js"), exports);
 // The coloring pages: the crayons, what a drawing is and how the screen is divided.
 __exportStar(require("./coloring.js"), exports);
+// The worlds of the coloring collections: who lives where, how each moves, what comes off a sheet.
+__exportStar(require("./coloringWorld.js"), exports);
 // A journey street's panorama: its camera and where a point of the picture is on the screen.
 exports.panorama = __importStar(require("./panorama.js"));

@@ -14499,5 +14499,7 @@ export * from "./letters.js";
 export * from "./letterStrokes.js";
 // The coloring pages: the crayons, what a drawing is and how the screen is divided.
 export * from "./coloring.js";
+// The worlds of the coloring collections: who lives where, how each moves, what comes off a sheet.
+export * from "./coloringWorld.js";
 // A journey street's panorama: its camera and where a point of the picture is on the screen.
 export * as panorama from "./panorama.js";

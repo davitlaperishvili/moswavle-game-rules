@@ -5276,5 +5276,66 @@ section('a thing to tap is never smaller than a finger');
   check('each way apart: a wide thin one grows in height alone', wide.width === 100 && wide.height === 48 && wide.left === 0 && wide.top === -14);
 }
 
+section('the worlds of the coloring collections');
+{
+  const scene = rules.COLORING_WORLDS.dinosaurs;
+  const near = (a, b, by = 0.01) => Math.abs(a - b) <= by;
+  check('ten live in the valley', Object.keys(scene.dwellers).length === 10);
+  check('each goes about inside a 4:3 screen, its middle at least',
+    Object.values(scene.dwellers).every((life) => life.from <= life.x && life.to >= life.x && life.from >= 200 && life.to <= 1400));
+  const wide = rules.coloringWorldView(scene, 844, 390);
+  check('a phone on its side is filled', near(wide.scale, 844 / 1600) && wide.left === 0 && wide.top < 0 && wide.top + 900 * wide.scale >= 390);
+  check('and shows every dweller\'s feet', Object.values(scene.dwellers).every((life) => life.y * wide.scale + wide.top <= 390));
+  const tall = rules.coloringWorldView(scene, 1024, 768);
+  check('a tablet is filled, cut at its sides alike', near(tall.scale, 768 / 900) && tall.top === 0 && near(tall.left, (1024 - 1600 * tall.scale) / 2));
+
+  // A body 100 × 60 with a hole in it; the second area is scenery.
+  const areas = ['M100 200l100 0 0 60 -100 0zM120 210l10 0 0 10 -10 0z', 'M0 0l50 0 0 50z'];
+  const contours = rules.coloringHeroContours(areas, [0]);
+  check('each contour on its own, the hole too', contours.length === 2 && contours[1].startsWith('M120'));
+  const box = rules.coloringContoursBox(contours);
+  check('their box', box.x === 100 && box.y === 200 && box.width === 100 && box.height === 60);
+  check('nothing marked has no box', rules.coloringContoursBox([]).width === 0);
+  const onHero = (x, y) => x >= 100 && x <= 200 && y >= 200 && y <= 260;
+  const stamp = (x, y) => ({ t: 'g', i: 1, k: 'hat', x, y, s: 50, r: 0 });
+  check('a hat on it by its brim is worn', rules.wornColoringStamps([stamp(150, 175)], () => 1, onHero).length === 1);
+  check('a sun beside it is not', rules.wornColoringStamps([stamp(150, 60)], () => 1, onHero).length === 0);
+  const bare = rules.coloringCut(contours, [], () => 1);
+  check('the hero is cut with its line', bare.hero.x === 93 && bare.hero.width === 114 && bare.all.x === 93);
+  const hatted = rules.coloringCut(contours, [stamp(150, 175)], () => 1);
+  check('and with its hat, measured without it', hatted.all.y < hatted.hero.y && hatted.hero.y === bare.hero.y);
+
+  const bodies = rules.coloringBodies(scene, [
+    { key: 'trex', painted: true, cut: bare }, { key: 'longneck', painted: false, cut: bare }, { key: 'nobody', painted: true, cut: bare }, { key: 'plesiosaur', painted: true, cut: bare },
+  ]);
+  check('the far ones first, a stranger left out', bodies.map((body) => body.key).join() === 'plesiosaur,longneck,trex');
+  const trex = bodies[2];
+  let inside = true;
+  let away = 0;
+  for (let t = 0; t < 120; t += 0.05) {
+    rules.coloringBodiesStep(bodies, t, 0.05);
+    inside = inside && bodies.every((body) => body.x >= body.life.from && body.x <= body.life.to);
+    away = Math.max(away, Math.abs(trex.x - trex.life.x));
+  }
+  check('a painted one walks, within its ground', inside && away > 60);
+  check('a shadow waits at its place', bodies[1].x === bodies[1].life.x);
+  const pose = rules.coloringBodyPose(bodies[1], 5);
+  check('it stands on its feet, as wide as its life says', near(pose.picture.y + pose.picture.height, 0) && near(pose.width, 350) && pose.y === 612);
+  check('a swimmer has water to its belly', rules.coloringBodyPose(bodies[0], 5).waterline === 0 && pose.waterline === null);
+  check('a finger finds it', rules.coloringBodyAt(bodies, 5, 850, 560)?.key === 'longneck' && rules.coloringBodyAt(bodies, 5, 850, 60) === null);
+  const held = trex.x;
+  for (let t = 200; t < 210; t += 0.05) rules.coloringBodiesStep(bodies, t, 0.05, 'trex');
+  check('one picked stands still', trex.x === held);
+
+  rules.coloringArrive(trex, { x: 500, y: 400, w: 700 }, 300);
+  const start = rules.coloringBodyPose(trex, 300);
+  check('it comes from where it was on the sheet', near(start.middle.x, 500) && near(start.middle.y, 400) && near(start.width, 700));
+  const end = rules.coloringBodyPose(trex, 300 + rules.COLORING_ARRIVAL_S);
+  check('to its place', near(end.x, trex.life.x) && near(end.y, trex.life.y) && near(end.width, trex.life.w));
+  rules.coloringBodiesStep(bodies, 303, 0.05);
+  check('and jumps once there', trex.arrival === null && trex.hopAt === 303);
+  check('smoke is never thicker than 1', rules.coloringSmoke(scene, 12).every((puff) => puff.alpha >= 0 && puff.alpha <= 1) && rules.coloringClouds(scene, 99).length === 3);
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed === 0 ? 0 : 1);

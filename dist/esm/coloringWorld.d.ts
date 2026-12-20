@@ -1,0 +1,139 @@
+/**
+ * The worlds of the coloring collections (owner, 2026-12-20): what a child coloured comes off its
+ * sheet and lives in its collection's scene. A page's hero is the areas marked in the admin; its
+ * place in the world is a dweller of the list here. Who lives where, how each moves and what of a
+ * sheet goes along is the same on the site's canvas and the app's Skia, so it is here; the clients
+ * only draw pictures where a pose says.
+ *
+ * Everything is in the world's own units, a scene of 1600 × 900, and seconds.
+ */
+import { type ColoringRect, type ColoringStamp } from './coloring.js';
+export interface ColoringDwellerLife {
+    /** Walks on its feet, flies, swims with its belly under water, or sits where it is. */
+    way: 'walk' | 'fly' | 'swim' | 'sit';
+    /** Where it stands: its middle, and its feet (its middle in the air, the water's edge on it in the lake). */
+    x: number;
+    y: number;
+    /** The hero's width. */
+    w: number;
+    /** How far it goes, either way. */
+    from: number;
+    to: number;
+    /** Units a second. */
+    speed: number;
+    /** Where it looks on its sheet: 1 to the right, -1 to the left. */
+    faces: 1 | -1;
+    /** A swimmer's part under water, of its height. */
+    sink?: number;
+}
+export interface ColoringWorldScene {
+    width: number;
+    height: number;
+    /** Which part of the height a wide screen keeps: 0 the top, 1 the bottom. */
+    focusY: number;
+    /** Where smoke comes from; none where nothing smokes. */
+    smoke: {
+        x: number;
+        y: number;
+    } | null;
+    dwellers: Readonly<Record<string, ColoringDwellerLife>>;
+}
+/** By the key a collection is given in the admin. The server's list is ColoringHandler::WORLDS. */
+export declare const COLORING_WORLDS: Readonly<Record<string, ColoringWorldScene>>;
+/** The scene over the whole screen: how big a unit is, and where its corner lies. */
+export declare function coloringWorldView(scene: Pick<ColoringWorldScene, 'width' | 'height' | 'focusY'>, width: number, height: number): {
+    scale: number;
+    left: number;
+    top: number;
+};
+/** How far the hero reaches past its areas: the thickness of its black line, in the page's units. */
+export declare const COLORING_HERO_LINE = 7;
+/** Each contour of the hero's areas on its own: a hole in the hero (its eye) is the hero too. */
+export declare function coloringHeroContours(areas: readonly string[], hero: readonly number[]): string[];
+/** The box of contours as the cutter writes them: `M x y l dx dy …z`. */
+export declare function coloringContoursBox(contours: readonly string[]): ColoringRect;
+/** The stamps the hero takes along. */
+export declare function wornColoringStamps(stamps: readonly ColoringStamp[], ratioOf: (key: string) => number, onHero: (x: number, y: number) => boolean): ColoringStamp[];
+export interface ColoringCut {
+    /** The hero on its sheet, its line with it: what it is measured and stood by. */
+    hero: ColoringRect;
+    /** The whole picture cut off: the hero and what it wears. */
+    all: ColoringRect;
+}
+/** What to cut off a sheet. */
+export declare function coloringCut(contours: readonly string[], worn: readonly ColoringStamp[], ratioOf: (key: string) => number): ColoringCut;
+export interface ColoringBody {
+    key: string;
+    life: ColoringDwellerLife;
+    cut: ColoringCut;
+    /** Not coloured yet: a shadow at its place, waiting. */
+    painted: boolean;
+    x: number;
+    dir: 1 | -1;
+    /** On its way from one side to the other: -1 … 1. */
+    turn: number;
+    phase: number;
+    /** Until when it stands, and when it last jumped. */
+    restUntil: number;
+    hopAt: number;
+    arrival: {
+        x: number;
+        y: number;
+        w: number;
+        at: number;
+    } | null;
+}
+/** How long a hero takes from its sheet to its place. */
+export declare const COLORING_ARRIVAL_S = 2.4;
+/** The world's bodies, the far ones first. One with no place in the world is left out. */
+export declare function coloringBodies(scene: ColoringWorldScene, dwellers: ReadonlyArray<{
+    key: string;
+    painted: boolean;
+    cut: ColoringCut;
+}>): ColoringBody[];
+/** A hero comes from where it was on the sheet (its middle and width, in the world's units). */
+export declare function coloringArrive(body: ColoringBody, from: {
+    x: number;
+    y: number;
+    w: number;
+}, t: number): void;
+/** Everybody goes on by `dt` seconds. `held` stands still: the one the child has picked. */
+export declare function coloringBodiesStep(bodies: readonly ColoringBody[], t: number, dt: number, held?: string | null): void;
+export interface ColoringPose {
+    /** Where the picture is turned and stretched about: the feet, or the middle of one in the air or the water. */
+    x: number;
+    y: number;
+    /** Radians. */
+    angle: number;
+    scaleX: number;
+    scaleY: number;
+    /** The whole cut picture about that point, before the turn. */
+    picture: ColoringRect;
+    /** Below this, from that point, it is under water; null on land. */
+    waterline: number | null;
+    /** The middle of the hero and its size as it is now: where a finger hits it, and the top a button stands at. */
+    middle: {
+        x: number;
+        y: number;
+    };
+    width: number;
+    height: number;
+}
+/** Where a body is now. */
+export declare function coloringBodyPose(body: ColoringBody, t: number, held?: string | null): ColoringPose;
+/** Who is under the finger, the near ones first; a little one is caught a little beside it. */
+export declare function coloringBodyAt(bodies: readonly ColoringBody[], t: number, x: number, y: number): ColoringBody | null;
+export interface ColoringPuff {
+    x: number;
+    y: number;
+    r: number;
+    alpha: number;
+}
+/** The smoke of a volcano at a moment: rings that rise, grow and thin out. */
+export declare function coloringSmoke(scene: ColoringWorldScene, t: number): ColoringPuff[];
+/** The clouds at a moment: each drifts across and comes back on the other side. */
+export declare function coloringClouds(scene: ColoringWorldScene, t: number): Array<{
+    x: number;
+    y: number;
+    size: number;
+}>;

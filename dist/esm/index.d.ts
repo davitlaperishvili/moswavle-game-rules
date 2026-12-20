@@ -7123,4 +7123,5 @@ export * from "./theme.js";
 export * from "./letters.js";
 export * from "./letterStrokes.js";
 export * from "./coloring.js";
+export * from "./coloringWorld.js";
 export * as panorama from "./panorama.js";
