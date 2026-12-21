@@ -5334,11 +5334,8 @@ section('the mirror stands where the child draws, and things are worn');
   const heart = { t: 's', c: 1, w: 12, p: [200, 200, 270, 160, 200, 290], m: 1, v: 200 };
   const glass = (ops, axis, held, x, y) => rules.coloringAxisFor(ops, axis, held, x, y, 1024);
   check('the first line sets the glass', glass([], null, false, 200, 200) === 200);
-  check('a line by the figure keeps it', glass([heart], 200, false, 250, 220) === 200 && glass([heart], 200, false, 320, 150) === 200);
-  check('a figure begun aside has its own at once', glass([heart], 200, false, 600, 210) === 600 && glass([heart], 200, false, 210, 600) === 210);
-  check('and the next one again', glass([heart, { ...heart, p: [600, 200, 660, 260], v: 600 }], 600, false, 880, 300) === 880);
-  check('a glass carried by its handle waits for the first line', glass([heart], 400, true, 600, 210) === 400 && glass([], 400, false, 600, 210) === 600);
-  check('a line whose other side is past the sheet has its own', glass([{ ...heart, p: [30, 200, 60, 240], v: 30 }], 30, false, 110, 220) === 110);
+  check('every line has its glass under the finger, by a figure too', glass([heart], 200, false, 250, 220) === 250 && glass([heart], 200, false, 600, 210) === 600);
+  check('a glass carried by its handle waits for the first line', glass([heart], 400, true, 600, 210) === 400);
   check('a line turns about its own glass', rules.mirrorColoringPoints([100, 50, 110, 60], 1024, 200).join() === '300,50,290,60');
   check('a saved stroke keeps its glass', rules.unpackColoringOps(rules.coloringSavedOps([{ t: 's', c: 1, w: 6, p: [1, 2, 5, 6], m: 1, v: 300 }]))[0].v === 300);
 

@@ -309,38 +309,14 @@ function coloringAxisAt(x, w) {
     const at = Math.round(Math.max(0, Math.min(w, x)));
     return Math.abs(at - w / 2) <= AXIS_SNAP ? Math.round(w / 2) : at;
 }
-/** So near what was drawn at the glass a new line is one more of the same figure. */
-const SAME_FIGURE = 90;
 /**
- * Where the glass stands for a line that begins at x, y (owner, 2026-12-20: with the mirror on, whatever is
- * drawn is mirrored at once — a figure begun aside was mirrored past the sheet's edge, round the first one's
- * glass). By the figure drawn at it the glass stays, so a wing gets its spots; a line begun away from that
- * figure is a new one, with its own glass under the finger. `held`: its handle was carried there by the child,
- * and waits for the first line.
+ * Where the glass stands for a line that begins at x, y: under the finger, every line (owner, 2026-12-21: on a sheet
+ * drawn full the glass stayed by the first figure, «нужно чтобы она всегда была относительно места где рисуют сейчас»;
+ * a figure near the last one kept its glass until then). `held`: its handle was carried there by the child, and it
+ * waits for the first line. `ops` and `y` are no longer asked, and stay for the callers.
  */
-function coloringAxisFor(ops, axis, held, x, y, w) {
-    if (axis === null)
-        return coloringAxisAt(x, w);
-    let left = Infinity;
-    let top = Infinity;
-    let right = -Infinity;
-    let bottom = -Infinity;
-    compactColoringOps(ops).forEach((op) => {
-        if (op.t !== 's' || !op.m || (op.v ?? w / 2) !== axis)
-            return;
-        for (let i = 0; i + 1 < op.p.length; i += 2) {
-            const other = mirrorColoringX(op.p[i], axis);
-            left = Math.min(left, op.p[i], other);
-            right = Math.max(right, op.p[i], other);
-            top = Math.min(top, op.p[i + 1]);
-            bottom = Math.max(bottom, op.p[i + 1]);
-        }
-    });
-    if (right < left)
-        return held ? axis : coloringAxisAt(x, w);
-    const by = x >= left - SAME_FIGURE && x <= right + SAME_FIGURE && y >= top - SAME_FIGURE && y <= bottom + SAME_FIGURE;
-    const other = mirrorColoringX(x, axis);
-    return by && other >= 0 && other <= w ? axis : coloringAxisAt(x, w);
+function coloringAxisFor(_ops, axis, held, x, _y, w) {
+    return held && axis !== null ? axis : coloringAxisAt(x, w);
 }
 /** A point's other side in a glass at `axis`. */
 function mirrorColoringX(x, axis) {
