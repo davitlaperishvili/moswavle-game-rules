@@ -29,6 +29,13 @@ export declare function ownColoringStroke(drawn: readonly number[]): number[];
  * the line, a stroke that goes near it for less than STROKE_NEAR of its way, or one more time over what is drawn already.
  */
 export declare function takeColoringStroke(place: Pick<ColoringStepPlace, 'n' | 'p'>, ops: readonly ColoringOp[], drawn: readonly number[]): ColoringOwnLine | null;
+/**
+ * After so many strokes in a row that were none of the line, the line draws itself (owner, 2026-12-21: «после 3
+ * неудачных попыток… для 6–7+ после 5»): a child who cannot follow it is not left in front of it. By the child's age.
+ */
+export declare function coloringHelpAfter(age: number | null | undefined): number;
+/** The stroke a line draws itself with: what is left of it, kept as a finger's stroke is. */
+export declare function coloringHelpStroke(place: Pick<ColoringStepPlace, 'n' | 'left'>): ColoringOwnLine;
 export interface ColoringStepPlace {
     /** The step it belongs to, the line within it, and the line counted from the first. */
     step: number;

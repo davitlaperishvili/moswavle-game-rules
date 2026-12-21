@@ -15,6 +15,8 @@ exports.COLORING_OWN_LINE_COLOR = exports.COLORING_OWN_LINE_WIDTH = exports.COLO
 exports.coloringOwnLines = coloringOwnLines;
 exports.ownColoringStroke = ownColoringStroke;
 exports.takeColoringStroke = takeColoringStroke;
+exports.coloringHelpAfter = coloringHelpAfter;
+exports.coloringHelpStroke = coloringHelpStroke;
 exports.nextColoringLine = nextColoringLine;
 exports.coloringOwnAreas = coloringOwnAreas;
 exports.coloringOwnFit = coloringOwnFit;
@@ -132,6 +134,17 @@ function takeColoringStroke(place, ops, drawn) {
     const before = lineSoFar(place.p, coloringOwnLines(ops).filter((line) => line.n === place.n));
     const on = follow(place.p, stroke);
     return on.at.length > 0 && on.length >= on.total * STROKE_NEAR && ((!before.long && before.part >= exports.COLORING_STEP_DONE) || on.hit.some((hit, i) => hit && !before.hit[i])) ? stroke : null;
+}
+/**
+ * After so many strokes in a row that were none of the line, the line draws itself (owner, 2026-12-21: «после 3
+ * неудачных попыток… для 6–7+ после 5»): a child who cannot follow it is not left in front of it. By the child's age.
+ */
+function coloringHelpAfter(age) {
+    return (age ?? 0) >= 6 ? 5 : 3;
+}
+/** The stroke a line draws itself with: what is left of it, kept as a finger's stroke is. */
+function coloringHelpStroke(place) {
+    return { t: 'l', n: place.n, p: ownColoringStroke(place.left) };
 }
 /** The line to draw next, or null once every one is drawn. */
 function nextColoringLine(steps, ops) {

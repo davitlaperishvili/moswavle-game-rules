@@ -5310,6 +5310,10 @@ section('a page drawn by steps');
   const eye = Array.from({ length: 11 }, (_, i) => [200 + Math.cos(i / 10 * 2 * Math.PI) * 18, 200 + Math.sin(i / 10 * 2 * Math.PI) * 18]).flat();
   const dot = rules.takeColoringStroke({ n: 0, p: eye }, [], [195, 200, 205, 200]);
   check('an eye is drawn, not touched', rules.nextColoringLine([[eye]], [dot]) !== null && rules.nextColoringLine([[eye]], [{ t: 'l', n: 0, p: eye }]) === null);
+  check('a line draws itself after 3 strokes that were none of it, from six years after 5',
+    rules.coloringHelpAfter(4) === 3 && rules.coloringHelpAfter(null) === 3 && rules.coloringHelpAfter(6) === 5 && rules.coloringHelpAfter(9) === 5);
+  check('the line drawn by itself is drawn', rules.nextColoringLine(one, [rules.coloringHelpStroke(place)]) === null
+    && rules.nextColoringLine(one, [half, rules.coloringHelpStroke(rest)]) === null);
   const long = rules.ownColoringStroke(Array.from({ length: 3000 }, (_, i) => [i % 1000, Math.floor(i / 1000) * 100]).flat());
   check('a stroke is never longer than the server takes', long.length / 2 <= 400 && long[long.length - 2] === 999);
 
