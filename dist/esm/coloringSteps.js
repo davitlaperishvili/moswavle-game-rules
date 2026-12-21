@@ -16,6 +16,11 @@ export const COLORING_STEP_REACH = 46;
 export const COLORING_STEP_DONE = 0.95;
 /** A line is drawn, not touched: the strokes are at least so much of its length (an eye is small enough to be covered by a dot). */
 const STEP_LENGTH = 0.6;
+/**
+ * So much of a stroke goes near its line, or it is no stroke of it (owner, 2026-12-21: a ring drawn far round the line
+ * stayed, and the line was asked for again over it: «очень неправильный элемент нужно стирать»). It fades away.
+ */
+const STROKE_NEAR = 0.6;
 /** A shorter stroke is a finger that only touched the sheet. */
 const STROKE_SHORTEST = 8;
 /** How broad a child's own line is: the lines of the other pages. */
@@ -49,9 +54,10 @@ const CORNER = 12;
 const ASIDE = 3;
 function followStroke(p, drawn) {
     const count = p.length / 2;
-    const found = { hit: Array.from({ length: count }, () => false), length: 0, at: [] };
+    const found = { hit: Array.from({ length: count }, () => false), length: 0, total: 0, at: [] };
     let before = -1;
     const meet = (x, y, gone) => {
+        found.total += gone;
         let near = -1;
         let best = COLORING_STEP_REACH;
         for (let i = 0; i < count; i++) {
@@ -106,7 +112,7 @@ function lineSoFar(p, strokes) {
 }
 /**
  * What a finger drew as a stroke of line `n`, or null when it is none of it: a touch, a scribble away from
- * the line, or one more time over what is drawn already.
+ * the line, a stroke that goes near it for less than STROKE_NEAR of its way, or one more time over what is drawn already.
  */
 export function takeColoringStroke(place, ops, drawn) {
     if (lineLength(drawn) < STROKE_SHORTEST)
@@ -114,7 +120,7 @@ export function takeColoringStroke(place, ops, drawn) {
     const stroke = { t: 'l', n: place.n, p: ownColoringStroke(drawn) };
     const before = lineSoFar(place.p, coloringOwnLines(ops).filter((line) => line.n === place.n));
     const on = follow(place.p, stroke);
-    return on.at.length > 0 && ((!before.long && before.part >= COLORING_STEP_DONE) || on.hit.some((hit, i) => hit && !before.hit[i])) ? stroke : null;
+    return on.at.length > 0 && on.length >= on.total * STROKE_NEAR && ((!before.long && before.part >= COLORING_STEP_DONE) || on.hit.some((hit, i) => hit && !before.hit[i])) ? stroke : null;
 }
 /** The line to draw next, or null once every one is drawn. */
 export function nextColoringLine(steps, ops) {

@@ -5305,6 +5305,8 @@ section('a page drawn by steps');
     rules.takeColoringStroke(place, [], [150, 300]) === null
     && rules.takeColoringStroke(place, [], along(100, 300, 500)) === null
     && rules.takeColoringStroke(place, [half], along(110, 150)) === null);
+  const wide = [...along(100, 300, 320), ...Array.from({ length: 40 }, (_, i) => [300 - i * 5, 420])].flat();
+  check('a stroke that goes mostly far from its line is none', rules.takeColoringStroke(place, [], wide) === null && rules.takeColoringStroke(place, [], [...along(100, 300, 320), 300, 360]) !== null);
   const eye = Array.from({ length: 11 }, (_, i) => [200 + Math.cos(i / 10 * 2 * Math.PI) * 18, 200 + Math.sin(i / 10 * 2 * Math.PI) * 18]).flat();
   const dot = rules.takeColoringStroke({ n: 0, p: eye }, [], [195, 200, 205, 200]);
   check('an eye is drawn, not touched', rules.nextColoringLine([[eye]], [dot]) !== null && rules.nextColoringLine([[eye]], [{ t: 'l', n: 0, p: eye }]) === null);

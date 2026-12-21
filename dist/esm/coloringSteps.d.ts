@@ -26,7 +26,7 @@ export declare function coloringOwnLines(ops: readonly ColoringOp[]): ColoringOw
 export declare function ownColoringStroke(drawn: readonly number[]): number[];
 /**
  * What a finger drew as a stroke of line `n`, or null when it is none of it: a touch, a scribble away from
- * the line, or one more time over what is drawn already.
+ * the line, a stroke that goes near it for less than STROKE_NEAR of its way, or one more time over what is drawn already.
  */
 export declare function takeColoringStroke(place: Pick<ColoringStepPlace, 'n' | 'p'>, ops: readonly ColoringOp[], drawn: readonly number[]): ColoringOwnLine | null;
 export interface ColoringStepPlace {
