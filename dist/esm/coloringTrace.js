@@ -169,8 +169,9 @@ export const coloringAliveStayMs = (tab, count = 1) => (tab === 'paths' ? 1900 :
 const KEPT = 150;
 const KEPT_EDGE = 14;
 /**
- * Where the pictures of the rounds done stand while the page is gone over again: for each of the two, a box for every
- * thing of it. They take the two corners of the sheet with the most room beside the strokes, the left ones first.
+ * Where the pictures of the rounds done stand while the page is gone over again: for each round, a box for every
+ * thing of it. They take the corners of the sheet with the most room beside the strokes, the left ones first. The last
+ * one's is whole (owner, 2026-12-22: it goes too, and the sheet is free to draw on): nothing is gone over there again.
  */
 export function layoutColoringKept(tab, count, steps, band = COLORING_TRACE_WIDTH) {
     const { w, h } = COLORING_TRACE_SHEET;
@@ -186,12 +187,14 @@ export function layoutColoringKept(tab, count, steps, band = COLORING_TRACE_WIDT
         while (size > 60 && touched())
             size -= 5;
         const [x, y] = at();
-        return { x: x + size / 2, y: y + size / 2, size };
+        return { x: x + size / 2, y: y + size / 2, size, right, low };
     });
     const { things } = layoutColoringAlive(tab, count);
     const [left, top] = [Math.min(...things.map((t) => t.x - t.size / 2)), Math.min(...things.map((t) => t.y - t.size / 2))];
     const [right, foot] = [Math.max(...things.map((t) => t.x + t.size / 2)), Math.max(...things.map((t) => t.y + t.size / 2))];
-    return corners.sort((a, b) => b.size - a.size).slice(0, 2).map((corner) => {
+    return corners.sort((a, b) => b.size - a.size).slice(0, COLORING_TRACE_ROUNDS).map((found, round) => {
+        const whole = KEPT_EDGE + KEPT / 2;
+        const corner = round < COLORING_TRACE_ROUNDS - 1 ? found : { x: found.right ? w - whole : whole, y: found.low ? h - whole : whole, size: KEPT };
         const k = corner.size / Math.max(right - left, foot - top);
         return things.map((t) => ({ x: corner.x + (t.x - (left + right) / 2) * k, y: corner.y + (t.y - (top + foot) / 2) * k, size: t.size * k }));
     });

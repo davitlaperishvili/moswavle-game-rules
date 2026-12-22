@@ -5470,11 +5470,13 @@ section('the worlds of the coloring collections');
   }
   {
     const kept = rules.layoutColoringKept('digits', 9, steps);
-    const boxes = kept.flat();
-    check('what came alive is kept in two corners, on the sheet and off the strokes', kept.length === 2 && kept.every((one) => one.length === 9)
+    const boxes = kept.slice(0, 2).flat();
+    check('what came alive is kept in corners, on the sheet and off the strokes', kept.length === 3 && kept.every((one) => one.length === 9)
       && boxes.every(({ x, y, size }) => x - size / 2 >= 0 && x + size / 2 <= 1024 && y - size / 2 >= 0 && y + size / 2 <= 768
         && steps.flat().every((stroke) => stroke.every((v, i) => i % 2 || Math.max(Math.abs(v - x), Math.abs(stroke[i + 1] - y)) >= size / 2))));
-    check('the left corners go first', rules.layoutColoringKept('ka', 1, [[[500, 380, 520, 390]]]).every(([box]) => box.x < 200 && box.size === 150));
+    check('the left corners go first', rules.layoutColoringKept('ka', 1, [[[500, 380, 520, 390]]]).slice(0, 2).every(([box]) => box.x < 200 && box.size === 150));
+    const last = rules.layoutColoringKept('ka', 1, [[[950, 60, 950, 700]]]);
+    check('the last goes to a corner of its own, whole', last[2][0].size === 150 && last.slice(0, 2).every(([box]) => box.x !== last[2][0].x || box.y !== last[2][0].y));
   }
   const dotsAt = (from) => rules.coloringTraceDots(line, from).split('M').filter(Boolean);
   check('the dots ahead stand where they stood', dotsAt(11).length > 5 && dotsAt(11).every((dot) => dotsAt(0).includes(dot)));

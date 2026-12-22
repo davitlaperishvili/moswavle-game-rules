@@ -115,8 +115,9 @@ export declare function layoutColoringAlive(tab: ColoringTraceTab, count?: numbe
 export declare const COLORING_ALIVE_LEAVE_MS = 700;
 export declare const coloringAliveStayMs: (tab: ColoringTraceTab, count?: number) => number;
 /**
- * Where the pictures of the rounds done stand while the page is gone over again: for each of the two, a box for every
- * thing of it. They take the two corners of the sheet with the most room beside the strokes, the left ones first.
+ * Where the pictures of the rounds done stand while the page is gone over again: for each round, a box for every
+ * thing of it. They take the corners of the sheet with the most room beside the strokes, the left ones first. The last
+ * one's is whole (owner, 2026-12-22: it goes too, and the sheet is free to draw on): nothing is gone over there again.
  */
 export declare function layoutColoringKept(tab: ColoringTraceTab, count: number, steps: Steps, band?: number): ColoringAliveBox[][];
 export {};
