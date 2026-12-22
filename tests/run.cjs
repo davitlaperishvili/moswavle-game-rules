@@ -5421,5 +5421,47 @@ section('the worlds of the coloring collections');
   check('who has no sails turns nothing', rules.coloringTurningAt(of('rocket'), rules.coloringBodyPose(of('rocket'), 1), 1) === null);
 }
 
+// ---------- the magic pencil ----------
+{
+  const line = [];
+  for (let x = 100; x <= 700; x += 12) line.push(x, 300);
+  const steps = [[line], [[400, 100, 401, 100]]];
+  const strokes = rules.coloringTraceStrokes(steps);
+  check('a page of the magic pencil is its strokes in order', strokes.length === 2);
+  const start = { stroke: 0, point: 0 };
+  check('a finger begins at the ink\'s end', rules.coloringTraceTouch(strokes, start, 110, 310) && !rules.coloringTraceTouch(strokes, start, 600, 300));
+  let at = start;
+  let done = false;
+  let back = false;
+  for (let x = 100; x <= 700 && !done; x += 25) {
+    const next = rules.coloringTraceMove(strokes, at, x, 330);
+    back = back || next.off || next.point < at.point;
+    at = { stroke: 0, point: next.point };
+    done = next.done;
+  }
+  check('gone along the band, the ink follows to the end and never back', done && !back);
+  check('far off the band is a miss', rules.coloringTraceMove(strokes, { stroke: 0, point: 10 }, 220, 600).off);
+  check('the far end is not reached by a jump', !rules.coloringTraceMove(strokes, start, 700, 300).done);
+  // Down to a sharp corner and up again, as in a V: a finger right in the corner is on the band all the way.
+  const vee = [];
+  for (let i = 0; i <= 40; i++) vee.push(200 + i * 4, 100 + i * 12);
+  for (let i = 1; i <= 40; i++) vee.push(360 + i * 4, 580 - i * 12);
+  let corner = { stroke: 0, point: 0 };
+  let slipped = false;
+  for (let i = 0; i <= 80; i += 2) {
+    const next = rules.coloringTraceMove([vee], corner, vee[i * 2] + 45 * Math.cos(i), vee[i * 2 + 1] + 45 * Math.sin(i));
+    slipped = slipped || next.off;
+    corner = { stroke: 0, point: next.point };
+  }
+  check('a sharp corner is gone round with no miss', !slipped && corner.point >= 77);
+  check('a dot is done by a touch', rules.coloringTraceMove(strokes, { stroke: 1, point: 0 }, 400, 100).done);
+  check('no ink before the finger, and all of it at the end', rules.coloringTraceInk(steps, start).length <= 1 && rules.coloringTraceInk(steps).length > 2);
+  const inside = [[844, 390, 47], [1180, 820, 0], [1024, 768, 0], [640, 320, 0]].every(([w, h, edge]) => {
+    const l = rules.layoutColoringTrace(w, h, { left: edge, right: edge, top: 0, bottom: 0 });
+    return l.left.x >= edge - 0.5 && l.left.x + l.left.width <= l.paper.x + 0.5 && l.paper.x + l.paper.width <= l.right.x + 0.5 && l.right.x + l.right.width <= w - edge + 0.5 && l.paper.y >= 0 && l.paper.y + l.paper.height <= h + 0.5;
+  });
+  check('its sheet and columns never touch and stay on the screen', inside);
+}
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed === 0 ? 0 : 1);

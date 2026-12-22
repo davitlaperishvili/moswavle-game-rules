@@ -1,0 +1,118 @@
+/**
+ * The magic pencil (owner, 2026-12-22): letters, digits and shapes gone over with a finger, the collection beside
+ * "Learn to draw". A page is a broad pale band along the pen's path; it fills with a rainbow behind the finger, stroke
+ * after stroke, in the order and the direction of writing, as the copybook's letter does (letter_trace). Nothing is
+ * lost here: off the band the ink stays where it was and the dot shows the way again, and a child whose finger will not
+ * follow a stroke sees it draw itself (coloringHelpAfter). Everything is in the sheet's units, 1024 × 768.
+ */
+/** The tabs of the collection, in their order: the three alphabets, the digits, the shapes. */
+export const COLORING_TRACE_TABS = ['ka', 'ru', 'en', 'digits', 'shapes'];
+/** The sheet, how broad the band is, how far apart the points of a path are, and the band's own colour. */
+export const COLORING_TRACE_SHEET = { w: 1024, h: 768 };
+export const COLORING_TRACE_WIDTH = 76;
+export const COLORING_TRACE_STEP = 12;
+export const COLORING_TRACE_PALE = '#dfe8f4';
+/**
+ * How near the finger keeps: `reach` from the path to go along it, `off` to have left it, `touch` from where the ink
+ * ends to take it up, `ahead` points it may gain in one look — it never jumps to another loop of the same stroke —
+ * and `end` points from the stroke's last one it is done.
+ */
+export const COLORING_TRACE = { reach: 70, off: 125, touch: 110, ahead: 9, end: 3 };
+const RAINBOW = ['#ff5f6d', '#ff9a3c', '#ffd23b', '#5fd668', '#2fb8ff', '#8a6bff', '#ff6bc1'];
+/** So long a way goes through the whole rainbow. */
+const RAINBOW_LENGTH = 1150;
+/** So many points of a path are of one colour. */
+const PIECE = 2;
+/** The strokes of a page in their order, whatever steps they are in. */
+export function coloringTraceStrokes(steps) {
+    return steps.flat();
+}
+const lastPoint = (p) => p.length / 2 - 1;
+/** A finger put down near where the ink ends takes the stroke up. */
+export function coloringTraceTouch(strokes, at, x, y) {
+    const p = strokes[at.stroke];
+    if (!p)
+        return false;
+    const i = Math.min(at.point, lastPoint(p)) * 2;
+    return Math.hypot(p[i] - x, p[i + 1] - y) <= COLORING_TRACE.touch;
+}
+/**
+ * What a finger at x, y does in the middle of a stroke: the ink goes on to `point`, or the finger is off the band.
+ * The ink goes to the point nearest the finger, never the furthest in its reach: at a sharp corner that one is
+ * round it already, and a finger going into the corner would be left behind. A finger behind the ink is not off.
+ */
+export function coloringTraceMove(strokes, at, x, y) {
+    const p = strokes[at.stroke] ?? [];
+    const last = lastPoint(p);
+    const far = (i) => Math.hypot(p[i * 2] - x, p[i * 2 + 1] - y);
+    let point = Math.min(at.point, last);
+    let nearest = Infinity;
+    for (let i = Math.max(0, point - COLORING_TRACE.ahead); i < point; i++)
+        nearest = Math.min(nearest, far(i));
+    // A quick finger is followed in several looks.
+    for (let from = -1; from !== point;) {
+        from = point;
+        let best = far(from);
+        for (let i = from + 1, to = Math.min(last, from + COLORING_TRACE.ahead); i <= to; i++) {
+            if (far(i) < best) {
+                best = far(i);
+                if (best <= COLORING_TRACE.reach)
+                    point = i;
+            }
+        }
+        nearest = Math.min(nearest, best);
+    }
+    return nearest > COLORING_TRACE.off ? { off: true, point: at.point, done: false } : { off: false, point, done: point >= last - COLORING_TRACE.end };
+}
+/** The rainbow's colour so far along the way. */
+export function coloringTraceColor(length) {
+    const at = ((length / RAINBOW_LENGTH) % 1) * RAINBOW.length;
+    const i = Math.floor(at);
+    const part = (hex, k) => parseInt(hex.slice(1 + k * 2, 3 + k * 2), 16);
+    const [a, b] = [RAINBOW[i % RAINBOW.length], RAINBOW[(i + 1) % RAINBOW.length]];
+    return `#${[0, 1, 2].map((k) => Math.round(part(a, k) + (part(b, k) - part(a, k)) * (at - i)).toString(16).padStart(2, '0')).join('')}`;
+}
+/** A path of points, corners as they are. */
+export function coloringTracePath(p) {
+    let d = `M${p[0]} ${p[1]}`;
+    for (let i = 2; i + 1 < p.length; i += 2)
+        d += `L${p[i]} ${p[i + 1]}`;
+    return p.length < 4 ? `${d}l0.1 0` : d;
+}
+/** The ink as it is now, in short pieces, each its colour: every stroke before `at` whole, its own as far as it went. All of it with no `at`. */
+export function coloringTraceInk(steps, at) {
+    const ink = [];
+    let length = 0;
+    coloringTraceStrokes(steps).forEach((p, stroke) => {
+        if (at && (stroke > at.stroke || (stroke === at.stroke && at.point < 1)))
+            return;
+        const last = at && stroke === at.stroke ? Math.min(at.point, lastPoint(p)) : lastPoint(p);
+        for (let i = 0; i < last; i += PIECE) {
+            const to = Math.min(last, i + PIECE);
+            ink.push({ d: coloringTracePath(p.slice(i * 2, (to + 1) * 2)), color: coloringTraceColor(length) });
+            for (let k = i; k < to; k++)
+                length += Math.hypot(p[k * 2 + 2] - p[k * 2], p[k * 2 + 3] - p[k * 2 + 1]);
+        }
+    });
+    return ink;
+}
+/** The sheet in the middle, as big as it goes, and a column of buttons at each side of it. */
+export function layoutColoringTrace(width, height, insets = {}) {
+    const [l, r, t, b] = [insets.left ?? 0, insets.right ?? 0, insets.top ?? 0, insets.bottom ?? 0];
+    const [w, h] = [Math.max(0, width - l - r), Math.max(0, height - t - b)];
+    const unit = Math.max(0.6, Math.min(1.7, Math.min(w / 844, h / 390)));
+    const side = 78 * unit;
+    const pad = 16 * unit;
+    const scale = Math.max(0, Math.min((w - side * 2) / COLORING_TRACE_SHEET.w, (h - pad * 2) / COLORING_TRACE_SHEET.h));
+    const paper = { width: COLORING_TRACE_SHEET.w * scale, height: COLORING_TRACE_SHEET.h * scale };
+    const x = l + (w - paper.width) / 2;
+    const y = t + (h - paper.height) / 2;
+    // On a wide screen the buttons stay beside the sheet, not at the screen's far edges.
+    const gap = Math.min(24 * unit, Math.max(0, x - l - side));
+    return {
+        unit,
+        paper: { x, y, ...paper },
+        left: { x: x - gap - side, y, width: side, height: paper.height },
+        right: { x: x + paper.width + gap, y, width: side, height: paper.height },
+    };
+}

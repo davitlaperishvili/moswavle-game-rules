@@ -1,0 +1,91 @@
+/**
+ * The magic pencil (owner, 2026-12-22): letters, digits and shapes gone over with a finger, the collection beside
+ * "Learn to draw". A page is a broad pale band along the pen's path; it fills with a rainbow behind the finger, stroke
+ * after stroke, in the order and the direction of writing, as the copybook's letter does (letter_trace). Nothing is
+ * lost here: off the band the ink stays where it was and the dot shows the way again, and a child whose finger will not
+ * follow a stroke sees it draw itself (coloringHelpAfter). Everything is in the sheet's units, 1024 × 768.
+ */
+type Line = readonly number[];
+type Steps = ReadonlyArray<ReadonlyArray<Line>>;
+/** The tabs of the collection, in their order: the three alphabets, the digits, the shapes. */
+export declare const COLORING_TRACE_TABS: readonly ["ka", "ru", "en", "digits", "shapes"];
+export type ColoringTraceTab = (typeof COLORING_TRACE_TABS)[number];
+/** The sheet, how broad the band is, how far apart the points of a path are, and the band's own colour. */
+export declare const COLORING_TRACE_SHEET: {
+    readonly w: 1024;
+    readonly h: 768;
+};
+export declare const COLORING_TRACE_WIDTH = 76;
+export declare const COLORING_TRACE_STEP = 12;
+export declare const COLORING_TRACE_PALE = "#dfe8f4";
+/**
+ * How near the finger keeps: `reach` from the path to go along it, `off` to have left it, `touch` from where the ink
+ * ends to take it up, `ahead` points it may gain in one look — it never jumps to another loop of the same stroke —
+ * and `end` points from the stroke's last one it is done.
+ */
+export declare const COLORING_TRACE: {
+    readonly reach: 70;
+    readonly off: 125;
+    readonly touch: 110;
+    readonly ahead: 9;
+    readonly end: 3;
+};
+/** Where the tracing stands: the stroke gone over now, and the point of it the ink has reached. */
+export type ColoringTraceAt = {
+    stroke: number;
+    point: number;
+};
+/** The strokes of a page in their order, whatever steps they are in. */
+export declare function coloringTraceStrokes(steps: Steps): Line[];
+/** A finger put down near where the ink ends takes the stroke up. */
+export declare function coloringTraceTouch(strokes: readonly Line[], at: ColoringTraceAt, x: number, y: number): boolean;
+/**
+ * What a finger at x, y does in the middle of a stroke: the ink goes on to `point`, or the finger is off the band.
+ * The ink goes to the point nearest the finger, never the furthest in its reach: at a sharp corner that one is
+ * round it already, and a finger going into the corner would be left behind. A finger behind the ink is not off.
+ */
+export declare function coloringTraceMove(strokes: readonly Line[], at: ColoringTraceAt, x: number, y: number): {
+    off: boolean;
+    point: number;
+    done: boolean;
+};
+/** The rainbow's colour so far along the way. */
+export declare function coloringTraceColor(length: number): string;
+/** A path of points, corners as they are. */
+export declare function coloringTracePath(p: Line): string;
+/** The ink as it is now, in short pieces, each its colour: every stroke before `at` whole, its own as far as it went. All of it with no `at`. */
+export declare function coloringTraceInk(steps: Steps, at?: ColoringTraceAt): Array<{
+    d: string;
+    color: string;
+}>;
+export type ColoringTraceLayout = {
+    /** Pixels a unit of the screen's furniture: a round button is 50. */
+    unit: number;
+    paper: {
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+    };
+    /** The columns of buttons at the sheet's two sides. */
+    left: {
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+    };
+    right: {
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+    };
+};
+/** The sheet in the middle, as big as it goes, and a column of buttons at each side of it. */
+export declare function layoutColoringTrace(width: number, height: number, insets?: {
+    left?: number;
+    right?: number;
+    top?: number;
+    bottom?: number;
+}): ColoringTraceLayout;
+export {};

@@ -14516,5 +14516,7 @@ export * from "./coloring.js";
 export * from "./coloringWorld.js";
 // A page drawn by steps: the next line, how much of it is gone over, the child's own line.
 export * from "./coloringSteps.js";
+// The magic pencil: letters, digits and shapes gone over with a finger, a rainbow behind it.
+export * from "./coloringTrace.js";
 // A journey street's panorama: its camera and where a point of the picture is on the screen.
 export * as panorama from "./panorama.js";

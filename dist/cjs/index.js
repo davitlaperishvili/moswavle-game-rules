@@ -14836,5 +14836,7 @@ __exportStar(require("./coloring.js"), exports);
 __exportStar(require("./coloringWorld.js"), exports);
 // A page drawn by steps: the next line, how much of it is gone over, the child's own line.
 __exportStar(require("./coloringSteps.js"), exports);
+// The magic pencil: letters, digits and shapes gone over with a finger, a rainbow behind it.
+__exportStar(require("./coloringTrace.js"), exports);
 // A journey street's panorama: its camera and where a point of the picture is on the screen.
 exports.panorama = __importStar(require("./panorama.js"));
