@@ -5406,6 +5406,19 @@ section('the worlds of the coloring collections');
   check('the astronaut leaps high', leapt > 50);
   const at = (x) => rules.coloringBodyPose({ ...of('rocket'), x, hopAt: -9 }, 0).y;
   check('the rocket climbs along its nose', at(1200) < at(400) - 100);
+
+  Object.entries(rules.COLORING_WORLDS).forEach(([key, world]) => {
+    const lives = Object.values(world.dwellers);
+    check(`${key}: ten live there, each waits inside a 4:3 screen`, lives.length === 10 && (key === 'dinosaurs' || lives.every((life) => life.x - life.w / 2 >= 200 && life.x + life.w / 2 <= 1400)));
+    check(`${key}: each starts on its own road`, lives.every((life) => life.x >= life.from && life.x <= life.to));
+  });
+  const truck = rules.COLORING_WORLDS.city.dwellers['fire-truck'];
+  const sheet = rules.coloringHeroSheet({ areas: ['M0 0l1 0 0 1z'], hero: [0] }, truck);
+  check('the ladder goes along with the fire engine', sheet.areas.length === 2 && sheet.hero[1] === 1 && rules.coloringContoursBox([sheet.areas[1]]).width > 600);
+  const [mill] = rules.coloringBodies(rules.COLORING_WORLDS.farm, [{ key: 'windmill', painted: true, cut: { x: 70, y: 0, width: 640, height: 720 } }]);
+  const sails = (t) => rules.coloringTurningAt(mill, rules.coloringBodyPose(mill, t), t);
+  check('the sails turn about the hub', sails(2).angle > sails(1).angle && Math.abs(sails(1).x - (406 - 390) * (280 / 640)) < 0.01);
+  check('who has no sails turns nothing', rules.coloringTurningAt(of('rocket'), rules.coloringBodyPose(of('rocket'), 1), 1) === null);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

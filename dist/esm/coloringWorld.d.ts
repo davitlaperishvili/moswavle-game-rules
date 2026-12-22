@@ -34,6 +34,25 @@ export interface ColoringDwellerLife {
     slope?: number;
     /** Turned so for good, in radians: a rocket drawn upright flies along its way. */
     tilt?: number;
+    /** Outlines on its sheet that go along though they are no area of their own: they run into the scenery there. */
+    adds?: readonly string[];
+    /** A part that turns by itself. */
+    turning?: ColoringTurning;
+}
+/** A windmill's sails, in its sheet's units. */
+export interface ColoringTurning {
+    /** The areas that turn, and what about. */
+    areas: readonly number[];
+    x: number;
+    y: number;
+    /** Radians a second. */
+    speed: number;
+    /** What stood behind them, painted as an area is: drawn in, with the lines it has, where they have gone from. */
+    behind: ReadonlyArray<{
+        area: number;
+        d: string;
+        line: string;
+    }>;
 }
 export interface ColoringWorldScene {
     width: number;
@@ -41,7 +60,7 @@ export interface ColoringWorldScene {
     /** Which part of the height a wide screen keeps: 0 the top, 1 the bottom. */
     focusY: number;
     /** What moves in its sky. */
-    sky: 'clouds' | 'stars';
+    sky: 'clouds' | 'stars' | 'none';
     /** One not coloured yet, a shape of this colour, and the shadow under one on the ground. */
     shade: string;
     ground: string;
@@ -158,3 +177,15 @@ export declare function coloringClouds(scene: ColoringWorldScene, t: number): Ar
 }>;
 /** The stars at a moment, each twinkling in its own time; none where there are clouds. */
 export declare function coloringStars(scene: ColoringWorldScene, t: number): ColoringPuff[];
+/** A dweller's sheet with the outlines that go along with it as areas of their own. */
+export declare function coloringHeroSheet<T extends {
+    areas: string[];
+    hero: number[];
+}>(page: T, life: ColoringDwellerLife | undefined): T;
+/** Where a body's turning part is: its middle and the size of one unit of its sheet, about the pose's own point. */
+export declare function coloringTurningAt(body: ColoringBody, pose: ColoringPose, t: number): {
+    x: number;
+    y: number;
+    scale: number;
+    angle: number;
+} | null;

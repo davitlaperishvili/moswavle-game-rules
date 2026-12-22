@@ -8,6 +8,20 @@
  * Everything is in the world's own units, a scene of 1600 × 900, and seconds.
  */
 import { COLORING_ERASER, compactColoringOps, mirrorColoringPoints } from './coloring.js';
+/** The ladder of the fire engine: on its sheet it is one area with the hill behind it. */
+const FIRE_LADDER = 'M95 367l-27 -107 4 -18 18 -9 582 -168 18 12 3 18 -18 17 21 88 -36 52 -375 115z';
+const WINDMILL_SAILS = {
+    areas: [2, 3, 6, 9, 10],
+    x: 406,
+    y: 230,
+    speed: 0.7,
+    behind: [
+        { area: 11, d: 'M275 270L527 270L562 440L237 440Z', line: 'M275 270L237 440M527 270L562 440' },
+        { area: 12, d: 'M340 391A63 65 0 1 1 466 391A63 65 0 1 1 340 391Z', line: 'M340 391A63 65 0 1 1 466 391A63 65 0 1 1 340 391Z' },
+        { area: 5, d: 'M273 204Q290 92 407 92Q524 92 540 204Z', line: 'M273 204Q290 92 407 92Q524 92 540 204Z' },
+        { area: 7, d: 'M273 204L540 204L553 270L259 270Z', line: 'M273 204L540 204L553 270L259 270Z' },
+    ],
+};
 /** By the key a collection is given in the admin. The server's list is ColoringHandler::WORLDS. */
 export const COLORING_WORLDS = {
     dinosaurs: {
@@ -51,6 +65,69 @@ export const COLORING_WORLDS = {
             astronaut: { way: 'leap', x: 830, y: 750, w: 165, from: 730, to: 960, speed: 30, faces: 1 },
             rover: { way: 'roll', x: 1190, y: 800, w: 260, from: 1060, to: 1310, speed: 38, faces: 1 },
             robot: { way: 'walk', x: 580, y: 846, w: 180, from: 440, to: 760, speed: 24, faces: 1 },
+        },
+    },
+    farm: {
+        width: 1600,
+        height: 900,
+        focusY: 0.85,
+        sky: 'clouds',
+        shade: '#24506b',
+        ground: '#2f6b2c',
+        smoke: null,
+        dwellers: {
+            windmill: { way: 'stand', x: 420, y: 548, w: 280, from: 420, to: 420, speed: 0, faces: 1, turning: WINDMILL_SAILS },
+            barn: { way: 'stand', x: 1160, y: 560, w: 300, from: 1160, to: 1160, speed: 0, faces: 1 },
+            horse: { way: 'walk', x: 720, y: 604, w: 225, from: 650, to: 900, speed: 26, faces: -1 },
+            goat: { way: 'walk', x: 1000, y: 694, w: 170, from: 950, to: 1080, speed: 24, faces: 1 },
+            duck: { way: 'swim', x: 400, y: 712, w: 180, from: 320, to: 480, speed: 18, faces: 1, sink: 0.2 },
+            tractor: { way: 'roll', x: 1230, y: 752, w: 250, from: 1130, to: 1270, speed: 34, faces: 1 },
+            cow: { way: 'walk', x: 790, y: 806, w: 260, from: 740, to: 880, speed: 18, faces: 1 },
+            sheep: { way: 'walk', x: 1030, y: 858, w: 190, from: 960, to: 1080, speed: 20, faces: 1 },
+            hen: { way: 'stand', x: 540, y: 868, w: 225, from: 540, to: 540, speed: 0, faces: 1 },
+            pig: { way: 'walk', x: 1280, y: 872, w: 195, from: 1210, to: 1300, speed: 22, faces: 1 },
+        },
+    },
+    city: {
+        width: 1600,
+        height: 900,
+        focusY: 0.85,
+        sky: 'clouds',
+        shade: '#24506b',
+        ground: '#2b2f4a',
+        smoke: null,
+        dwellers: {
+            train: { way: 'roll', x: 600, y: 392, w: 220, from: -260, to: 1860, speed: 85, faces: -1, through: true },
+            shop: { way: 'stand', x: 370, y: 556, w: 265, from: 370, to: 370, speed: 0, faces: 1 },
+            digger: { way: 'roll', x: 890, y: 562, w: 185, from: 860, to: 920, speed: 12, faces: -1 },
+            playground: { way: 'stand', x: 1190, y: 560, w: 300, from: 1190, to: 1190, speed: 0, faces: 1 },
+            'traffic-light': { way: 'stand', x: 660, y: 592, w: 64, from: 660, to: 660, speed: 0, faces: 1 },
+            ambulance: { way: 'roll', x: 440, y: 650, w: 215, from: -260, to: 1860, speed: 80, faces: 1, through: true },
+            car: { way: 'roll', x: 1110, y: 652, w: 175, from: -260, to: 1860, speed: 80, faces: 1, through: true },
+            bus: { way: 'roll', x: 760, y: 726, w: 300, from: -260, to: 1860, speed: 62, faces: 1, through: true },
+            'fire-truck': { way: 'roll', x: 1160, y: 802, w: 255, from: -260, to: 1860, speed: 72, faces: 1, through: true, adds: [FIRE_LADDER] },
+            boat: { way: 'swim', x: 430, y: 872, w: 140, from: 300, to: 1300, speed: 26, faces: 1, sink: 0.16 },
+        },
+    },
+    room: {
+        width: 1600,
+        height: 900,
+        focusY: 0.85,
+        sky: 'none',
+        shade: '#24506b',
+        ground: '#5a3a26',
+        smoke: null,
+        dwellers: {
+            armchair: { way: 'stand', x: 800, y: 590, w: 270, from: 800, to: 800, speed: 0, faces: 1 },
+            bed: { way: 'stand', x: 390, y: 604, w: 350, from: 390, to: 390, speed: 0, faces: 1 },
+            desk: { way: 'stand', x: 1200, y: 606, w: 320, from: 1200, to: 1200, speed: 0, faces: 1 },
+            teddy: { way: 'sit', x: 590, y: 712, w: 135, from: 590, to: 590, speed: 0, faces: 1 },
+            blocks: { way: 'stand', x: 985, y: 722, w: 205, from: 985, to: 985, speed: 0, faces: 1 },
+            cat: { way: 'sit', x: 775, y: 742, w: 108, from: 775, to: 775, speed: 0, faces: 1 },
+            toybox: { way: 'stand', x: 320, y: 770, w: 225, from: 320, to: 320, speed: 0, faces: 1 },
+            'rocking-horse': { way: 'sit', x: 1250, y: 792, w: 225, from: 1250, to: 1250, speed: 0, faces: 1 },
+            ball: { way: 'roll', x: 930, y: 866, w: 95, from: 850, to: 1080, speed: 46, faces: 1 },
+            'toy-train': { way: 'roll', x: 560, y: 874, w: 270, from: 400, to: 700, speed: 36, faces: -1 },
         },
     },
 };
@@ -302,4 +379,18 @@ export function coloringStars(scene, t) {
         r: 2.4 + (i % 4) * 1.1,
         alpha: 0.55 + 0.45 * Math.sin(t * (0.9 + (i % 5) * 0.35) + i * 2.1),
     }));
+}
+/** A dweller's sheet with the outlines that go along with it as areas of their own. */
+export function coloringHeroSheet(page, life) {
+    if (!life?.adds?.length)
+        return page;
+    return { ...page, areas: [...page.areas, ...life.adds], hero: [...page.hero, ...life.adds.map((_, i) => page.areas.length + i)] };
+}
+/** Where a body's turning part is: its middle and the size of one unit of its sheet, about the pose's own point. */
+export function coloringTurningAt(body, pose, t) {
+    const { turning } = body.life;
+    if (!turning)
+        return null;
+    const scale = pose.picture.width / Math.max(1, body.cut.width);
+    return { x: pose.picture.x + (turning.x - body.cut.x) * scale, y: pose.picture.y + (turning.y - body.cut.y) * scale, scale, angle: t * turning.speed };
 }
