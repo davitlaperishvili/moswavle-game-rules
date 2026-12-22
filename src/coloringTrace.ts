@@ -4,17 +4,22 @@
  * after stroke, in the order and the direction of writing, as the copybook's letter does (letter_trace). Nothing is
  * lost here: off the band the ink stays where it was and the dot shows the way again, and a child whose finger will not
  * follow a stroke sees it draw itself (coloringHelpAfter). Everything is in the sheet's units, 1024 × 768.
+ *
+ * A page is gone over three times (owner, the same day), each a little harder — over the band, by dots, from memory —
+ * and each time another picture comes alive out of it: a thing whose name begins with the letter, as many things as the
+ * digit says, a thing of that shape. A path is gone over once, by the one who walks it.
  */
 
 type Line = readonly number[];
 type Steps = ReadonlyArray<ReadonlyArray<Line>>;
 
-/** The tabs of the collection, in their order: the three alphabets, the digits, the shapes. */
-export const COLORING_TRACE_TABS = ['ka', 'ru', 'en', 'digits', 'shapes'] as const;
+/** The tabs of the collection, in their order: the three alphabets, the digits, the shapes, the paths, the child's own name. */
+export const COLORING_TRACE_TABS = ['ka', 'ru', 'en', 'digits', 'shapes', 'paths', 'name'] as const;
 export type ColoringTraceTab = (typeof COLORING_TRACE_TABS)[number];
 
 /** The sheet, how broad the band is, how far apart the points of a path are, and the band's own colour. */
 export const COLORING_TRACE_SHEET = { w: 1024, h: 768 } as const;
+/** The broad band; a page of the copybook's letters says its own, thinner. */
 export const COLORING_TRACE_WIDTH = 76;
 export const COLORING_TRACE_STEP = 12;
 export const COLORING_TRACE_PALE = '#dfe8f4';
@@ -32,6 +37,17 @@ const RAINBOW_LENGTH = 1150;
 /** So many points of a path are of one colour. */
 const PIECE = 2;
 
+/** How many times a page is gone over; a path once. */
+export const COLORING_TRACE_ROUNDS = 3;
+export const coloringTraceRounds = (tab: ColoringTraceTab): number => (tab === 'paths' ? 1 : COLORING_TRACE_ROUNDS);
+/** The round a page opens on, by how many of it the child has done: the next one, and from the first again after the last. */
+export const coloringTraceRoundAt = (stars: number, rounds: number): number => (stars >= rounds ? 0 : Math.max(0, stars));
+
+/** How big what shows the way is beside a band: the start, the dots, the pencil. */
+export const coloringTraceMark = (band: number): number => Math.max(0.62, Math.min(1, band / COLORING_TRACE_WIDTH));
+/** On a thinner band the finger keeps a little nearer. */
+const near = (most: number, band: number) => most - (COLORING_TRACE_WIDTH - Math.min(COLORING_TRACE_WIDTH, band)) * 0.4;
+
 /** Where the tracing stands: the stroke gone over now, and the point of it the ink has reached. */
 export type ColoringTraceAt = { stroke: number; point: number };
 
@@ -43,11 +59,11 @@ export function coloringTraceStrokes(steps: Steps): Line[] {
 const lastPoint = (p: Line) => p.length / 2 - 1;
 
 /** A finger put down near where the ink ends takes the stroke up. */
-export function coloringTraceTouch(strokes: readonly Line[], at: ColoringTraceAt, x: number, y: number): boolean {
+export function coloringTraceTouch(strokes: readonly Line[], at: ColoringTraceAt, x: number, y: number, band: number = COLORING_TRACE_WIDTH): boolean {
   const p = strokes[at.stroke];
   if (!p) return false;
   const i = Math.min(at.point, lastPoint(p)) * 2;
-  return Math.hypot(p[i] - x, p[i + 1] - y) <= COLORING_TRACE.touch;
+  return Math.hypot(p[i] - x, p[i + 1] - y) <= near(COLORING_TRACE.touch, band);
 }
 
 /**
@@ -55,7 +71,7 @@ export function coloringTraceTouch(strokes: readonly Line[], at: ColoringTraceAt
  * The ink goes to the point nearest the finger, never the furthest in its reach: at a sharp corner that one is
  * round it already, and a finger going into the corner would be left behind. A finger behind the ink is not off.
  */
-export function coloringTraceMove(strokes: readonly Line[], at: ColoringTraceAt, x: number, y: number): { off: boolean; point: number; done: boolean } {
+export function coloringTraceMove(strokes: readonly Line[], at: ColoringTraceAt, x: number, y: number, band: number = COLORING_TRACE_WIDTH): { off: boolean; point: number; done: boolean } {
   const p = strokes[at.stroke] ?? [];
   const last = lastPoint(p);
   const far = (i: number) => Math.hypot(p[i * 2] - x, p[i * 2 + 1] - y);
@@ -69,12 +85,12 @@ export function coloringTraceMove(strokes: readonly Line[], at: ColoringTraceAt,
     for (let i = from + 1, to = Math.min(last, from + COLORING_TRACE.ahead); i <= to; i++) {
       if (far(i) < best) {
         best = far(i);
-        if (best <= COLORING_TRACE.reach) point = i;
+        if (best <= near(COLORING_TRACE.reach, band)) point = i;
       }
     }
     nearest = Math.min(nearest, best);
   }
-  return nearest > COLORING_TRACE.off ? { off: true, point: at.point, done: false } : { off: false, point, done: point >= last - COLORING_TRACE.end };
+  return nearest > near(COLORING_TRACE.off, band) ? { off: true, point: at.point, done: false } : { off: false, point, done: point >= last - COLORING_TRACE.end };
 }
 
 /**
@@ -132,6 +148,37 @@ export function coloringTraceInk(steps: Steps, at?: ColoringTraceAt, ink = 0): A
     }
   });
   return pieces;
+}
+
+export type ColoringAliveBox = { x: number; y: number; size: number };
+/** Where a page gone over goes, and the pictures that come out of it: middles and sizes in the sheet's units. */
+export type ColoringAlive = {
+  /** The letter itself: its middle moves by x, y and it shrinks to `scale`; a shape gives its place to the thing and is `gone`. */
+  letter: { x: number; y: number; scale: number; gone: boolean };
+  things: ColoringAliveBox[];
+  /** The thing's name under it. */
+  word: { x: number; y: number; width: number; height: number };
+};
+
+/** The sheet once a page is gone over: `count` pictures for a digit (none is one empty thing), one for all else. */
+export function layoutColoringAlive(tab: ColoringTraceTab, count = 1): ColoringAlive {
+  const { w, h } = COLORING_TRACE_SHEET;
+  const word = { x: 560, y: 620, width: 420, height: 92 };
+  if (tab === 'shapes') return { letter: { x: 0, y: 0, scale: 0.6, gone: true }, things: [{ x: w / 2, y: h / 2, size: 600 }], word };
+  if (tab === 'name') return { letter: { x: 0, y: -190, scale: 0.55, gone: false }, things: [{ x: w / 2, y: 535, size: 400 }], word };
+  const letter = { x: -245, y: 0, scale: 0.5, gone: false };
+  if (tab !== 'digits') return { letter, things: [{ x: 770, y: 335, size: 430 }], word };
+  const n = Math.max(1, Math.min(9, Math.round(count)));
+  const columns = Math.ceil(Math.sqrt(n));
+  const rows = Math.ceil(n / columns);
+  const cell = Math.min(560 / columns, 660 / rows, 420);
+  const things = Array.from({ length: n }, (_, i) => {
+    const row = Math.floor(i / columns);
+    // A row not full stands in the middle.
+    const inRow = Math.min(columns, n - row * columns);
+    return { x: 715 + (i % columns - (inRow - 1) / 2) * cell, y: h / 2 + (row - (rows - 1) / 2) * cell, size: cell * 0.9 };
+  });
+  return { letter: { ...letter, x: -300, scale: 0.55 }, things, word };
 }
 
 export type ColoringTraceLayout = {

@@ -163,6 +163,8 @@ export interface ColoringOwnLine {
   p: number[];
   /** The magic pencil's colour, a number of COLORING_TRACE_INKS; none for the rainbow and on any other page. */
   c?: number;
+  /** The magic pencil's page gone over this many times, on its first line; none for once. */
+  r?: number;
 }
 
 export type ColoringOp = ColoringFill | ColoringStroke | ColoringClear | ColoringOwnLine;

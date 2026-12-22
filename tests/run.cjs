@@ -5457,6 +5457,17 @@ section('the worlds of the coloring collections');
   check('a dot is done by a touch', rules.coloringTraceMove(strokes, { stroke: 1, point: 0 }, 400, 100).done);
   check('no ink before the finger, and all of it at the end', rules.coloringTraceInk(steps, start).length <= 1 && rules.coloringTraceInk(steps).length > 2);
   check('a plain colour is one piece a stroke', rules.coloringTraceInk(steps, undefined, 1).every((piece) => piece.color === rules.COLORING_TRACE_INKS[1]) && rules.coloringTraceInk(steps, undefined, 1).length === 2);
+  check('a page is gone over three times, a path once', rules.coloringTraceRounds('ka') === 3 && rules.coloringTraceRounds('paths') === 1
+    && [0, 1, 2, 3].map((stars) => rules.coloringTraceRoundAt(stars, 3)).join() === '0,1,2,0');
+  check('a thinner band is kept to nearer', rules.coloringTraceTouch(strokes, start, 100, 405) && !rules.coloringTraceTouch(strokes, start, 100, 405, 40));
+  for (const tab of rules.COLORING_TRACE_TABS) for (let count = 0; count <= 9; count += 1) {
+    const alive = rules.layoutColoringAlive(tab, count);
+    const inside = alive.things.every(({ x, y, size }) => x - size / 2 >= 0 && x + size / 2 <= 1024 && y - size / 2 >= 0 && y + size / 2 <= 768);
+    const apart = alive.things.every((a, i) => alive.things.every((b, j) => i === j || Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y)) >= (a.size + b.size) / 2));
+    // The sheet shrunk to its own size stays clear of a digit's things.
+    const clear = tab !== 'digits' || alive.things.every(({ x, size }) => x - size / 2 >= 512 + alive.letter.x + 512 * alive.letter.scale * 0.6);
+    if (!inside || !apart || !clear || alive.things.length !== (tab === 'digits' ? Math.max(1, count) : 1)) check(`what comes alive fits: ${tab} ${count}`, false);
+  }
   const dotsAt = (from) => rules.coloringTraceDots(line, from).split('M').filter(Boolean);
   check('the dots ahead stand where they stood', dotsAt(11).length > 5 && dotsAt(11).every((dot) => dotsAt(0).includes(dot)));
   const inside = [[844, 390, 47], [1180, 820, 0], [1024, 768, 0], [640, 320, 0]].every(([w, h, edge]) => {

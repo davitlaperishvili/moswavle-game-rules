@@ -4,17 +4,22 @@
  * after stroke, in the order and the direction of writing, as the copybook's letter does (letter_trace). Nothing is
  * lost here: off the band the ink stays where it was and the dot shows the way again, and a child whose finger will not
  * follow a stroke sees it draw itself (coloringHelpAfter). Everything is in the sheet's units, 1024 × 768.
+ *
+ * A page is gone over three times (owner, the same day), each a little harder — over the band, by dots, from memory —
+ * and each time another picture comes alive out of it: a thing whose name begins with the letter, as many things as the
+ * digit says, a thing of that shape. A path is gone over once, by the one who walks it.
  */
 type Line = readonly number[];
 type Steps = ReadonlyArray<ReadonlyArray<Line>>;
-/** The tabs of the collection, in their order: the three alphabets, the digits, the shapes. */
-export declare const COLORING_TRACE_TABS: readonly ["ka", "ru", "en", "digits", "shapes"];
+/** The tabs of the collection, in their order: the three alphabets, the digits, the shapes, the paths, the child's own name. */
+export declare const COLORING_TRACE_TABS: readonly ["ka", "ru", "en", "digits", "shapes", "paths", "name"];
 export type ColoringTraceTab = (typeof COLORING_TRACE_TABS)[number];
 /** The sheet, how broad the band is, how far apart the points of a path are, and the band's own colour. */
 export declare const COLORING_TRACE_SHEET: {
     readonly w: 1024;
     readonly h: 768;
 };
+/** The broad band; a page of the copybook's letters says its own, thinner. */
 export declare const COLORING_TRACE_WIDTH = 76;
 export declare const COLORING_TRACE_STEP = 12;
 export declare const COLORING_TRACE_PALE = "#dfe8f4";
@@ -30,6 +35,13 @@ export declare const COLORING_TRACE: {
     readonly ahead: 9;
     readonly end: 3;
 };
+/** How many times a page is gone over; a path once. */
+export declare const COLORING_TRACE_ROUNDS = 3;
+export declare const coloringTraceRounds: (tab: ColoringTraceTab) => number;
+/** The round a page opens on, by how many of it the child has done: the next one, and from the first again after the last. */
+export declare const coloringTraceRoundAt: (stars: number, rounds: number) => number;
+/** How big what shows the way is beside a band: the start, the dots, the pencil. */
+export declare const coloringTraceMark: (band: number) => number;
 /** Where the tracing stands: the stroke gone over now, and the point of it the ink has reached. */
 export type ColoringTraceAt = {
     stroke: number;
@@ -38,13 +50,13 @@ export type ColoringTraceAt = {
 /** The strokes of a page in their order, whatever steps they are in. */
 export declare function coloringTraceStrokes(steps: Steps): Line[];
 /** A finger put down near where the ink ends takes the stroke up. */
-export declare function coloringTraceTouch(strokes: readonly Line[], at: ColoringTraceAt, x: number, y: number): boolean;
+export declare function coloringTraceTouch(strokes: readonly Line[], at: ColoringTraceAt, x: number, y: number, band?: number): boolean;
 /**
  * What a finger at x, y does in the middle of a stroke: the ink goes on to `point`, or the finger is off the band.
  * The ink goes to the point nearest the finger, never the furthest in its reach: at a sharp corner that one is
  * round it already, and a finger going into the corner would be left behind. A finger behind the ink is not off.
  */
-export declare function coloringTraceMove(strokes: readonly Line[], at: ColoringTraceAt, x: number, y: number): {
+export declare function coloringTraceMove(strokes: readonly Line[], at: ColoringTraceAt, x: number, y: number, band?: number): {
     off: boolean;
     point: number;
     done: boolean;
@@ -71,6 +83,31 @@ export declare function coloringTraceInk(steps: Steps, at?: ColoringTraceAt, ink
     d: string;
     color: string;
 }>;
+export type ColoringAliveBox = {
+    x: number;
+    y: number;
+    size: number;
+};
+/** Where a page gone over goes, and the pictures that come out of it: middles and sizes in the sheet's units. */
+export type ColoringAlive = {
+    /** The letter itself: its middle moves by x, y and it shrinks to `scale`; a shape gives its place to the thing and is `gone`. */
+    letter: {
+        x: number;
+        y: number;
+        scale: number;
+        gone: boolean;
+    };
+    things: ColoringAliveBox[];
+    /** The thing's name under it. */
+    word: {
+        x: number;
+        y: number;
+        width: number;
+        height: number;
+    };
+};
+/** The sheet once a page is gone over: `count` pictures for a digit (none is one empty thing), one for all else. */
+export declare function layoutColoringAlive(tab: ColoringTraceTab, count?: number): ColoringAlive;
 export type ColoringTraceLayout = {
     /** Pixels a unit of the screen's furniture: a round button is 50. */
     unit: number;
