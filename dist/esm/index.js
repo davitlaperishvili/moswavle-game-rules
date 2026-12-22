@@ -14516,7 +14516,5 @@ export * from "./coloring.js";
 export * from "./coloringWorld.js";
 // A page drawn by steps: the next line, how much of it is gone over, the child's own line.
 export * from "./coloringSteps.js";
-// What a page's hero wears: a hat, glasses and a scarf that sit in their places.
-export * from "./coloringWear.js";
 // A journey street's panorama: its camera and where a point of the picture is on the screen.
 export * as panorama from "./panorama.js";

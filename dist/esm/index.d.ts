@@ -7127,5 +7127,4 @@ export * from "./letterStrokes.js";
 export * from "./coloring.js";
 export * from "./coloringWorld.js";
 export * from "./coloringSteps.js";
-export * from "./coloringWear.js";
 export * as panorama from "./panorama.js";

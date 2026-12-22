@@ -14836,7 +14836,5 @@ __exportStar(require("./coloring.js"), exports);
 __exportStar(require("./coloringWorld.js"), exports);
 // A page drawn by steps: the next line, how much of it is gone over, the child's own line.
 __exportStar(require("./coloringSteps.js"), exports);
-// What a page's hero wears: a hat, glasses and a scarf that sit in their places.
-__exportStar(require("./coloringWear.js"), exports);
 // A journey street's panorama: its camera and where a point of the picture is on the screen.
 exports.panorama = __importStar(require("./panorama.js"));

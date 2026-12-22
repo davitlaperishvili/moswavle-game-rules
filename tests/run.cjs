@@ -4679,33 +4679,10 @@ section('coloring pages');
   check('the free twenty keep the box as it was', rules.layoutColoringScreen(800, 370, page, undefined, 20).box.width === phone.box.width);
   check('a screen not measured yet breaks nothing', rules.layoutColoringScreen(0, 0, page).paper.width === 0);
 
-  const stamp = (i, extra = {}) => ({ t: 'g', i, k: 'hat', x: 500, y: 300, s: 100, r: 0, ...extra });
-  const stamped = [stamp(1), { t: 'f', a: 1, c: 1 }, stamp(2, { k: 'sun' }), stamp(1, { x: 600 }), stamp(2, { d: 1 }), stamp(3)];
-  check('a stamp stands where it was put last, one thrown away is gone',
-    JSON.stringify(rules.coloringStamps(stamped).map((one) => [one.i, one.x])) === '[[1,600],[3,500]]');
-  check('a saved drawing holds each stamp once', rules.coloringSavedOps(stamped).length === 3 && rules.coloringSavedOps(stamped)[0].t === 'f');
-  check('a clean sheet takes the stamps, back brings them',
-    rules.coloringStamps([...stamped, { t: 'x' }]).length === 0 && rules.coloringStamps(rules.undoColoringOp([...stamped, { t: 'x' }])).length === 2);
-  check('back takes a stamp\'s move back', rules.coloringStamps(rules.undoColoringOp(stamped.slice(0, 4)))[0].x === 500);
-  check('the next stamp has a number of its own', rules.nextColoringStampId(stamped) === 4 && rules.nextColoringStampId([]) === 1);
-  check('a wide picture is as wide as the side, a tall one as tall',
-    rules.coloringStampSize(stamp(1), 2).height === 95 && rules.coloringStampSize(stamp(1), 0.5).height === 190);
-  check('a stamp is found by its body, its bin and its handle only when picked',
-    rules.coloringStampPart(stamp(1), 1, 500, 300, false, 40) === 'body' && rules.coloringStampPart(stamp(1), 1, 595, 395, true, 40) === 'turn'
-    && rules.coloringStampPart(stamp(1), 1, 405, 205, true, 40) === 'bin' && rules.coloringStampPart(stamp(1), 1, 620, 420, false, 40) === null);
-  check('turned a quarter, its handle turns with it', rules.coloringStampPart(stamp(1, { r: 90 }), 1, 405, 395, true, 20) === 'turn');
-  check('the stamp on top is the one taken', rules.coloringStampAt([stamp(1), stamp(2)], () => 1, 500, 300).i === 2 && rules.coloringStampAt([stamp(1)], () => 1, 10, 10) === null);
-  const sheetOf = { w: 1024, h: 768 };
-  check('carried, it never leaves the sheet', rules.dragColoringStamp(stamp(1), 'body', [500, 300], [2000, -900], sheetOf).x === 1024 && rules.dragColoringStamp(stamp(1), 'body', [500, 300], [510, 290], sheetOf).y === 290);
-  const turned = rules.dragColoringStamp(stamp(1), 'turn', [600, 300], [500, 500], sheetOf);
-  check('its handle turns and grows it', turned.r === 90 && turned.s === 200);
-  check('no bigger and no smaller than may be', rules.dragColoringStamp(stamp(1), 'turn', [510, 300], [1000, 300], sheetOf).s === 320 && rules.dragColoringStamp(stamp(1), 'turn', [900, 300], [501, 300], sheetOf).s === 35);
   check('the mirror turns a line about the middle', rules.mirrorColoringPoints([100, 50, 110, 60], 1024).join() === '924,50,914,60');
-  check('every stamp of the sets is there once, nine a set at most',
-    rules.COLORING_STAMP_SETS.every((set) => set.items.length <= 9) && new Set(rules.COLORING_STAMP_SETS.flatMap((set) => set.items)).size === rules.COLORING_STAMP_SETS.flatMap((set) => set.items).length);
-  const movie = rules.coloringMovie([...ops, stamp(1), stamp(1, { x: 700 })]);
-  check('the movie shows what is on the sheet, in order, each once', movie.steps.length === 5 && movie.steps[4].op.x === 700 && movie.steps[0].from === 0
-    && movie.steps.every((step, i) => i === 0 || step.from === movie.steps[i - 1].to) && Math.abs(movie.steps[4].to - movie.duration) < 0.001);
+  const movie = rules.coloringMovie(ops);
+  check('the movie shows what is on the sheet, in order', movie.steps.length === 4 && movie.steps[0].from === 0
+    && movie.steps.every((step, i) => i === 0 || step.from === movie.steps[i - 1].to) && Math.abs(movie.steps[3].to - movie.duration) < 0.001);
   check('hours of drawing are nine seconds of movie', rules.coloringMovie(Array.from({ length: 900 }, () => stroke(1, [1, 1, 9, 9]))).duration === rules.COLORING_MOVIE_MS);
   check('nothing drawn, no movie', rules.coloringMovie([{ t: 'x' }]).duration === 0);
   check('a line grows from its first point to its last', rules.coloringStrokeSoFar([1, 2, 3, 4, 5, 6], 0).length === 2 && rules.coloringStrokeSoFar([1, 2, 3, 4, 5, 6], 1).length === 6);
@@ -5327,13 +5304,12 @@ section('a page drawn by steps');
   const box = rules.coloringContoursBox(fitted);
   check('then they reach the child\'s own line', box.y < 290 && box.y > 276 && box.y + box.height >= 398);
   check('and are worked out once', rules.coloringOwnAreas(sheet, [room], [...high, { t: 'f', a: 0, c: 1 }]) === fitted);
-  check('a hat goes with them', rules.coloringOwnFit({ faces: 1, head: [150, 300, 250, 300] }, [room], high).head[1] < 290);
   check('a long line is shown longer', rules.coloringShowMs(ring) > rules.coloringShowMs(across) && rules.coloringShowMs([0, 0, 9, 9]) === 650);
   check('a path of a part of it', rules.coloringLinePath(across, 0.5).endsWith('L200 300') && rules.coloringLinePath([5, 6]) === 'M5 6l0.1 0');
   check('the movie draws it', rules.coloringMovie([line(0)]).steps.length === 1);
 }
 
-section('the mirror stands where the child draws, and things are worn');
+section('the mirror stands where the child draws, and the hero is touched');
 {
   check('the glass stands under the finger', rules.coloringAxisAt(300.4, 1024) === 300);
   check('near the middle, in the middle', rules.coloringAxisAt(500, 1024) === 512 && rules.coloringAxisAt(490, 1024) === 490);
@@ -5345,35 +5321,6 @@ section('the mirror stands where the child draws, and things are worn');
   check('a line turns about its own glass', rules.mirrorColoringPoints([100, 50, 110, 60], 1024, 200).join() === '300,50,290,60');
   check('a saved stroke keeps its glass', rules.unpackColoringOps(rules.coloringSavedOps([{ t: 's', c: 1, w: 6, p: [1, 2, 5, 6], m: 1, v: 300 }]))[0].v === 300);
 
-  const near = (a, b, by = 1.5) => Math.abs(a - b) <= by;
-  const ratio = 384 / 329;
-  const stamp = { t: 'g', i: 3, k: 'crown', x: 420, y: 100, s: 100, r: 0 };
-  const fit = { faces: 1, head: [400, 200, 500, 200], eyes: [420, 240, 480, 240] };
-  const worn = rules.wearColoringStamp(stamp, ratio, fit);
-  // Its line is 0.8 of its width: on a line of 100 it is 125 wide.
-  check('a crown is as wide as the head', near(rules.coloringStampSize(worn, ratio).width, 125) && worn.r === 0 && worn.u === 1);
-  const size = rules.coloringStampSize(worn, ratio);
-  check('its line lies on the head\'s', near(worn.x, 450) && near(worn.y + (0.78 - 0.5) * size.height, 200));
-  const tilted = rules.wearColoringStamp(stamp, ratio, { faces: 1, head: [400, 200, 500, 300] });
-  check('and leans as the head does', tilted.r === 45);
-  const seat = rules.COLORING_WEAR.cap.seat;
-  const cap = rules.wearColoringStamp({ ...stamp, k: 'cap' }, 1.2, { faces: -1, head: [400, 200, 500, 200] });
-  const lean = (Math.atan2((seat[3] - seat[1]) / 1.2, seat[2] - seat[0]) * 180) / Math.PI;
-  check('a cap looks where the hero does', cap.f === 1 && near(cap.r, (360 + lean) % 360));
-  check('glasses take the face from the front', rules.wearColoringStamp({ ...stamp, k: 'glasses' }, 2.5, fit).u === 2);
-  check('no neck, no scarf; a balloon is not worn', rules.wearColoringStamp({ ...stamp, k: 'scarf' }, 1, fit) === null && rules.wearColoringStamp({ ...stamp, k: 'balloon' }, 1, fit) === null);
-
-  check('near its place it goes on by itself', rules.fitColoringStamp({ ...stamp, x: worn.x + 40, y: worn.y }, ratio, fit).u === 1);
-  const off = rules.fitColoringStamp({ ...worn, x: worn.x + 200 }, ratio, fit);
-  check('carried away it is bare again', off.u === undefined && off.x === worn.x + 200);
-  check('put with a tap on the hero it goes on from anywhere', rules.fitColoringStamp({ ...stamp, x: 900, y: 700 }, ratio, fit, true).u === 1);
-  check('with no hero it stays where it was put', rules.fitColoringStamp(stamp, ratio, null, true).x === 420);
-
-  const hat = { ...worn, i: 1, k: 'hat' };
-  const glasses = { ...worn, i: 2, k: 'glasses' };
-  check('a crown takes the hat\'s place, not the glasses\'', rules.coloringWornBefore([hat, glasses], worn).map((one) => one.i).join() === '1');
-  check('a hat is drawn over the glasses put on after it', rules.layerColoringStamps([hat, glasses, { ...stamp, i: 9 }]).map((one) => one.i).join() === '9,2,1');
-  check('each with its own picture', rules.coloringStampPicture(hat) === 'hat-worn' && rules.coloringStampPicture({ k: 'glasses', u: 2 }) === 'glasses-front' && rules.coloringStampPicture(stamp) === 'crown');
   const hold = rules.coloringContoursHold(['M100 200l100 0 0 60 -100 0z']);
   check('a point on the hero', hold(150, 230) && !hold(150, 270) && !hold(90, 230));
   const page = { w: 1024, areas: ['M0 0l50 0 0 50z', 'M100 200l100 0 0 60 -100 0z'], hero: [1] };
@@ -5382,7 +5329,6 @@ section('the mirror stands where the child draws, and things are worn');
   check('the scenery alone does not bring it', !touched({ t: 'f', a: 0, c: 2 }) && !touched({ t: 's', c: 1, w: 6, p: [10, 10, 30, 30] }));
   check('in the mirror it is touched too', touched({ t: 's', c: 1, w: 6, p: [300, 230], m: 1, v: 225 }));
   check('the eraser and what was cleaned do not count', !touched({ t: 's', c: -1, w: 6, p: [150, 230] }) && !rules.coloringHeroTouched(page, [{ t: 'f', a: 1, c: 2 }, { t: 'x' }]));
-  check('a worn thing goes to the world whatever it touches', rules.wornColoringStamps([worn], () => 1, () => false).length === 1);
 }
 
 section('the worlds of the coloring collections');
@@ -5405,15 +5351,8 @@ section('the worlds of the coloring collections');
   const box = rules.coloringContoursBox(contours);
   check('their box', box.x === 100 && box.y === 200 && box.width === 100 && box.height === 60);
   check('nothing marked has no box', rules.coloringContoursBox([]).width === 0);
-  const onHero = (x, y) => x >= 100 && x <= 200 && y >= 200 && y <= 260;
-  const stamp = (x, y) => ({ t: 'g', i: 1, k: 'hat', x, y, s: 50, r: 0 });
-  check('a hat on it by its brim is worn', rules.wornColoringStamps([stamp(150, 175)], () => 1, onHero).length === 1);
-  check('a sun beside it is not', rules.wornColoringStamps([stamp(150, 60)], () => 1, onHero).length === 0);
-  const bare = rules.coloringCut(contours, [], () => 1);
-  check('the hero is cut with its line', bare.hero.x === 93 && bare.hero.width === 114 && bare.all.x === 93);
-  const hatted = rules.coloringCut(contours, [stamp(150, 175)], () => 1);
-  check('and with its hat, measured without it', hatted.all.y < hatted.hero.y && hatted.hero.y === bare.hero.y);
-
+  const bare = rules.coloringCut(contours);
+  check('the hero is cut with its line', bare.x === 93 && bare.width === 114);
   const bodies = rules.coloringBodies(scene, [
     { key: 'trex', painted: true, cut: bare }, { key: 'longneck', painted: false, cut: bare }, { key: 'nobody', painted: true, cut: bare }, { key: 'plesiosaur', painted: true, cut: bare },
   ]);

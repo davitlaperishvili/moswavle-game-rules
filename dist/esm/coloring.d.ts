@@ -86,26 +86,6 @@ export interface ColoringStroke {
     b?: number;
     v?: number;
 }
-/**
- * A stamp (owner, 2026-12-20): a picture of the library put on the sheet, over its lines. Moved or
- * turned, it is put once more with the same `i`, and the last one counts; `d` throws it away. So
- * "back" takes back a move as it takes back a stroke. `x`, `y` is its middle in the page's units,
- * `s` its size in hundredths of COLORING_STAMP_SIDE, `r` its turn in degrees.
- */
-export interface ColoringStamp {
-    t: 'g';
-    i: number;
-    k: string;
-    x: number;
-    y: number;
-    s: number;
-    r: number;
-    d?: 1;
-    /** Worn by the page's hero (coloringWear.ts): 1 from the side, 2 on a face seen from the front. */
-    u?: 1 | 2;
-    /** Turned over: the hero looks to the left. */
-    f?: 1;
-}
 /** A clean sheet. It is an action like the others, so "back" brings the drawing back. */
 export interface ColoringClear {
     t: 'x';
@@ -119,7 +99,7 @@ export interface ColoringOwnLine {
     n: number;
     p: number[];
 }
-export type ColoringOp = ColoringFill | ColoringStroke | ColoringClear | ColoringStamp | ColoringOwnLine;
+export type ColoringOp = ColoringFill | ColoringStroke | ColoringClear | ColoringOwnLine;
 /** What was done before the last clean sheet is gone for good: nothing saves it. */
 export declare function compactColoringOps(ops: readonly ColoringOp[]): ColoringOp[];
 /** The list with the last action taken back: a scribble of many pieces goes whole. */
@@ -133,53 +113,6 @@ export declare function unpackColoringOps(ops: readonly ColoringOp[]): ColoringO
  * kept: thinned, a stroke still looks the same, and nothing a child did is lost.
  */
 export declare function coloringSavedOps(ops: readonly ColoringOp[]): ColoringOp[];
-/** The longer side of a stamp just put, in the page's units, and how small and how big it may be made. */
-export declare const COLORING_STAMP_SIDE = 190;
-export declare const COLORING_STAMP_SMALLEST = 35;
-export declare const COLORING_STAMP_BIGGEST = 320;
-/** The most stamps a sheet holds: past it a tap puts no more. */
-export declare const COLORING_STAMPS_MAX = 60;
-/**
- * The sets of the box, four tabs of up to nine pictures, the first picture of each its tab's. A key is
- * its file's name in the plugin (`assets/coloring/stamps/<key>.webp`), and the server reads the keys
- * of its own copy of this list (`Moswavle_ColoringHandler::STAMP_SETS`): change the two together.
- */
-export declare const COLORING_STAMP_SETS: readonly [{
-    readonly key: "hats";
-    readonly items: readonly ["hat", "cap", "party-hat", "crown", "glasses", "sunglasses", "scarf", "balloon"];
-}, {
-    readonly key: "sea";
-    readonly items: readonly ["starfish", "seashell", "coral", "seaweed", "anchor", "seahorse", "pearl"];
-}, {
-    readonly key: "garden";
-    readonly items: readonly ["flower", "daisy", "tulip", "butterfly", "heart-shape", "star-shape", "sun", "cloud", "rainbow"];
-}, {
-    readonly key: "gems";
-    readonly items: readonly ["gem-ruby", "gem-emerald", "gem-amber", "gem-turquoise", "treasure-chest"];
-}];
-/** The stamps on the sheet now, the one put or moved last on top. */
-export declare function coloringStamps(ops: readonly ColoringOp[]): ColoringStamp[];
-/** Every stamp once, where it stands now: a saved drawing has no need of how it got there. */
-export declare function compactColoringStamps(ops: readonly ColoringOp[]): ColoringOp[];
-/** The number of the next stamp put. */
-export declare function nextColoringStampId(ops: readonly ColoringOp[]): number;
-/** A stamp's width and height in the page's units; `ratio` is its picture's width over its height. */
-export declare function coloringStampSize(stamp: Pick<ColoringStamp, 's'>, ratio: number): {
-    width: number;
-    height: number;
-};
-/**
- * What of a stamp the finger is on: the one picked has a bin at its top left corner and a handle that
- * turns and grows it at its bottom right one, `reach` their radius in the page's units.
- */
-export declare function coloringStampPart(stamp: ColoringStamp, ratio: number, x: number, y: number, picked: boolean, reach: number): 'bin' | 'turn' | 'body' | null;
-/** The stamp on top under a point, or null. */
-export declare function coloringStampAt(stamps: readonly ColoringStamp[], ratioOf: (key: string) => number, x: number, y: number): ColoringStamp | null;
-/** A stamp after the finger went from one point to another: carried by its body, or turned and grown by its handle. */
-export declare function dragColoringStamp(stamp: ColoringStamp, way: 'body' | 'turn', from: readonly [number, number], to: readonly [number, number], page: {
-    w: number;
-    h: number;
-}): ColoringStamp;
 /**
  * Where the mirror's glass stands when the child puts it at `x` (owner, 2026-12-20: a butterfly
  * anywhere, not in the sheet's middle alone): under the finger that begins the first line, and then
@@ -201,7 +134,7 @@ export declare function mirrorColoringPoints(p: readonly number[], w: number, ax
 export declare const COLORING_MOVIE_MS = 9000;
 export declare const COLORING_MOVIE_SHORTEST_MS = 1500;
 export interface ColoringMovieStep {
-    op: ColoringFill | ColoringStroke | ColoringStamp | ColoringOwnLine;
+    op: ColoringFill | ColoringStroke | ColoringOwnLine;
     /** When it begins and is done, from the movie's start. */
     from: number;
     to: number;

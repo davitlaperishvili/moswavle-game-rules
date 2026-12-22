@@ -10,7 +10,6 @@
  * strokes as it likes, each kept apart.
  */
 import { type ColoringOp, type ColoringOwnLine } from './coloring.js';
-import type { ColoringFit } from './coloringWear.js';
 type Steps = ReadonlyArray<ReadonlyArray<readonly number[]>>;
 /** How far from the line a finger may go, in the page's units. */
 export declare const COLORING_STEP_REACH = 46;
@@ -54,8 +53,6 @@ export declare function nextColoringLine(steps: Steps, ops: readonly ColoringOp[
  * the one that was shown. The same areas until every line is drawn. Written as the cutter writes them.
  */
 export declare function coloringOwnAreas(areas: readonly string[], steps: Steps | null | undefined, ops: readonly ColoringOp[]): readonly string[];
-/** Where the hero wears things, moved with the child's lines near each place. */
-export declare function coloringOwnFit(fit: ColoringFit, steps: Steps | null | undefined, ops: readonly ColoringOp[]): ColoringFit;
 /** How long the dot takes to run a line: a long one longer. */
 export declare function coloringShowMs(p: readonly number[]): number;
 /** A line as an SVG path, its points joined smoothly; `part` of it from its beginning. */

@@ -19,7 +19,6 @@ exports.coloringHelpAfter = coloringHelpAfter;
 exports.coloringHelpStroke = coloringHelpStroke;
 exports.nextColoringLine = nextColoringLine;
 exports.coloringOwnAreas = coloringOwnAreas;
-exports.coloringOwnFit = coloringOwnFit;
 exports.coloringShowMs = coloringShowMs;
 exports.coloringLinePath = coloringLinePath;
 const coloring_js_1 = require("./coloring.js");
@@ -278,36 +277,6 @@ function coloringOwnAreas(areas, steps, ops) {
     const fitted = areas.map((area) => fitArea(area, pulls));
     lastFit = { areas, lines, fitted };
     return fitted;
-}
-/** Where the hero wears things, moved with the child's lines near each place. */
-function coloringOwnFit(fit, steps, ops) {
-    if (!steps || nextColoringLine(steps, ops))
-        return fit;
-    const pulls = pullsOf(steps, coloringOwnLines(ops));
-    const moved = (line) => {
-        const end = (x, y) => {
-            let sum = 0;
-            let mx = 0;
-            let my = 0;
-            for (const [px, py, dx, dy] of pulls) {
-                const weight = Math.exp(-((px - x) ** 2 + (py - y) ** 2) / 1800);
-                sum += weight;
-                mx += weight * dx;
-                my += weight * dy;
-            }
-            return sum < 0.01 ? [x, y] : [Math.round(x + mx / sum), Math.round(y + my / sum)];
-        };
-        const [ax, ay] = end(line[0], line[1]);
-        const [bx, by] = end(line[2], line[3]);
-        return [ax, ay, bx, by];
-    };
-    const own = { faces: fit.faces };
-    ['head', 'eye', 'eyes', 'neck'].forEach((place) => {
-        const line = fit[place];
-        if (line)
-            own[place] = moved(line);
-    });
-    return own;
 }
 /** How long the dot takes to run a line: a long one longer. */
 function coloringShowMs(p) {

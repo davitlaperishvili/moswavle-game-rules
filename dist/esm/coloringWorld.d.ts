@@ -7,7 +7,7 @@
  *
  * Everything is in the world's own units, a scene of 1600 × 900, and seconds.
  */
-import { type ColoringRect, type ColoringStamp } from './coloring.js';
+import { type ColoringOp, type ColoringRect } from './coloring.js';
 export interface ColoringDwellerLife {
     /** Walks on its feet, flies, swims with its belly under water, or sits where it is. */
     way: 'walk' | 'fly' | 'swim' | 'sit';
@@ -52,20 +52,23 @@ export declare const COLORING_HERO_LINE = 7;
 export declare function coloringHeroContours(areas: readonly string[], hero: readonly number[]): string[];
 /** The box of contours as the cutter writes them: `M x y l dx dy …z`. */
 export declare function coloringContoursBox(contours: readonly string[]): ColoringRect;
-/** The stamps the hero takes along. */
-export declare function wornColoringStamps(stamps: readonly ColoringStamp[], ratioOf: (key: string) => number, onHero: (x: number, y: number) => boolean): ColoringStamp[];
-export interface ColoringCut {
-    /** The hero on its sheet, its line with it: what it is measured and stood by. */
-    hero: ColoringRect;
-    /** The whole picture cut off: the hero and what it wears. */
-    all: ColoringRect;
-}
-/** What to cut off a sheet. */
-export declare function coloringCut(contours: readonly string[], worn: readonly ColoringStamp[], ratioOf: (key: string) => number): ColoringCut;
+/** What to cut off a sheet: the hero with its line. */
+export declare function coloringCut(contours: readonly string[]): ColoringRect;
+/** Whether a point is on the hero, by its contours as the cutter writes them. */
+export declare function coloringContoursHold(contours: readonly string[]): (x: number, y: number) => boolean;
+/**
+ * Whether the hero itself was coloured, so it has something to live in its world with: a
+ * hill drawn on beside it does not bring it there white. The drawing as it is on the page, unpacked.
+ */
+export declare function coloringHeroTouched(page: {
+    w: number;
+    areas: readonly string[];
+    hero: readonly number[];
+}, ops: readonly ColoringOp[]): boolean;
 export interface ColoringBody {
     key: string;
     life: ColoringDwellerLife;
-    cut: ColoringCut;
+    cut: ColoringRect;
     /** Not coloured yet: a shadow at its place, waiting. */
     painted: boolean;
     x: number;
@@ -89,7 +92,7 @@ export declare const COLORING_ARRIVAL_S = 2.4;
 export declare function coloringBodies(scene: ColoringWorldScene, dwellers: ReadonlyArray<{
     key: string;
     painted: boolean;
-    cut: ColoringCut;
+    cut: ColoringRect;
 }>): ColoringBody[];
 /** A hero comes from where it was on the sheet (its middle and width, in the world's units). */
 export declare function coloringArrive(body: ColoringBody, from: {

@@ -7,7 +7,7 @@
  *
  * Everything is in the world's own units, a scene of 1600 × 900, and seconds.
  */
-import { coloringStampSize } from './coloring.js';
+import { COLORING_ERASER, compactColoringOps, mirrorColoringPoints } from './coloring.js';
 /** By the key a collection is given in the admin. The server's list is ColoringHandler::WORLDS. */
 export const COLORING_WORLDS = {
     dinosaurs: {
@@ -63,45 +63,43 @@ export function coloringContoursBox(contours) {
     return right < left ? { x: 0, y: 0, width: 0, height: 0 } : { x: left, y: top, width: right - left, height: bottom - top };
 }
 const grow = (box, by) => ({ x: box.x - by, y: box.y - by, width: box.width + by * 2, height: box.height + by * 2 });
-const SAMPLES = 12;
-/** An eighth of a stamp on the hero and the hero wears it: a hat by its brim, not a sun beside it. */
-const WORN_FROM = (SAMPLES * SAMPLES) / 8;
-/** The stamps the hero takes along. */
-export function wornColoringStamps(stamps, ratioOf, onHero) {
-    return stamps.filter((stamp) => {
-        // Put on it, it is worn however little of it touches.
-        if (stamp.u)
-            return true;
-        const { width, height } = coloringStampSize(stamp, ratioOf(stamp.k));
-        const turn = (stamp.r * Math.PI) / 180;
-        let on = 0;
-        for (let i = 0; i < SAMPLES * SAMPLES; i++) {
-            const dx = (((i % SAMPLES) + 0.5) / SAMPLES - 0.5) * width;
-            const dy = ((Math.floor(i / SAMPLES) + 0.5) / SAMPLES - 0.5) * height;
-            if (onHero(stamp.x + dx * Math.cos(turn) - dy * Math.sin(turn), stamp.y + dx * Math.sin(turn) + dy * Math.cos(turn)))
-                on++;
+/** What to cut off a sheet: the hero with its line. */
+export function coloringCut(contours) {
+    return grow(coloringContoursBox(contours), COLORING_HERO_LINE);
+}
+/** Whether a point is on the hero, by its contours as the cutter writes them. */
+export function coloringContoursHold(contours) {
+    const rings = contours.map((contour) => {
+        const steps = (contour.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+        const ring = [];
+        for (let i = 0; i + 1 < steps.length; i += 2) {
+            const last = ring[ring.length - 1];
+            ring.push(last ? [last[0] + steps[i], last[1] + steps[i + 1]] : [steps[i], steps[i + 1]]);
         }
-        return on >= WORN_FROM;
+        return ring;
+    });
+    return (x, y) => rings.some((ring) => {
+        let inside = false;
+        for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+            const [xi, yi] = ring[i];
+            const [xj, yj] = ring[j];
+            if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi)
+                inside = !inside;
+        }
+        return inside;
     });
 }
-/** What to cut off a sheet. */
-export function coloringCut(contours, worn, ratioOf) {
-    const hero = grow(coloringContoursBox(contours), COLORING_HERO_LINE);
-    let left = hero.x;
-    let top = hero.y;
-    let right = hero.x + hero.width;
-    let bottom = hero.y + hero.height;
-    worn.forEach((stamp) => {
-        const { width, height } = coloringStampSize(stamp, ratioOf(stamp.k));
-        const turn = (stamp.r * Math.PI) / 180;
-        const w = (Math.abs(width * Math.cos(turn)) + Math.abs(height * Math.sin(turn))) / 2;
-        const h = (Math.abs(width * Math.sin(turn)) + Math.abs(height * Math.cos(turn))) / 2;
-        left = Math.min(left, stamp.x - w);
-        right = Math.max(right, stamp.x + w);
-        top = Math.min(top, stamp.y - h);
-        bottom = Math.max(bottom, stamp.y + h);
-    });
-    return { hero, all: { x: left, y: top, width: right - left, height: bottom - top } };
+/**
+ * Whether the hero itself was coloured, so it has something to live in its world with: a
+ * hill drawn on beside it does not bring it there white. The drawing as it is on the page, unpacked.
+ */
+export function coloringHeroTouched(page, ops) {
+    const now = compactColoringOps(ops);
+    if (now.some((op) => op.t === 'f' && page.hero.includes(op.a)))
+        return true;
+    const onHero = coloringContoursHold(coloringHeroContours(page.areas, page.hero));
+    const touches = (p) => p.some((x, i) => i % 2 === 0 && onHero(x, p[i + 1]));
+    return now.some((op) => op.t === 's' && op.c !== COLORING_ERASER && (touches(op.p) || (op.m === 1 && touches(mirrorColoringPoints(op.p, page.w, op.v)))));
 }
 /** How long a hero takes from its sheet to its place. */
 export const COLORING_ARRIVAL_S = 2.4;
@@ -183,7 +181,7 @@ export function coloringBodyPose(body, t, held = null) {
         y -= Math.sin(hop * Math.PI) * width * 0.2;
         stretch += Math.sin(hop * Math.PI * 2) * 0.09;
     }
-    const ratio = cut.hero.height / Math.max(1, cut.hero.width);
+    const ratio = cut.height / Math.max(1, cut.width);
     // From the point it is turned about to the hero's middle, as a part of its height.
     const lift = standing ? 0.5 : life.way === 'swim' ? 0.5 - (life.sink ?? 0) : 0;
     if (body.arrival) {
@@ -196,7 +194,6 @@ export function coloringBodyPose(body, t, held = null) {
         angle = Math.sin(k * Math.PI * 4) * 0.08 * (1 - k);
     }
     const height = width * ratio;
-    const unit = width / Math.max(1, cut.hero.width);
     const facing = body.turn * life.faces;
     // Never seen edge-on.
     const scaleX = (Math.abs(facing) < 0.18 ? 0.18 * (facing < 0 ? -1 : 1) : facing) * (1 - stretch * 0.5);
@@ -208,10 +205,10 @@ export function coloringBodyPose(body, t, held = null) {
         scaleX,
         scaleY: 1 + stretch,
         picture: {
-            x: -width / 2 + (cut.all.x - cut.hero.x) * unit,
-            y: top + (cut.all.y - cut.hero.y) * unit,
-            width: cut.all.width * unit,
-            height: cut.all.height * unit,
+            x: -width / 2,
+            y: top,
+            width,
+            height,
         },
         waterline: life.way === 'swim' && !body.arrival ? 0 : null,
         middle: { x, y: y - height * lift },

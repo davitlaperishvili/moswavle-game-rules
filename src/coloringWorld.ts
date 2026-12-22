@@ -8,7 +8,7 @@
  * Everything is in the world's own units, a scene of 1600 × 900, and seconds.
  */
 
-import { coloringStampSize, type ColoringRect, type ColoringStamp } from './coloring.js';
+import { COLORING_ERASER, compactColoringOps, mirrorColoringPoints, type ColoringOp, type ColoringRect } from './coloring.js';
 
 export interface ColoringDwellerLife {
   /** Walks on its feet, flies, swims with its belly under water, or sits where it is. */
@@ -103,58 +103,46 @@ export function coloringContoursBox(contours: readonly string[]): ColoringRect {
 
 const grow = (box: ColoringRect, by: number): ColoringRect => ({ x: box.x - by, y: box.y - by, width: box.width + by * 2, height: box.height + by * 2 });
 
-const SAMPLES = 12;
-/** An eighth of a stamp on the hero and the hero wears it: a hat by its brim, not a sun beside it. */
-const WORN_FROM = (SAMPLES * SAMPLES) / 8;
+/** What to cut off a sheet: the hero with its line. */
+export function coloringCut(contours: readonly string[]): ColoringRect {
+  return grow(coloringContoursBox(contours), COLORING_HERO_LINE);
+}
 
-/** The stamps the hero takes along. */
-export function wornColoringStamps(
-  stamps: readonly ColoringStamp[],
-  ratioOf: (key: string) => number,
-  onHero: (x: number, y: number) => boolean,
-): ColoringStamp[] {
-  return stamps.filter((stamp) => {
-    // Put on it, it is worn however little of it touches.
-    if (stamp.u) return true;
-    const { width, height } = coloringStampSize(stamp, ratioOf(stamp.k));
-    const turn = (stamp.r * Math.PI) / 180;
-    let on = 0;
-    for (let i = 0; i < SAMPLES * SAMPLES; i++) {
-      const dx = (((i % SAMPLES) + 0.5) / SAMPLES - 0.5) * width;
-      const dy = ((Math.floor(i / SAMPLES) + 0.5) / SAMPLES - 0.5) * height;
-      if (onHero(stamp.x + dx * Math.cos(turn) - dy * Math.sin(turn), stamp.y + dx * Math.sin(turn) + dy * Math.cos(turn))) on++;
+/** Whether a point is on the hero, by its contours as the cutter writes them. */
+export function coloringContoursHold(contours: readonly string[]): (x: number, y: number) => boolean {
+  const rings = contours.map((contour) => {
+    const steps = (contour.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+    const ring: Array<[number, number]> = [];
+    for (let i = 0; i + 1 < steps.length; i += 2) {
+      const last = ring[ring.length - 1];
+      ring.push(last ? [last[0] + steps[i], last[1] + steps[i + 1]] : [steps[i], steps[i + 1]]);
     }
-    return on >= WORN_FROM;
-  });
-}
-
-export interface ColoringCut {
-  /** The hero on its sheet, its line with it: what it is measured and stood by. */
-  hero: ColoringRect;
-  /** The whole picture cut off: the hero and what it wears. */
-  all: ColoringRect;
-}
-
-/** What to cut off a sheet. */
-export function coloringCut(contours: readonly string[], worn: readonly ColoringStamp[], ratioOf: (key: string) => number): ColoringCut {
-  const hero = grow(coloringContoursBox(contours), COLORING_HERO_LINE);
-  let left = hero.x;
-  let top = hero.y;
-  let right = hero.x + hero.width;
-  let bottom = hero.y + hero.height;
-
-  worn.forEach((stamp) => {
-    const { width, height } = coloringStampSize(stamp, ratioOf(stamp.k));
-    const turn = (stamp.r * Math.PI) / 180;
-    const w = (Math.abs(width * Math.cos(turn)) + Math.abs(height * Math.sin(turn))) / 2;
-    const h = (Math.abs(width * Math.sin(turn)) + Math.abs(height * Math.cos(turn))) / 2;
-    left = Math.min(left, stamp.x - w);
-    right = Math.max(right, stamp.x + w);
-    top = Math.min(top, stamp.y - h);
-    bottom = Math.max(bottom, stamp.y + h);
+    return ring;
   });
 
-  return { hero, all: { x: left, y: top, width: right - left, height: bottom - top } };
+  return (x, y) =>
+    rings.some((ring) => {
+      let inside = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [xi, yi] = ring[i];
+        const [xj, yj] = ring[j];
+        if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+      }
+      return inside;
+    });
+}
+
+/**
+ * Whether the hero itself was coloured, so it has something to live in its world with: a
+ * hill drawn on beside it does not bring it there white. The drawing as it is on the page, unpacked.
+ */
+export function coloringHeroTouched(page: { w: number; areas: readonly string[]; hero: readonly number[] }, ops: readonly ColoringOp[]): boolean {
+  const now = compactColoringOps(ops);
+  if (now.some((op) => op.t === 'f' && page.hero.includes(op.a))) return true;
+
+  const onHero = coloringContoursHold(coloringHeroContours(page.areas, page.hero));
+  const touches = (p: readonly number[]) => p.some((x, i) => i % 2 === 0 && onHero(x, p[i + 1]));
+  return now.some((op) => op.t === 's' && op.c !== COLORING_ERASER && (touches(op.p) || (op.m === 1 && touches(mirrorColoringPoints(op.p, page.w, op.v)))));
 }
 
 // ---------- the life of the world ----------
@@ -162,7 +150,7 @@ export function coloringCut(contours: readonly string[], worn: readonly Coloring
 export interface ColoringBody {
   key: string;
   life: ColoringDwellerLife;
-  cut: ColoringCut;
+  cut: ColoringRect;
   /** Not coloured yet: a shadow at its place, waiting. */
   painted: boolean;
   x: number;
@@ -181,7 +169,7 @@ export const COLORING_ARRIVAL_S = 2.4;
 const HOP_S = 0.8;
 
 /** The world's bodies: the shadows first, as they never lie over one coloured, then the far ones. One with no place in the world is left out. */
-export function coloringBodies(scene: ColoringWorldScene, dwellers: ReadonlyArray<{ key: string; painted: boolean; cut: ColoringCut }>): ColoringBody[] {
+export function coloringBodies(scene: ColoringWorldScene, dwellers: ReadonlyArray<{ key: string; painted: boolean; cut: ColoringRect }>): ColoringBody[] {
   return dwellers
     .filter((dweller) => scene.dwellers[dweller.key])
     .map((dweller, index) => {
@@ -280,7 +268,7 @@ export function coloringBodyPose(body: ColoringBody, t: number, held: string | n
     stretch += Math.sin(hop * Math.PI * 2) * 0.09;
   }
 
-  const ratio = cut.hero.height / Math.max(1, cut.hero.width);
+  const ratio = cut.height / Math.max(1, cut.width);
   // From the point it is turned about to the hero's middle, as a part of its height.
   const lift = standing ? 0.5 : life.way === 'swim' ? 0.5 - (life.sink ?? 0) : 0;
 
@@ -295,7 +283,6 @@ export function coloringBodyPose(body: ColoringBody, t: number, held: string | n
   }
 
   const height = width * ratio;
-  const unit = width / Math.max(1, cut.hero.width);
   const facing = body.turn * life.faces;
   // Never seen edge-on.
   const scaleX = (Math.abs(facing) < 0.18 ? 0.18 * (facing < 0 ? -1 : 1) : facing) * (1 - stretch * 0.5);
@@ -308,10 +295,10 @@ export function coloringBodyPose(body: ColoringBody, t: number, held: string | n
     scaleX,
     scaleY: 1 + stretch,
     picture: {
-      x: -width / 2 + (cut.all.x - cut.hero.x) * unit,
-      y: top + (cut.all.y - cut.hero.y) * unit,
-      width: cut.all.width * unit,
-      height: cut.all.height * unit,
+      x: -width / 2,
+      y: top,
+      width,
+      height,
     },
     waterline: life.way === 'swim' && !body.arrival ? 0 : null,
     middle: { x, y: y - height * lift },

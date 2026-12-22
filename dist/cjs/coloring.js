@@ -11,7 +11,7 @@
  * (`includes/api/classes/ColoringHandler.php`): change the two together.
  */
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.COLORING_MOVIE_SHORTEST_MS = exports.COLORING_MOVIE_MS = exports.COLORING_STAMP_SETS = exports.COLORING_STAMPS_MAX = exports.COLORING_STAMP_BIGGEST = exports.COLORING_STAMP_SMALLEST = exports.COLORING_STAMP_SIDE = exports.COLORING_SAVE_EVERY_MS = exports.COLORING_SAVE_MAX_CHARS = exports.COLORING_PREVIEW_MAX_CHARS = exports.COLORING_PREVIEW_WIDTH = exports.COLORING_SPREAD_MS = exports.COLORING_PIECE = exports.COLORING_STEP = exports.COLORING_SIZES = exports.COLORING_ERASER = exports.COLORING_STAR_CRAYON_TONES = exports.COLORING_CRAYON_COUNT = exports.COLORING_FIRST_STAR_CRAYON = exports.COLORING_STAR_CRAYONS = exports.COLORING_FREE_CRAYON_COUNT = exports.COLORING_GLITTER = exports.COLORING_RAINBOW = exports.COLORING_COLORS = void 0;
+exports.COLORING_MOVIE_SHORTEST_MS = exports.COLORING_MOVIE_MS = exports.COLORING_SAVE_EVERY_MS = exports.COLORING_SAVE_MAX_CHARS = exports.COLORING_PREVIEW_MAX_CHARS = exports.COLORING_PREVIEW_WIDTH = exports.COLORING_SPREAD_MS = exports.COLORING_PIECE = exports.COLORING_STEP = exports.COLORING_SIZES = exports.COLORING_ERASER = exports.COLORING_STAR_CRAYON_TONES = exports.COLORING_CRAYON_COUNT = exports.COLORING_FIRST_STAR_CRAYON = exports.COLORING_STAR_CRAYONS = exports.COLORING_FREE_CRAYON_COUNT = exports.COLORING_GLITTER = exports.COLORING_RAINBOW = exports.COLORING_COLORS = void 0;
 exports.coloringStarCrayonKey = coloringStarCrayonKey;
 exports.coloringStarCrayonIndex = coloringStarCrayonIndex;
 exports.coloringCrayonTile = coloringCrayonTile;
@@ -22,13 +22,6 @@ exports.undoColoringOp = undoColoringOp;
 exports.packColoringOps = packColoringOps;
 exports.unpackColoringOps = unpackColoringOps;
 exports.coloringSavedOps = coloringSavedOps;
-exports.coloringStamps = coloringStamps;
-exports.compactColoringStamps = compactColoringStamps;
-exports.nextColoringStampId = nextColoringStampId;
-exports.coloringStampSize = coloringStampSize;
-exports.coloringStampPart = coloringStampPart;
-exports.coloringStampAt = coloringStampAt;
-exports.dragColoringStamp = dragColoringStamp;
 exports.coloringAxisAt = coloringAxisAt;
 exports.coloringAxisFor = coloringAxisFor;
 exports.mirrorColoringX = mirrorColoringX;
@@ -197,7 +190,7 @@ function thinColoringOps(ops) {
  * kept: thinned, a stroke still looks the same, and nothing a child did is lost.
  */
 function coloringSavedOps(ops) {
-    let kept = compactColoringStamps(compactColoringOps(ops));
+    let kept = compactColoringOps(ops);
     while (JSON.stringify(packColoringOps(kept)).length > exports.COLORING_SAVE_MAX_CHARS) {
         const thinner = thinColoringOps(kept);
         if (JSON.stringify(thinner).length >= JSON.stringify(kept).length) {
@@ -206,96 +199,6 @@ function coloringSavedOps(ops) {
         kept = thinner;
     }
     return packColoringOps(kept);
-}
-/* ---------- stamps ---------- */
-/** The longer side of a stamp just put, in the page's units, and how small and how big it may be made. */
-exports.COLORING_STAMP_SIDE = 190;
-exports.COLORING_STAMP_SMALLEST = 35;
-exports.COLORING_STAMP_BIGGEST = 320;
-/** The most stamps a sheet holds: past it a tap puts no more. */
-exports.COLORING_STAMPS_MAX = 60;
-/**
- * The sets of the box, four tabs of up to nine pictures, the first picture of each its tab's. A key is
- * its file's name in the plugin (`assets/coloring/stamps/<key>.webp`), and the server reads the keys
- * of its own copy of this list (`Moswavle_ColoringHandler::STAMP_SETS`): change the two together.
- */
-exports.COLORING_STAMP_SETS = [
-    { key: 'hats', items: ['hat', 'cap', 'party-hat', 'crown', 'glasses', 'sunglasses', 'scarf', 'balloon'] },
-    { key: 'sea', items: ['starfish', 'seashell', 'coral', 'seaweed', 'anchor', 'seahorse', 'pearl'] },
-    { key: 'garden', items: ['flower', 'daisy', 'tulip', 'butterfly', 'heart-shape', 'star-shape', 'sun', 'cloud', 'rainbow'] },
-    { key: 'gems', items: ['gem-ruby', 'gem-emerald', 'gem-amber', 'gem-turquoise', 'treasure-chest'] },
-];
-/** The stamps on the sheet now, the one put or moved last on top. */
-function coloringStamps(ops) {
-    const now = new Map();
-    compactColoringOps(ops).forEach((op) => {
-        if (op.t !== 'g')
-            return;
-        now.delete(op.i);
-        if (!op.d)
-            now.set(op.i, op);
-    });
-    return [...now.values()];
-}
-/** Every stamp once, where it stands now: a saved drawing has no need of how it got there. */
-function compactColoringStamps(ops) {
-    const standing = new Set(coloringStamps(ops));
-    return ops.filter((op) => op.t !== 'g' || standing.has(op));
-}
-/** The number of the next stamp put. */
-function nextColoringStampId(ops) {
-    return ops.reduce((most, op) => (op.t === 'g' ? Math.max(most, op.i) : most), 0) + 1;
-}
-/** A stamp's width and height in the page's units; `ratio` is its picture's width over its height. */
-function coloringStampSize(stamp, ratio) {
-    const side = (exports.COLORING_STAMP_SIDE * stamp.s) / 100;
-    return ratio >= 1 ? { width: side, height: side / ratio } : { width: side * ratio, height: side };
-}
-/** A point of the page seen from a stamp: its middle 0, 0, its turn taken away. */
-function fromStamp(stamp, x, y) {
-    const turn = (-stamp.r * Math.PI) / 180;
-    const dx = x - stamp.x;
-    const dy = y - stamp.y;
-    return [dx * Math.cos(turn) - dy * Math.sin(turn), dx * Math.sin(turn) + dy * Math.cos(turn)];
-}
-/**
- * What of a stamp the finger is on: the one picked has a bin at its top left corner and a handle that
- * turns and grows it at its bottom right one, `reach` their radius in the page's units.
- */
-function coloringStampPart(stamp, ratio, x, y, picked, reach) {
-    const { width, height } = coloringStampSize(stamp, ratio);
-    const [dx, dy] = fromStamp(stamp, x, y);
-    if (picked) {
-        if (Math.hypot(dx - width / 2, dy - height / 2) <= reach)
-            return 'turn';
-        if (Math.hypot(dx + width / 2, dy + height / 2) <= reach)
-            return 'bin';
-    }
-    return Math.abs(dx) <= width / 2 + 10 && Math.abs(dy) <= height / 2 + 10 ? 'body' : null;
-}
-/** The stamp on top under a point, or null. */
-function coloringStampAt(stamps, ratioOf, x, y) {
-    for (let i = stamps.length - 1; i >= 0; i--) {
-        if (coloringStampPart(stamps[i], ratioOf(stamps[i].k), x, y, false, 0))
-            return stamps[i];
-    }
-    return null;
-}
-/** A stamp after the finger went from one point to another: carried by its body, or turned and grown by its handle. */
-function dragColoringStamp(stamp, way, from, to, page) {
-    if (way === 'body') {
-        const within = (value, most) => Math.round(Math.max(0, Math.min(most, value)));
-        return { ...stamp, x: within(stamp.x + to[0] - from[0], page.w), y: within(stamp.y + to[1] - from[1], page.h) };
-    }
-    const before = Math.hypot(from[0] - stamp.x, from[1] - stamp.y) || 1;
-    const after = Math.hypot(to[0] - stamp.x, to[1] - stamp.y);
-    const turned = Math.atan2(to[1] - stamp.y, to[0] - stamp.x) - Math.atan2(from[1] - stamp.y, from[0] - stamp.x);
-    const r = Math.round(stamp.r + (turned * 180) / Math.PI);
-    return {
-        ...stamp,
-        s: Math.round(Math.max(exports.COLORING_STAMP_SMALLEST, Math.min(exports.COLORING_STAMP_BIGGEST, (stamp.s * after) / before))),
-        r: ((r % 360) + 360) % 360,
-    };
 }
 /* ---------- the mirror ---------- */
 /** Nearer than this to the sheet's middle, the glass stands in the middle: a page's hero is drawn round it. */
@@ -335,7 +238,7 @@ exports.COLORING_MOVIE_SHORTEST_MS = 1500;
  * COLORING_MOVIE_MS however much was done. `ops` as they are on the page, unpacked.
  */
 function coloringMovie(ops) {
-    const acts = compactColoringStamps(compactColoringOps(ops)).filter((op) => op.t !== 'x' && !(op.t === 's' && op.c === exports.COLORING_ERASER && op.p.length < 2));
+    const acts = compactColoringOps(ops).filter((op) => op.t !== 'x' && !(op.t === 's' && op.c === exports.COLORING_ERASER && op.p.length < 2));
     const weights = acts.map((op) => (op.t === 's' || op.t === 'l' ? 150 + Math.sqrt(op.p.length / 2) * 90 : 420));
     const whole = weights.reduce((sum, weight) => sum + weight, 0);
     if (whole === 0)
