@@ -9,7 +9,7 @@
  * Everything is in the world's own units, a scene of 1600 × 900, and seconds.
  */
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.COLORING_ARRIVAL_S = exports.COLORING_HERO_LINE = exports.COLORING_WORLDS = void 0;
+exports.coloringOnGround = exports.COLORING_ARRIVAL_S = exports.COLORING_HERO_LINE = exports.COLORING_WORLDS = void 0;
 exports.coloringWorldView = coloringWorldView;
 exports.coloringHeroContours = coloringHeroContours;
 exports.coloringContoursBox = coloringContoursBox;
@@ -23,6 +23,7 @@ exports.coloringBodyPose = coloringBodyPose;
 exports.coloringBodyAt = coloringBodyAt;
 exports.coloringSmoke = coloringSmoke;
 exports.coloringClouds = coloringClouds;
+exports.coloringStars = coloringStars;
 const coloring_js_1 = require("./coloring.js");
 /** By the key a collection is given in the admin. The server's list is ColoringHandler::WORLDS. */
 exports.COLORING_WORLDS = {
@@ -30,6 +31,9 @@ exports.COLORING_WORLDS = {
         width: 1600,
         height: 900,
         focusY: 0.85,
+        sky: 'clouds',
+        shade: '#24506b',
+        ground: '#1d5a3a',
         smoke: { x: 1060, y: 224 },
         dwellers: {
             pterosaur: { way: 'fly', x: 520, y: 236, w: 300, from: 380, to: 1230, speed: 60, faces: 1 },
@@ -42,6 +46,28 @@ exports.COLORING_WORLDS = {
             hatching: { way: 'sit', x: 310, y: 852, w: 180, from: 310, to: 310, speed: 0, faces: 1 },
             triceratops: { way: 'walk', x: 690, y: 860, w: 270, from: 560, to: 820, speed: 24, faces: 1 },
             ankylosaurus: { way: 'walk', x: 1090, y: 864, w: 260, from: 980, to: 1280, speed: 18, faces: -1 },
+        },
+    },
+    space: {
+        width: 1600,
+        height: 900,
+        focusY: 0.85,
+        sky: 'stars',
+        // Light: a dark shape would be lost in the night.
+        shade: '#c9d2ff',
+        ground: '#2b2560',
+        smoke: null,
+        dwellers: {
+            sun: { way: 'float', x: 330, y: 300, w: 190, from: 330, to: 330, speed: 0, faces: 1 },
+            satellite: { way: 'float', x: 780, y: 250, w: 260, from: 640, to: 920, speed: 14, faces: 1 },
+            'ringed-planet': { way: 'float', x: 1200, y: 270, w: 260, from: 1170, to: 1230, speed: 5, faces: 1 },
+            comet: { way: 'float', x: 930, y: 440, w: 230, from: -260, to: 1860, speed: 90, faces: -1, through: true, slope: -0.12, tilt: 0.5 },
+            rocket: { way: 'float', x: 570, y: 440, w: 220, from: -260, to: 1860, speed: 70, faces: 1, through: true, slope: -0.2, tilt: 0.62 },
+            alien: { way: 'float', x: 1260, y: 480, w: 240, from: 1120, to: 1350, speed: 26, faces: 1 },
+            lander: { way: 'stand', x: 350, y: 710, w: 280, from: 350, to: 350, speed: 0, faces: 1 },
+            astronaut: { way: 'leap', x: 830, y: 750, w: 165, from: 730, to: 960, speed: 30, faces: 1 },
+            rover: { way: 'roll', x: 1190, y: 800, w: 260, from: 1060, to: 1310, speed: 38, faces: 1 },
+            robot: { way: 'walk', x: 580, y: 846, w: 180, from: 440, to: 760, speed: 24, faces: 1 },
         },
     },
 };
@@ -138,7 +164,12 @@ function coloringArrive(body, from, t) {
     body.x = body.life.x;
     body.restUntil = t + exports.COLORING_ARRIVAL_S + 2;
 }
-const isMoving = (body, t) => body.painted && !body.arrival && body.life.speed > 0 && (body.life.way !== 'walk' || t >= body.restUntil);
+/** What goes about on the ground stands and looks about before it goes back. */
+const goesOnGround = (life) => life.way === 'walk' || life.way === 'leap' || life.way === 'roll';
+/** Whether it stands on the ground: turned and stretched about its feet, with a shadow under it. */
+const coloringOnGround = (life) => life.way !== 'fly' && life.way !== 'float' && life.way !== 'swim';
+exports.coloringOnGround = coloringOnGround;
+const isMoving = (body, t) => body.painted && !body.arrival && body.life.speed > 0 && (!goesOnGround(body.life) || t >= body.restUntil);
 /** Everybody goes on by `dt` seconds. `held` stands still: the one the child has picked. */
 function coloringBodiesStep(bodies, t, dt, held = null) {
     bodies.forEach((body) => {
@@ -150,14 +181,16 @@ function coloringBodiesStep(bodies, t, dt, held = null) {
         if (body.key !== held && isMoving(body, t)) {
             body.x += body.dir * life.speed * dt;
             const past = body.dir > 0 ? body.x >= life.to : body.x <= life.from;
-            if (past) {
+            if (past && life.through) {
+                body.x = body.dir > 0 ? life.from : life.to;
+            }
+            else if (past) {
                 body.x = body.dir > 0 ? life.to : life.from;
                 body.dir = body.dir > 0 ? -1 : 1;
-                // A walker stands and looks about before it goes back.
                 body.restUntil = t + 2.5 + (body.phase % 3);
             }
         }
-        body.turn += Math.max(-dt * 3, Math.min(dt * 3, body.dir - body.turn));
+        body.turn += Math.max(-dt * 3, Math.min(dt * 3, (life.way === 'float' ? life.faces : body.dir) - body.turn));
     });
 }
 /** Where a body is now. */
@@ -165,16 +198,28 @@ function coloringBodyPose(body, t, held = null) {
     const { life, cut, phase } = body;
     const alive = body.painted;
     const still = body.key === held;
-    const standing = life.way === 'walk' || life.way === 'sit';
+    const standing = (0, exports.coloringOnGround)(life);
+    const tilt = life.tilt ?? 0;
     let width = life.w;
     let x = body.x;
-    let y = life.y;
-    let angle = 0;
+    let y = life.y + (body.x - life.x) * (life.slope ?? 0);
+    let angle = tilt;
     let stretch = 0;
     if (alive && !body.arrival) {
         if (life.way === 'walk' && isMoving(body, t) && !still) {
             angle = Math.sin(t * 5 + phase) * 0.035;
             y -= Math.abs(Math.sin(t * 5 + phase)) * 9;
+        }
+        else if (life.way === 'leap' && isMoving(body, t) && !still) {
+            const up = Math.abs(Math.sin(t * 1.9 + phase));
+            angle = Math.sin(t * 1.9 + phase) * 0.07;
+            y -= up * 62;
+            stretch = up * 0.05;
+        }
+        else if (life.way === 'roll' && isMoving(body, t) && !still) {
+            // Over the stones.
+            angle = Math.sin(t * 3.1 + phase) * 0.02;
+            y -= Math.abs(Math.sin(t * 6.2 + phase)) * 4;
         }
         else if (standing) {
             // It breathes; a little one in its nest rocks.
@@ -186,6 +231,10 @@ function coloringBodyPose(body, t, held = null) {
             y += Math.sin(t * 0.8 + phase) * 16;
             angle = Math.sin(t * 0.8 + phase) * 0.05;
             stretch = Math.sin(t * 4.4) * 0.085;
+        }
+        else if (life.way === 'float') {
+            y += Math.sin(t * 0.7 + phase) * 11;
+            angle += Math.sin(t * 0.5 + phase) * 0.06;
         }
         else {
             y += Math.sin(t * 1.1 + phase) * 5;
@@ -207,7 +256,7 @@ function coloringBodyPose(body, t, held = null) {
         width = body.arrival.w + (life.w - body.arrival.w) * ease;
         x = body.arrival.x + (x - body.arrival.x) * ease;
         y = fromY + (y - fromY) * ease - Math.sin(k * Math.PI) * 110;
-        angle = Math.sin(k * Math.PI * 4) * 0.08 * (1 - k);
+        angle = tilt * ease + Math.sin(k * Math.PI * 4) * 0.08 * (1 - k);
     }
     const height = width * ratio;
     const facing = body.turn * life.faces;
@@ -253,9 +302,22 @@ function coloringSmoke(scene, t) {
 }
 /** The clouds at a moment: each drifts across and comes back on the other side. */
 function coloringClouds(scene, t) {
+    if (scene.sky !== 'clouds')
+        return [];
     return [0, 1, 2].map((i) => {
         const size = [1, 0.7, 0.85][i];
         const road = scene.width + 480;
         return { x: ((i * 720 + 260 + t * (5 + i * 2)) % road) - 240, y: [150, 265, 190][i], size };
     });
+}
+/** The stars at a moment, each twinkling in its own time; none where there are clouds. */
+function coloringStars(scene, t) {
+    if (scene.sky !== 'stars')
+        return [];
+    return Array.from({ length: 26 }, (_, i) => ({
+        x: ((i * 0.618034) % 1) * scene.width,
+        y: 30 + ((i * 0.381966 * 7) % 1) * scene.height * 0.52,
+        r: 2.4 + (i % 4) * 1.1,
+        alpha: 0.55 + 0.45 * Math.sin(t * (0.9 + (i % 5) * 0.35) + i * 2.1),
+    }));
 }

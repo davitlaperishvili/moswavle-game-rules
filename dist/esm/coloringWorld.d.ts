@@ -9,8 +9,11 @@
  */
 import { type ColoringOp, type ColoringRect } from './coloring.js';
 export interface ColoringDwellerLife {
-    /** Walks on its feet, flies, swims with its belly under water, or sits where it is. */
-    way: 'walk' | 'fly' | 'swim' | 'sit';
+    /**
+     * On the ground: walks on its feet, leaps where little pulls it down, rolls on wheels, stands, or sits and rocks.
+     * Off it: flies on wings, floats and never turns round, or swims with its belly under water.
+     */
+    way: 'walk' | 'leap' | 'roll' | 'stand' | 'sit' | 'fly' | 'float' | 'swim';
     /** Where it stands: its middle, and its feet (its middle in the air, the water's edge on it in the lake). */
     x: number;
     y: number;
@@ -25,12 +28,23 @@ export interface ColoringDwellerLife {
     faces: 1 | -1;
     /** A swimmer's part under water, of its height. */
     sink?: number;
+    /** A floater that crosses the whole sky the way it looks: gone past one edge, it comes from the other. */
+    through?: boolean;
+    /** How much lower it is with each unit to the right of its place. */
+    slope?: number;
+    /** Turned so for good, in radians: a rocket drawn upright flies along its way. */
+    tilt?: number;
 }
 export interface ColoringWorldScene {
     width: number;
     height: number;
     /** Which part of the height a wide screen keeps: 0 the top, 1 the bottom. */
     focusY: number;
+    /** What moves in its sky. */
+    sky: 'clouds' | 'stars';
+    /** One not coloured yet, a shape of this colour, and the shadow under one on the ground. */
+    shade: string;
+    ground: string;
     /** Where smoke comes from; none where nothing smokes. */
     smoke: {
         x: number;
@@ -100,6 +114,8 @@ export declare function coloringArrive(body: ColoringBody, from: {
     y: number;
     w: number;
 }, t: number): void;
+/** Whether it stands on the ground: turned and stretched about its feet, with a shadow under it. */
+export declare const coloringOnGround: (life: Pick<ColoringDwellerLife, "way">) => boolean;
 /** Everybody goes on by `dt` seconds. `held` stands still: the one the child has picked. */
 export declare function coloringBodiesStep(bodies: readonly ColoringBody[], t: number, dt: number, held?: string | null): void;
 export interface ColoringPose {
@@ -140,3 +156,5 @@ export declare function coloringClouds(scene: ColoringWorldScene, t: number): Ar
     y: number;
     size: number;
 }>;
+/** The stars at a moment, each twinkling in its own time; none where there are clouds. */
+export declare function coloringStars(scene: ColoringWorldScene, t: number): ColoringPuff[];

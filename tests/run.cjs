@@ -5383,6 +5383,29 @@ section('the worlds of the coloring collections');
   rules.coloringBodiesStep(bodies, 303, 0.05);
   check('and jumps once there', trex.arrival === null && trex.hopAt === 303);
   check('smoke is never thicker than 1', rules.coloringSmoke(scene, 12).every((puff) => puff.alpha >= 0 && puff.alpha <= 1) && rules.coloringClouds(scene, 99).length === 3);
+
+  const space = rules.COLORING_WORLDS.space;
+  check('ten live in space, under stars and no clouds', Object.keys(space.dwellers).length === 10 && rules.coloringClouds(space, 5).length === 0
+    && rules.coloringStars(space, 5).every((star) => star.alpha >= 0 && star.alpha <= 1) && rules.coloringStars(scene, 5).length === 0);
+  check('each waits inside a 4:3 screen', Object.values(space.dwellers).every((life) => life.x - life.w / 2 >= 200 && life.x + life.w / 2 <= 1400));
+  const sky = rules.coloringBodies(space, Object.keys(space.dwellers).map((key) => ({ key, painted: true, cut: bare })));
+  const of = (key) => sky.find((body) => body.key === key);
+  let crossed = 0;
+  let turned = false;
+  let leapt = 0;
+  let before = of('rocket').x;
+  for (let t = 0; t < 90; t += 0.05) {
+    rules.coloringBodiesStep(sky, t, 0.05);
+    if (of('rocket').x < before) crossed += 1;
+    before = of('rocket').x;
+    turned = turned || ['rocket', 'comet', 'satellite', 'alien'].some((key) => of(key).turn !== of(key).life.faces);
+    leapt = Math.max(leapt, of('astronaut').life.y - rules.coloringBodyPose(of('astronaut'), t).y);
+  }
+  check('the rocket crosses the sky and comes from the other side', crossed >= 2);
+  check('what floats never turns round', !turned);
+  check('the astronaut leaps high', leapt > 50);
+  const at = (x) => rules.coloringBodyPose({ ...of('rocket'), x, hopAt: -9 }, 0).y;
+  check('the rocket climbs along its nose', at(1200) < at(400) - 100);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);
