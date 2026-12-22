@@ -61,12 +61,16 @@ export declare function coloringTraceMove(strokes: readonly Line[], at: Coloring
     done: boolean;
 };
 /**
- * What the pencil writes with (owner, 2026-12-22): the rainbow, which is first, and seven plain colours. A letter is of
- * one colour, whichever was picked last. The plugin keeps the number (Moswavle_ColoringHandler::TRACE_INKS): add at the end.
+ * What the pencil writes with (owner, 2026-12-22): any crayon of the coloring's own box, by its number there, the
+ * rainbow first in hand. The rainbow runs along the way behind the finger; a colour is one; a crayon painted with a
+ * picture (coloringCrayonTile) has its tone here and its tile laid by the clients. A letter is of one crayon, whichever
+ * was picked last. The plugin keeps the number (Moswavle_ColoringHandler::TRACE_RAINBOW).
  */
-export declare const COLORING_TRACE_INKS: ReadonlyArray<string | null>;
-/** The rainbow in short, for its swatch. */
-export declare const COLORING_TRACE_RAINBOW: readonly string[];
+export declare const COLORING_TRACE_CRAYON: 18;
+/** What a white letter is edged with, or it would not be seen on the paper; null for every other crayon. */
+export declare function coloringTraceEdge(crayon: number): string | null;
+/** The one colour a letter written with this crayon has on its card in the collection. */
+export declare function coloringTraceCardTone(crayon: number): string;
 /** The rainbow's colour so far along the way. */
 export declare function coloringTraceColor(length: number): string;
 /** A path of points, corners as they are. */
@@ -78,7 +82,7 @@ export declare function coloringTracePath(p: Line): string;
  */
 export declare function coloringTraceDots(p: Line, from: number): string;
 /** The ink as it is now, in pieces, each its colour: every stroke before `at` whole, its own as far as it went. All of it with no `at`. */
-export declare function coloringTraceInk(steps: Steps, at?: ColoringTraceAt, ink?: number): Array<{
+export declare function coloringTraceInk(steps: Steps, at?: ColoringTraceAt, crayon?: number): Array<{
     d: string;
     color: string;
 }>;
@@ -115,34 +119,4 @@ export declare const coloringAliveStayMs: (tab: ColoringTraceTab, count?: number
  * thing of it. They take the two corners of the sheet with the most room beside the strokes, the left ones first.
  */
 export declare function layoutColoringKept(tab: ColoringTraceTab, count: number, steps: Steps, band?: number): ColoringAliveBox[][];
-export type ColoringTraceLayout = {
-    /** Pixels a unit of the screen's furniture: a round button is 50. */
-    unit: number;
-    paper: {
-        x: number;
-        y: number;
-        width: number;
-        height: number;
-    };
-    /** The columns of buttons at the sheet's two sides. */
-    left: {
-        x: number;
-        y: number;
-        width: number;
-        height: number;
-    };
-    right: {
-        x: number;
-        y: number;
-        width: number;
-        height: number;
-    };
-};
-/** The sheet in the middle, as big as it goes, and a column of buttons at each side of it. */
-export declare function layoutColoringTrace(width: number, height: number, insets?: {
-    left?: number;
-    right?: number;
-    top?: number;
-    bottom?: number;
-}): ColoringTraceLayout;
 export {};

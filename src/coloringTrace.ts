@@ -10,6 +10,8 @@
  * digit says, a thing of that shape. A path is gone over by the one who walks it, to what waits at its end.
  */
 
+import { COLORING_COLORS, COLORING_RAINBOW, coloringCrayonTone } from './coloring';
+
 type Line = readonly number[];
 type Steps = ReadonlyArray<ReadonlyArray<Line>>;
 
@@ -93,13 +95,22 @@ export function coloringTraceMove(strokes: readonly Line[], at: ColoringTraceAt,
 }
 
 /**
- * What the pencil writes with (owner, 2026-12-22): the rainbow, which is first, and seven plain colours. A letter is of
- * one colour, whichever was picked last. The plugin keeps the number (Moswavle_ColoringHandler::TRACE_INKS): add at the end.
+ * What the pencil writes with (owner, 2026-12-22): any crayon of the coloring's own box, by its number there, the
+ * rainbow first in hand. The rainbow runs along the way behind the finger; a colour is one; a crayon painted with a
+ * picture (coloringCrayonTile) has its tone here and its tile laid by the clients. A letter is of one crayon, whichever
+ * was picked last. The plugin keeps the number (Moswavle_ColoringHandler::TRACE_RAINBOW).
  */
-export const COLORING_TRACE_INKS: ReadonlyArray<string | null> = [null, '#ff4d5e', '#ff9226', '#ffc61a', '#3ecf6a', '#2f9bff', '#8b5cf6', '#ff62b8'];
+export const COLORING_TRACE_CRAYON = COLORING_RAINBOW;
 
-/** The rainbow in short, for its swatch. */
-export const COLORING_TRACE_RAINBOW: readonly string[] = RAINBOW;
+/** What a white letter is edged with, or it would not be seen on the paper; null for every other crayon. */
+export function coloringTraceEdge(crayon: number): string | null {
+  return COLORING_COLORS[crayon] === '#ffffff' ? '#aebfd4' : null;
+}
+
+/** The one colour a letter written with this crayon has on its card in the collection. */
+export function coloringTraceCardTone(crayon: number): string {
+  return coloringTraceEdge(crayon) ?? coloringCrayonTone(crayon);
+}
 
 /** The rainbow's colour so far along the way. */
 export function coloringTraceColor(length: number): string {
@@ -129,9 +140,9 @@ export function coloringTraceDots(p: Line, from: number): string {
 }
 
 /** The ink as it is now, in pieces, each its colour: every stroke before `at` whole, its own as far as it went. All of it with no `at`. */
-export function coloringTraceInk(steps: Steps, at?: ColoringTraceAt, ink = 0): Array<{ d: string; color: string }> {
+export function coloringTraceInk(steps: Steps, at?: ColoringTraceAt, crayon: number = COLORING_TRACE_CRAYON): Array<{ d: string; color: string }> {
   const pieces: Array<{ d: string; color: string }> = [];
-  const plain = COLORING_TRACE_INKS[ink];
+  const plain = crayon === COLORING_RAINBOW ? null : coloringCrayonTone(crayon);
   let length = 0;
   coloringTraceStrokes(steps).forEach((p, stroke) => {
     if (at && (stroke > at.stroke || (stroke === at.stroke && at.point < 1))) return;
@@ -212,34 +223,4 @@ export function layoutColoringKept(tab: ColoringTraceTab, count: number, steps: 
     const k = corner.size / Math.max(right - left, foot - top);
     return things.map((t) => ({ x: corner.x + (t.x - (left + right) / 2) * k, y: corner.y + (t.y - (top + foot) / 2) * k, size: t.size * k }));
   });
-}
-
-export type ColoringTraceLayout = {
-  /** Pixels a unit of the screen's furniture: a round button is 50. */
-  unit: number;
-  paper: { x: number; y: number; width: number; height: number };
-  /** The columns of buttons at the sheet's two sides. */
-  left: { x: number; y: number; width: number; height: number };
-  right: { x: number; y: number; width: number; height: number };
-};
-
-/** The sheet in the middle, as big as it goes, and a column of buttons at each side of it. */
-export function layoutColoringTrace(width: number, height: number, insets: { left?: number; right?: number; top?: number; bottom?: number } = {}): ColoringTraceLayout {
-  const [l, r, t, b] = [insets.left ?? 0, insets.right ?? 0, insets.top ?? 0, insets.bottom ?? 0];
-  const [w, h] = [Math.max(0, width - l - r), Math.max(0, height - t - b)];
-  const unit = Math.max(0.6, Math.min(1.7, Math.min(w / 844, h / 390)));
-  const side = 78 * unit;
-  const pad = 16 * unit;
-  const scale = Math.max(0, Math.min((w - side * 2) / COLORING_TRACE_SHEET.w, (h - pad * 2) / COLORING_TRACE_SHEET.h));
-  const paper = { width: COLORING_TRACE_SHEET.w * scale, height: COLORING_TRACE_SHEET.h * scale };
-  const x = l + (w - paper.width) / 2;
-  const y = t + (h - paper.height) / 2;
-  // On a wide screen the buttons stay beside the sheet, not at the screen's far edges.
-  const gap = Math.min(24 * unit, Math.max(0, x - l - side));
-  return {
-    unit,
-    paper: { x, y, ...paper },
-    left: { x: x - gap - side, y, width: side, height: paper.height },
-    right: { x: x + paper.width + gap, y, width: side, height: paper.height },
-  };
 }
