@@ -5456,6 +5456,9 @@ section('the worlds of the coloring collections');
   check('a sharp corner is gone round with no miss', !slipped && corner.point >= 77);
   check('a dot is done by a touch', rules.coloringTraceMove(strokes, { stroke: 1, point: 0 }, 400, 100).done);
   check('no ink before the finger, and all of it at the end', rules.coloringTraceInk(steps, start).length <= 1 && rules.coloringTraceInk(steps).length > 2);
+  check('a plain colour is one piece a stroke', rules.coloringTraceInk(steps, undefined, 1).every((piece) => piece.color === rules.COLORING_TRACE_INKS[1]) && rules.coloringTraceInk(steps, undefined, 1).length === 2);
+  const dotsAt = (from) => rules.coloringTraceDots(line, from).split('M').filter(Boolean);
+  check('the dots ahead stand where they stood', dotsAt(11).length > 5 && dotsAt(11).every((dot) => dotsAt(0).includes(dot)));
   const inside = [[844, 390, 47], [1180, 820, 0], [1024, 768, 0], [640, 320, 0]].every(([w, h, edge]) => {
     const l = rules.layoutColoringTrace(w, h, { left: edge, right: edge, top: 0, bottom: 0 });
     return l.left.x >= edge - 0.5 && l.left.x + l.left.width <= l.paper.x + 0.5 && l.paper.x + l.paper.width <= l.right.x + 0.5 && l.right.x + l.right.width <= w - edge + 0.5 && l.paper.y >= 0 && l.paper.y + l.paper.height <= h + 0.5;

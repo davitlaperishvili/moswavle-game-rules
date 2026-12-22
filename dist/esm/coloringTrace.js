@@ -64,6 +64,13 @@ export function coloringTraceMove(strokes, at, x, y) {
     }
     return nearest > COLORING_TRACE.off ? { off: true, point: at.point, done: false } : { off: false, point, done: point >= last - COLORING_TRACE.end };
 }
+/**
+ * What the pencil writes with (owner, 2026-12-22): the rainbow, which is first, and seven plain colours. A letter is of
+ * one colour, whichever was picked last. The plugin keeps the number (Moswavle_ColoringHandler::TRACE_INKS): add at the end.
+ */
+export const COLORING_TRACE_INKS = [null, '#ff4d5e', '#ff9226', '#ffc61a', '#3ecf6a', '#2f9bff', '#8b5cf6', '#ff62b8'];
+/** The rainbow in short, for its swatch. */
+export const COLORING_TRACE_RAINBOW = RAINBOW;
 /** The rainbow's colour so far along the way. */
 export function coloringTraceColor(length) {
     const at = ((length / RAINBOW_LENGTH) % 1) * RAINBOW.length;
@@ -79,22 +86,39 @@ export function coloringTracePath(p) {
         d += `L${p[i]} ${p[i + 1]}`;
     return p.length < 4 ? `${d}l0.1 0` : d;
 }
-/** The ink as it is now, in short pieces, each its colour: every stroke before `at` whole, its own as far as it went. All of it with no `at`. */
-export function coloringTraceInk(steps, at) {
-    const ink = [];
+/**
+ * What is left of a stroke, dotted along its middle, as one path of dots to be drawn with round ends. They are the
+ * stroke's own points, so none moves as the ink goes on: the ink only covers them (owner, 2026-12-22: a dash
+ * measured from the ink's end ran along with it).
+ */
+export function coloringTraceDots(p, from) {
+    let d = '';
+    for (let i = 0; i * 2 < p.length; i += 2)
+        if (i > from)
+            d += `M${p[i * 2]} ${p[i * 2 + 1]}l0.1 0`;
+    return d;
+}
+/** The ink as it is now, in pieces, each its colour: every stroke before `at` whole, its own as far as it went. All of it with no `at`. */
+export function coloringTraceInk(steps, at, ink = 0) {
+    const pieces = [];
+    const plain = COLORING_TRACE_INKS[ink];
     let length = 0;
     coloringTraceStrokes(steps).forEach((p, stroke) => {
         if (at && (stroke > at.stroke || (stroke === at.stroke && at.point < 1)))
             return;
         const last = at && stroke === at.stroke ? Math.min(at.point, lastPoint(p)) : lastPoint(p);
+        if (plain) {
+            pieces.push({ d: coloringTracePath(p.slice(0, (last + 1) * 2)), color: plain });
+            return;
+        }
         for (let i = 0; i < last; i += PIECE) {
             const to = Math.min(last, i + PIECE);
-            ink.push({ d: coloringTracePath(p.slice(i * 2, (to + 1) * 2)), color: coloringTraceColor(length) });
+            pieces.push({ d: coloringTracePath(p.slice(i * 2, (to + 1) * 2)), color: coloringTraceColor(length) });
             for (let k = i; k < to; k++)
                 length += Math.hypot(p[k * 2 + 2] - p[k * 2], p[k * 2 + 3] - p[k * 2 + 1]);
         }
     });
-    return ink;
+    return pieces;
 }
 /** The sheet in the middle, as big as it goes, and a column of buttons at each side of it. */
 export function layoutColoringTrace(width, height, insets = {}) {
