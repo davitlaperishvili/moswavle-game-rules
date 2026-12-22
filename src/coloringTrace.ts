@@ -10,7 +10,7 @@
  * digit says, a thing of that shape. A path is gone over by the one who walks it, to what waits at its end.
  */
 
-import { COLORING_COLORS, COLORING_RAINBOW, coloringCrayonTone } from './coloring';
+import { COLORING_COLORS, COLORING_RAINBOW, coloringCrayonTone } from './coloring.js';
 
 type Line = readonly number[];
 type Steps = ReadonlyArray<ReadonlyArray<Line>>;
@@ -100,7 +100,7 @@ export function coloringTraceMove(strokes: readonly Line[], at: ColoringTraceAt,
  * picture (coloringCrayonTile) has its tone here and its tile laid by the clients. A letter is of one crayon, whichever
  * was picked last. The plugin keeps the number (Moswavle_ColoringHandler::TRACE_RAINBOW).
  */
-export const COLORING_TRACE_CRAYON = COLORING_RAINBOW;
+export const COLORING_TRACE_CRAYON: number = COLORING_RAINBOW;
 
 /** What a white letter is edged with, or it would not be seen on the paper; null for every other crayon. */
 export function coloringTraceEdge(crayon: number): string | null {

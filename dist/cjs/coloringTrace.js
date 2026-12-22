@@ -23,7 +23,7 @@ exports.coloringTraceDots = coloringTraceDots;
 exports.coloringTraceInk = coloringTraceInk;
 exports.layoutColoringAlive = layoutColoringAlive;
 exports.layoutColoringKept = layoutColoringKept;
-const coloring_1 = require("./coloring");
+const coloring_js_1 = require("./coloring.js");
 /** The tabs of the collection, in their order: the three alphabets, the digits, the shapes, the paths. */
 exports.COLORING_TRACE_TABS = ['ka', 'ru', 'en', 'digits', 'shapes', 'paths'];
 /** The sheet, how broad the band is, how far apart the points of a path are, and the band's own colour. */
@@ -100,14 +100,14 @@ function coloringTraceMove(strokes, at, x, y, band = exports.COLORING_TRACE_WIDT
  * picture (coloringCrayonTile) has its tone here and its tile laid by the clients. A letter is of one crayon, whichever
  * was picked last. The plugin keeps the number (Moswavle_ColoringHandler::TRACE_RAINBOW).
  */
-exports.COLORING_TRACE_CRAYON = coloring_1.COLORING_RAINBOW;
+exports.COLORING_TRACE_CRAYON = coloring_js_1.COLORING_RAINBOW;
 /** What a white letter is edged with, or it would not be seen on the paper; null for every other crayon. */
 function coloringTraceEdge(crayon) {
-    return coloring_1.COLORING_COLORS[crayon] === '#ffffff' ? '#aebfd4' : null;
+    return coloring_js_1.COLORING_COLORS[crayon] === '#ffffff' ? '#aebfd4' : null;
 }
 /** The one colour a letter written with this crayon has on its card in the collection. */
 function coloringTraceCardTone(crayon) {
-    return coloringTraceEdge(crayon) ?? (0, coloring_1.coloringCrayonTone)(crayon);
+    return coloringTraceEdge(crayon) ?? (0, coloring_js_1.coloringCrayonTone)(crayon);
 }
 /** The rainbow's colour so far along the way. */
 function coloringTraceColor(length) {
@@ -139,7 +139,7 @@ function coloringTraceDots(p, from) {
 /** The ink as it is now, in pieces, each its colour: every stroke before `at` whole, its own as far as it went. All of it with no `at`. */
 function coloringTraceInk(steps, at, crayon = exports.COLORING_TRACE_CRAYON) {
     const pieces = [];
-    const plain = crayon === coloring_1.COLORING_RAINBOW ? null : (0, coloring_1.coloringCrayonTone)(crayon);
+    const plain = crayon === coloring_js_1.COLORING_RAINBOW ? null : (0, coloring_js_1.coloringCrayonTone)(crayon);
     let length = 0;
     coloringTraceStrokes(steps).forEach((p, stroke) => {
         if (at && (stroke > at.stroke || (stroke === at.stroke && at.point < 1)))

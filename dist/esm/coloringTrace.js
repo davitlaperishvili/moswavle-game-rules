@@ -9,7 +9,7 @@
  * and each time another picture comes alive out of it: a thing whose name begins with the letter, as many things as the
  * digit says, a thing of that shape. A path is gone over by the one who walks it, to what waits at its end.
  */
-import { COLORING_COLORS, COLORING_RAINBOW, coloringCrayonTone } from './coloring';
+import { COLORING_COLORS, COLORING_RAINBOW, coloringCrayonTone } from './coloring.js';
 /** The tabs of the collection, in their order: the three alphabets, the digits, the shapes, the paths. */
 export const COLORING_TRACE_TABS = ['ka', 'ru', 'en', 'digits', 'shapes', 'paths'];
 /** The sheet, how broad the band is, how far apart the points of a path are, and the band's own colour. */

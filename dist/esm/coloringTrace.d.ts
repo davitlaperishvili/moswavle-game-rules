@@ -66,7 +66,7 @@ export declare function coloringTraceMove(strokes: readonly Line[], at: Coloring
  * picture (coloringCrayonTile) has its tone here and its tile laid by the clients. A letter is of one crayon, whichever
  * was picked last. The plugin keeps the number (Moswavle_ColoringHandler::TRACE_RAINBOW).
  */
-export declare const COLORING_TRACE_CRAYON: 18;
+export declare const COLORING_TRACE_CRAYON: number;
 /** What a white letter is edged with, or it would not be seen on the paper; null for every other crayon. */
 export declare function coloringTraceEdge(crayon: number): string | null;
 /** The one colour a letter written with this crayon has on its card in the collection. */
