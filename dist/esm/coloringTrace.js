@@ -7,10 +7,10 @@
  *
  * A page is gone over three times (owner, the same day), each a little harder — over the band, by dots, from memory —
  * and each time another picture comes alive out of it: a thing whose name begins with the letter, as many things as the
- * digit says, a thing of that shape. A path is gone over once, by the one who walks it.
+ * digit says, a thing of that shape. A path is gone over by the one who walks it, to what waits at its end.
  */
-/** The tabs of the collection, in their order: the three alphabets, the digits, the shapes, the paths, the child's own name. */
-export const COLORING_TRACE_TABS = ['ka', 'ru', 'en', 'digits', 'shapes', 'paths', 'name'];
+/** The tabs of the collection, in their order: the three alphabets, the digits, the shapes, the paths. */
+export const COLORING_TRACE_TABS = ['ka', 'ru', 'en', 'digits', 'shapes', 'paths'];
 /** The sheet, how broad the band is, how far apart the points of a path are, and the band's own colour. */
 export const COLORING_TRACE_SHEET = { w: 1024, h: 768 };
 /** The broad band; a page of the copybook's letters says its own, thinner. */
@@ -28,11 +28,10 @@ const RAINBOW = ['#ff5f6d', '#ff9a3c', '#ffd23b', '#5fd668', '#2fb8ff', '#8a6bff
 const RAINBOW_LENGTH = 1150;
 /** So many points of a path are of one colour. */
 const PIECE = 2;
-/** How many times a page is gone over; a path once. */
+/** How many times a page is gone over. */
 export const COLORING_TRACE_ROUNDS = 3;
-export const coloringTraceRounds = (tab) => (tab === 'paths' ? 1 : COLORING_TRACE_ROUNDS);
 /** The round a page opens on, by how many of it the child has done: the next one, and from the first again after the last. */
-export const coloringTraceRoundAt = (stars, rounds) => (stars >= rounds ? 0 : Math.max(0, stars));
+export const coloringTraceRoundAt = (stars) => (stars >= COLORING_TRACE_ROUNDS ? 0 : Math.max(0, stars));
 /** How big what shows the way is beside a band: the start, the dots, the pencil. */
 export const coloringTraceMark = (band) => Math.max(0.62, Math.min(1, band / COLORING_TRACE_WIDTH));
 /** On a thinner band the finger keeps a little nearer. */
@@ -137,14 +136,12 @@ export function coloringTraceInk(steps, at, ink = 0) {
 /** The sheet once a page is gone over: `count` pictures for a digit (none is one empty thing), one for all else. */
 export function layoutColoringAlive(tab, count = 1) {
     const { w, h } = COLORING_TRACE_SHEET;
-    const word = { x: 560, y: 620, width: 420, height: 92 };
+    const word = { x: 560, y: 640, width: 420, height: 92 };
     if (tab === 'shapes')
         return { letter: { x: 0, y: 0, scale: 0.6, gone: true }, things: [{ x: w / 2, y: h / 2, size: 600 }], word };
-    if (tab === 'name')
-        return { letter: { x: 0, y: -190, scale: 0.55, gone: false }, things: [{ x: w / 2, y: 535, size: 400 }], word };
     const letter = { x: -245, y: 0, scale: 0.5, gone: false };
     if (tab !== 'digits')
-        return { letter, things: [{ x: 770, y: 335, size: 430 }], word };
+        return { letter, things: [{ x: 770, y: 365, size: 430 }], word };
     const n = Math.max(1, Math.min(9, Math.round(count)));
     const columns = Math.ceil(Math.sqrt(n));
     const rows = Math.ceil(n / columns);
@@ -156,6 +153,39 @@ export function layoutColoringAlive(tab, count = 1) {
         return { x: 715 + (i % columns - (inRow - 1) / 2) * cell, y: h / 2 + (row - (rows - 1) / 2) * cell, size: cell * 0.9 };
     });
     return { letter: { ...letter, x: -300, scale: 0.55 }, things, word };
+}
+/** What came alive stands so long to be looked at, then goes to its corner, and the next round begins by itself (owner, 2026-12-22). */
+export const COLORING_ALIVE_LEAVE_MS = 700;
+export const coloringAliveStayMs = (tab, count = 1) => (tab === 'paths' ? 1900 : 2900 + (tab === 'digits' ? Math.max(0, count - 1) * 220 : 0));
+const KEPT = 150;
+const KEPT_EDGE = 14;
+/**
+ * Where the pictures of the rounds done stand while the page is gone over again: for each of the two, a box for every
+ * thing of it. They take the two corners of the sheet with the most room beside the strokes, the left ones first.
+ */
+export function layoutColoringKept(tab, count, steps, band = COLORING_TRACE_WIDTH) {
+    const { w, h } = COLORING_TRACE_SHEET;
+    const lines = steps.flat();
+    const near = band / 2 + 4;
+    const corners = [[0, 0], [0, 1], [1, 0], [1, 1]].map(([right, low]) => {
+        let size = KEPT;
+        const at = () => [right ? w - KEPT_EDGE - size : KEPT_EDGE, low ? h - KEPT_EDGE - size : KEPT_EDGE];
+        const touched = () => {
+            const [x, y] = at();
+            return lines.some((line) => line.some((value, i) => i % 2 === 0 && Math.hypot(Math.max(x - value, 0, value - x - size), Math.max(y - line[i + 1], 0, line[i + 1] - y - size)) < near));
+        };
+        while (size > 60 && touched())
+            size -= 5;
+        const [x, y] = at();
+        return { x: x + size / 2, y: y + size / 2, size };
+    });
+    const { things } = layoutColoringAlive(tab, count);
+    const [left, top] = [Math.min(...things.map((t) => t.x - t.size / 2)), Math.min(...things.map((t) => t.y - t.size / 2))];
+    const [right, foot] = [Math.max(...things.map((t) => t.x + t.size / 2)), Math.max(...things.map((t) => t.y + t.size / 2))];
+    return corners.sort((a, b) => b.size - a.size).slice(0, 2).map((corner) => {
+        const k = corner.size / Math.max(right - left, foot - top);
+        return things.map((t) => ({ x: corner.x + (t.x - (left + right) / 2) * k, y: corner.y + (t.y - (top + foot) / 2) * k, size: t.size * k }));
+    });
 }
 /** The sheet in the middle, as big as it goes, and a column of buttons at each side of it. */
 export function layoutColoringTrace(width, height, insets = {}) {

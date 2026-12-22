@@ -7,12 +7,12 @@
  *
  * A page is gone over three times (owner, the same day), each a little harder — over the band, by dots, from memory —
  * and each time another picture comes alive out of it: a thing whose name begins with the letter, as many things as the
- * digit says, a thing of that shape. A path is gone over once, by the one who walks it.
+ * digit says, a thing of that shape. A path is gone over by the one who walks it, to what waits at its end.
  */
 type Line = readonly number[];
 type Steps = ReadonlyArray<ReadonlyArray<Line>>;
-/** The tabs of the collection, in their order: the three alphabets, the digits, the shapes, the paths, the child's own name. */
-export declare const COLORING_TRACE_TABS: readonly ["ka", "ru", "en", "digits", "shapes", "paths", "name"];
+/** The tabs of the collection, in their order: the three alphabets, the digits, the shapes, the paths. */
+export declare const COLORING_TRACE_TABS: readonly ["ka", "ru", "en", "digits", "shapes", "paths"];
 export type ColoringTraceTab = (typeof COLORING_TRACE_TABS)[number];
 /** The sheet, how broad the band is, how far apart the points of a path are, and the band's own colour. */
 export declare const COLORING_TRACE_SHEET: {
@@ -35,11 +35,10 @@ export declare const COLORING_TRACE: {
     readonly ahead: 9;
     readonly end: 3;
 };
-/** How many times a page is gone over; a path once. */
+/** How many times a page is gone over. */
 export declare const COLORING_TRACE_ROUNDS = 3;
-export declare const coloringTraceRounds: (tab: ColoringTraceTab) => number;
 /** The round a page opens on, by how many of it the child has done: the next one, and from the first again after the last. */
-export declare const coloringTraceRoundAt: (stars: number, rounds: number) => number;
+export declare const coloringTraceRoundAt: (stars: number) => number;
 /** How big what shows the way is beside a band: the start, the dots, the pencil. */
 export declare const coloringTraceMark: (band: number) => number;
 /** Where the tracing stands: the stroke gone over now, and the point of it the ink has reached. */
@@ -108,6 +107,14 @@ export type ColoringAlive = {
 };
 /** The sheet once a page is gone over: `count` pictures for a digit (none is one empty thing), one for all else. */
 export declare function layoutColoringAlive(tab: ColoringTraceTab, count?: number): ColoringAlive;
+/** What came alive stands so long to be looked at, then goes to its corner, and the next round begins by itself (owner, 2026-12-22). */
+export declare const COLORING_ALIVE_LEAVE_MS = 700;
+export declare const coloringAliveStayMs: (tab: ColoringTraceTab, count?: number) => number;
+/**
+ * Where the pictures of the rounds done stand while the page is gone over again: for each of the two, a box for every
+ * thing of it. They take the two corners of the sheet with the most room beside the strokes, the left ones first.
+ */
+export declare function layoutColoringKept(tab: ColoringTraceTab, count: number, steps: Steps, band?: number): ColoringAliveBox[][];
 export type ColoringTraceLayout = {
     /** Pixels a unit of the screen's furniture: a round button is 50. */
     unit: number;
