@@ -81,8 +81,8 @@ export const COLORING_WORLDS: Readonly<Record<string, ColoringWorldScene>> = {
     height: 900,
     focusY: 0.85,
     sky: 'stars',
-    // Light: a dark shape would be lost in the night.
-    shade: '#c9d2ff',
+    // Darker than the night: a light one is lost on the bright ground.
+    shade: '#17114a',
     ground: '#2b2560',
     smoke: null,
     dwellers: {
